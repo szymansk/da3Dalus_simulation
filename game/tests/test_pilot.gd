@@ -411,10 +411,15 @@ func _inav(folder: String) -> void:
 func _inav_takeoff(folder: String) -> void:
 	main.pilot.is_overridden = true
 	InavFlightController.choose_for("SONAS_40", true)
+	var export_file := FileAccess.open(UserFiles.path("diff_all.txt"), FileAccess.WRITE)
+	export_file.store_string("# diff all\nset fw_p_roll = 22\nset acc_hardware = BMI270\n")
+	export_file.close()
+	_check(InavFlightController.import_tuning("SONAS_40", UserFiles.path("diff_all.txt")) == 1, "reads the settings of a real aircraft")
 	main.start_flight("res://aircraft/sonas_40", Main.Start.RUNWAY)
 	while main.controller.is_holding():
 		await get_tree().process_frame
 	_check(main.controller.state == InavFlightController.State.ARMED, "INAV takes over on the ground", main.controller.message)
+	_check(main.controller._script.contains("set fw_p_roll = 22") and main.controller._rejected.is_empty(), "INAV accepts them")
 	main.pilot.throttle = 0.9
 	await _wait(2.5)
 	main.pilot.elevator = 0.4
