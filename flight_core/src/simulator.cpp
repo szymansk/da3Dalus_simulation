@@ -457,6 +457,7 @@ void Simulator::substep(double dt, const Commands &commands) {
     telemetry_.sideslip_deg = airspeed > 0.5 ? std::asin(clamp(air_velocity.y / airspeed, -1, 1)) / kDegToRad : 0;
     const Vec3 contact_body = state_.attitude.inverse_rotate(contact.force);
     telemetry_.load_factor = -(loads.force.z + contact_body.z) / (aircraft_.mass * kGravity);
+    telemetry_.specific_force_g = (loads.force + contact_body) * (1 / (aircraft_.mass * kGravity));
 
     // The wing's own mass resists the acceleration and relieves its root.
     const double relief = aircraft_.half_wing_mass * aircraft_.half_wing_center * telemetry_.load_factor * kGravity;

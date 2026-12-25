@@ -6,6 +6,7 @@ signal start_requested(folder: String, start_mode: int)
 signal weather_changed(settings: Dictionary)
 signal transmitter_requested
 signal fpv_setup_requested(folder: String)
+signal controller_chosen(aircraft_name: String, is_chosen: bool)
 signal quit_requested
 
 const STARTS := ["Bodenstart von der Piste", "Handstart am Platz", "In der Luft (80 m)"]
@@ -23,6 +24,10 @@ var folders: PackedStringArray = []
 
 var _aircraft := OptionButton.new()
 var _details := Label.new()
+var _use_inav := CheckBox.new()
+var _load_tuning := Button.new()
+var _tuning_dialog := FileDialog.new()
+var _aircraft_name := ""
 var _start_mode := OptionButton.new()
 var _preset := OptionButton.new()
 var _controls := Label.new()
@@ -58,6 +63,7 @@ func setup(weather: Dictionary) -> void:
 	_details.add_theme_font_size_override("font_size", 13)
 	_details.modulate = Color(1, 1, 1, 0.8)
 	column.add_child(_details)
+	_add_controller_choice(column)
 	for text: String in STARTS:
 		_start_mode.add_item(text)
 	column.add_child(_start_mode)
@@ -172,9 +178,44 @@ func _show_details() -> void:
 	if not data is Dictionary:
 		_details.text = "Flugzeugdatei nicht lesbar"
 		return
+	_aircraft_name = data.name
+	_show_controller_choice()
 	_details.text = with_commas("Spannweite %.2f m, Masse %.2f kg, Flächenbelastung %.0f g/dm²\n%s" % [data.reference.span_m, data.mass_kg, data.mass_kg * 10.0 / data.reference.area_m2, "\n".join((data.assumptions as Array).map(func(line: String) -> String: return "• " + line))])
 	if not (data.contacts as Array).any(func(contact: Dictionary) -> bool: return contact.is_wheel) and _start_mode.selected == 0:
 		_start_mode.select(1)
+
+
+## Whether the INAV firmware flies this aircraft, and with which settings.
+func _add_controller_choice(parent: Control) -> void:
+	var row := HBoxContainer.new()
+	parent.add_child(row)
+	_use_inav.toggled.connect(func(is_on: bool) -> void:
+		controller_chosen.emit(_aircraft_name, is_on))
+	row.add_child(_use_inav)
+	_load_tuning.text = "Einstellungen laden"
+	_load_tuning.tooltip_text = "Textdatei aus der INAV-Kommandozeile des echten Flugzeugs („diff all“)"
+	_load_tuning.pressed.connect(func() -> void: _tuning_dialog.popup_centered(Vector2i(900, 600)))
+	row.add_child(_load_tuning)
+	_tuning_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	_tuning_dialog.access = FileDialog.ACCESS_FILESYSTEM
+	_tuning_dialog.use_native_dialog = true
+	_tuning_dialog.title = "INAV-Einstellungen („diff all“) laden"
+	_tuning_dialog.filters = PackedStringArray(["*.txt ; Textdatei"])
+	_tuning_dialog.file_selected.connect(func(path: String) -> void:
+		var count := InavFlightController.import_tuning(_aircraft_name, path)
+		_load_tuning.text = "%d Werte geladen" % count if count > 0 else "Keine Einstellungen gefunden"
+		if count > 0 and _use_inav.button_pressed:
+			controller_chosen.emit(_aircraft_name, true))
+	add_child(_tuning_dialog)
+
+
+func _show_controller_choice() -> void:
+	var is_available := InavFlightController.program() != ""
+	_use_inav.disabled = not is_available
+	_use_inav.text = "Mit INAV fliegen" if is_available else "Mit INAV fliegen (INAV Configurator 8 fehlt)"
+	_use_inav.set_pressed_no_signal(is_available and InavFlightController.is_chosen_for(_aircraft_name))
+	_load_tuning.disabled = not is_available
+	_load_tuning.text = "Eigene Einstellungen geladen" if FileAccess.file_exists(InavFlightController.tuning_path(_aircraft_name)) else "Einstellungen laden"
 
 
 func _use_preset(index: int) -> void:

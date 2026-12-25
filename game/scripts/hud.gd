@@ -19,10 +19,10 @@ func _ready() -> void:
 	_warning.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_warning.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
-	_hint.text = "Esc Menü · R neu starten · C Kamera · Z Zoom · P Pause · F Klappen\nPfeile Quer/Höhe · A/D Seite · W/S Gas · Umschalt volle Ausschläge\nJ/L/I/K FPV-Kamera drehen · H gerade · T Kopf oder automatisch folgen"
+	_hint.text = "Esc Menü · R neu starten · C Kamera · Z Zoom · P Pause · F Klappen\nPfeile Quer/Höhe · A/D Seite · W/S Gas · Umschalt volle Ausschläge\nMit INAV: 1 Manuell · 2 Acro · 3 Angle · 4 Höhe · 5 Position · 6 Rückkehr\nJ/L/I/K FPV-Kamera drehen · H gerade · T Kopf oder automatisch folgen"
 
 
-func show_flight(telemetry: Dictionary, wind: Vector3, distance: float, input: PilotInput, strength: Variant) -> void:
+func show_flight(telemetry: Dictionary, wind: Vector3, distance: float, throttle: float, strength: Variant) -> void:
 	var bending := "%.1f Nm" % telemetry.root_moment
 	if strength is Dictionary:
 		bending = "%.0f %% der Bruchlast" % (100.0 * telemetry.root_moment / strength.ultimate_root_moment_nm)
@@ -33,7 +33,7 @@ func show_flight(telemetry: Dictionary, wind: Vector3, distance: float, input: P
 		"Entfernung   %4.0f m" % distance,
 		"Last         %+4.1f g" % telemetry.load_factor,
 		"Biegung      %s" % bending,
-		"Gas          %4.0f %%   %.0f U/min" % [input.throttle * 100.0, telemetry.propeller_rpm],
+		"Gas          %4.0f %%   %.0f U/min" % [throttle * 100.0, telemetry.propeller_rpm],
 		"Akku         %4.1f V   %.0f A   %.0f %%" % [telemetry.battery_voltage, telemetry.motor_current, telemetry.battery_left * 100.0],
 		"Wind         %4.1f m/s   aus %.0f°" % [Vector2(wind.x, wind.z).length(), fposmod(rad_to_deg(atan2(-wind.x, wind.z)), 360.0)],
 	]))

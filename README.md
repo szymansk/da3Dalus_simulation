@@ -26,6 +26,7 @@ Danach `Testflug starten.command` doppelklicken. Beim ersten Mal wird der Flugke
 | C / Z | Kamera wechseln / Zoom der Pilotensicht |
 | J / L / I / K, H | FPV-Kamera drehen, wieder geradeaus |
 | T | mit Head-Tracking am Platz: frei umsehen oder automatisch dem Flugzeug folgen |
+| 1 bis 6 | mit INAV: Manuell, Acro, Angle, Höhe halten, Position halten, Rückkehr |
 | R / P / Esc | neu starten / Pause / Menü |
 
 Im Menü sind Flugzeug, Startart und Wetter einstellbar: Wind, Windrichtung, Böigkeit, Thermik, Wolkenbasis, Bewölkung, Temperatur. Die Quellwolken stehen über den Aufwinden, die der Flugkern rechnet. Südwind trägt am Hang nördlich des Platzes.
@@ -53,6 +54,23 @@ Head-Tracking kommt über den Sender:
 3. „Sender einrichten“ noch einmal durchlaufen. Die letzten beiden Schritte lernen die Kopfkanäle.
 
 „Drehung bei 100 % Kanal“ muss zu dem passen, was die Brille bei vollem Kanal meldet. Am Platz stehend lenkt der Kopf den Blick ohne Servogrenzen. Mit einer echten Brille ist das noch nicht erprobt.
+
+## Mit INAV fliegen
+
+![INAV im Menü](docs/images/inav.jpg)
+
+Je Flugzeug lässt sich im Menü „Mit INAV fliegen“ einschalten. Dann steuert die echte INAV-Firmware das Modell: Sie bekommt Lage, Drehraten, Beschleunigung, GPS, Luftdruck und Fahrt aus der Simulation und gibt Ruder und Gas zurück. Voraussetzung ist der [INAV Configurator](https://github.com/iNavFlight/inav-configurator/releases) ab Version 8 in „Programme“, er bringt INAV als Programm für den Mac mit. Geprüft ist INAV 8.0.1.
+
+- Der erste Start mit einem Flugzeug dauert etwa zehn Sekunden, weil INAV eingerichtet wird und seine Sensoren abgleicht. Bis dahin steht das Flugzeug still.
+- Die Modi liegen auf den Tasten 1 bis 6. Am Sender lernt „Sender einrichten“ einen Schalter mit drei Stellungen an: Manuell, Angle, Rückkehr.
+- Grundlage ist die Voreinstellung „Airplane with a Tail“ des Configurators. Fluggeschwindigkeit und Reisegas kommen aus dem Flugzeug.
+- **Echtes Flugzeug vergleichen:** In der INAV-Kommandozeile des echten Flugzeugs `diff all` als Textdatei speichern und mit „Einstellungen laden“ übernehmen. Übernommen werden Regler, Raten und Navigation aus dem ersten Profil. Mischer, Schalter und Sensoren bleiben die der Simulation.
+- Der INAV Configurator kann sich während des Flugs über TCP mit `127.0.0.1:5760` verbinden. Dort gespeicherte Änderungen bleiben für dieses Flugzeug erhalten.
+- Die Messwerte (`.csv`) enthalten Knüppel, Ruderausschläge nach INAV und den Modus.
+
+Die Einstellungen und das Protokoll liegen im Unterordner `inav` neben den Flugberichten. INAV steht unter GPL 3, läuft als eigenes Programm und ist hier nicht enthalten.
+
+Grenzen: Die Lage bekommt INAV direkt, nicht aus verrauschten Sensoren. Sensorrauschen, Vibrationen und Einbaufehler fehlen also. Der Austausch läuft einmal je Bild. Die Akkuspannung ist in INAV 8.0.1 fest 16,8 V. Klappen steuert weiter der Pilot, nicht INAV. Mit einem echten INAV-Flugzeug ist noch nichts verglichen.
 
 ## Flugzeuge einlesen
 
@@ -89,7 +107,7 @@ build/flight_core_tests && uv run pytest
 ./Testflug\ starten.command --windowed -- circuit /tmp
 ```
 
-Statt `circuit` (Platzrunde und Absturz) gehen auch `transmitter` (nachgeahmter Sender), `thermal` (Segler im Aufwind), `weather`, `fpv`, `surfaces` (Nahaufnahmen) und `tour`. Jeder Lauf fliegt selbstständig, prüft das Ergebnis und legt Bilder im angegebenen Ordner ab.
+Statt `circuit` (Platzrunde und Absturz) gehen auch `transmitter` (nachgeahmter Sender), `thermal` (Segler im Aufwind), `weather`, `fpv`, `inav` (Modi und Rückkehr), `inav_takeoff`, `inav_fleet` (alle Flugzeuge mit INAV), `surfaces` (Nahaufnahmen) und `tour`. Jeder Lauf fliegt selbstständig, prüft das Ergebnis und legt Bilder im angegebenen Ordner ab.
 
 Rechenmodell, Quellen, Vergleich mit da3Dalus und bekannte Grenzen: [docs/flugphysik.md](docs/flugphysik.md).
 

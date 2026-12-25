@@ -101,6 +101,9 @@ Dictionary FlightSimulator::get_telemetry() const {
     out["angle_of_attack_deg"] = t.angle_of_attack_deg;
     out["sideslip_deg"] = t.sideslip_deg;
     out["load_factor"] = t.load_factor;
+    // Body axes: x forward, y right, z down.
+    out["specific_force_g"] = Vector3(t.specific_force_g.x, t.specific_force_g.y, t.specific_force_g.z);
+    out["body_rates_deg_s"] = Vector3(s.angular_velocity.x, s.angular_velocity.y, s.angular_velocity.z) / fc::kDegToRad;
     out["thrust"] = t.thrust;
     out["motor_current"] = t.motor_current;
     out["battery_voltage"] = t.battery_voltage;

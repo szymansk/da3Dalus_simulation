@@ -18,6 +18,7 @@ const STEPS := [
 	{"text": "Schalter oder Regler für Klappen betätigen und halten. Ohne Klappenkanal: Weiter.", "kind": "move", "function": "flap", "optional": true},
 	{"text": "Head-Tracking: geradeaus schauen, dann den Kopf weit nach rechts drehen und halten. Ohne Head-Tracking: Weiter.", "kind": "move", "function": "head_pan", "optional": true},
 	{"text": "Head-Tracking: wieder geradeaus, dann nach oben schauen und halten. Ohne Head-Tracking: Weiter.", "kind": "move", "function": "head_tilt", "optional": true},
+	{"text": "Schalter für den INAV-Flugmodus: in die Stellung schalten, die „Rückkehr“ bedeuten soll, und halten. Ohne INAV: Weiter.", "kind": "move", "function": "inav_mode", "optional": true},
 	{"text": "Fertig. Prüfe die Balken und speichere.", "kind": "done"},
 ]
 
@@ -59,7 +60,7 @@ func _ready() -> void:
 		label.text = "Achse %d" % (i + 1)
 		grid.add_child(label)
 		_raw_bars.append(_bar(grid))
-	var names := {"aileron": "Querruder (rechts +)", "elevator": "Höhenruder (ziehen +)", "throttle": "Gas", "rudder": "Seitenruder (rechts +)", "flap": "Klappen", "head_pan": "Kopf (rechts +)", "head_tilt": "Kopf (oben +)"}
+	var names := {"aileron": "Querruder (rechts +)", "elevator": "Höhenruder (ziehen +)", "throttle": "Gas", "rudder": "Seitenruder (rechts +)", "flap": "Klappen", "head_pan": "Kopf (rechts +)", "head_tilt": "Kopf (oben +)", "inav_mode": "INAV-Modus (Rückkehr +)"}
 	var results := GridContainer.new()
 	results.columns = 2
 	column.add_child(results)
@@ -157,12 +158,12 @@ func _watch_for_move(values: PackedFloat32Array, delta: float) -> void:
 		return
 	var function: String = STEPS[_step].function
 	var direction := signf(values[best] - _rest[best])
-	if function == "flap" and _rest[best] == 0.0:
+	if function in ["flap", "inav_mode"] and _rest[best] == 0.0:
 		# The switch had not reported its position before it moved: take the full range of a channel.
 		_low[best] = minf(_low[best], -1.0)
 		_high[best] = maxf(_high[best], 1.0)
 	# Throttle and flaps have no neutral position: the middle of the travel counts as center.
-	var center := (_low[best] + _high[best]) / 2.0 if function in ["throttle", "flap"] else _rest[best]
+	var center := (_low[best] + _high[best]) / 2.0 if function in ["throttle", "flap", "inav_mode"] else _rest[best]
 	_draft[function] = {"axis": best, "low": _low[best], "center": center, "high": _high[best], "direction": direction}
 	if is_head:
 		# The channel itself is the angle: keep its scale instead of stretching it to the travel seen here.

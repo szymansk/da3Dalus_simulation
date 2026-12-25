@@ -4,7 +4,7 @@ extends RefCounted
 
 const INTERVAL := 0.05
 const FOLDER := "flights"
-const COLUMNS := ["time_s", "east_m", "south_m", "height_m", "airspeed_m_s", "climb_rate_m_s", "angle_of_attack_deg", "sideslip_deg", "load_factor", "root_moment_nm", "thrust_n", "propeller_rpm", "motor_current_a", "battery_voltage_v", "aileron", "elevator", "rudder", "throttle", "flap"]
+const COLUMNS := ["time_s", "east_m", "south_m", "height_m", "airspeed_m_s", "climb_rate_m_s", "angle_of_attack_deg", "sideslip_deg", "load_factor", "root_moment_nm", "thrust_n", "propeller_rpm", "motor_current_a", "battery_voltage_v", "aileron", "elevator", "rudder", "throttle", "flap", "surface_aileron", "surface_elevator", "surface_rudder", "motor_throttle", "inav_mode"]
 
 var flight_time := 0.0
 var highest := {"airspeed": 0.0, "height": 0.0, "load_factor": 1.0, "root_moment": 0.0, "motor_current": 0.0, "distance": 0.0, "climb_rate": 0.0}
@@ -15,9 +15,10 @@ var stalls := 0
 var _lines := PackedStringArray()
 var _until_next := 0.0
 var _is_stalled := false
+var _inav_modes := PackedStringArray()
 
 
-func add(telemetry: Dictionary, at: Vector3, input: PilotInput, delta: float) -> void:
+func add(telemetry: Dictionary, at: Vector3, input: PilotInput, controls: Dictionary, inav_mode: String, delta: float) -> void:
 	if not telemetry.on_ground:
 		flight_time += delta
 		highest.airspeed = maxf(highest.airspeed, telemetry.airspeed)
@@ -39,8 +40,10 @@ func add(telemetry: Dictionary, at: Vector3, input: PilotInput, delta: float) ->
 	if _until_next > 0.0:
 		return
 	_until_next += INTERVAL
-	var values := [_lines.size() * INTERVAL, at.x, at.z, telemetry.height_above_ground, telemetry.airspeed, telemetry.climb_rate, telemetry.angle_of_attack_deg, telemetry.sideslip_deg, telemetry.load_factor, telemetry.root_moment, telemetry.thrust, telemetry.propeller_rpm, telemetry.motor_current, telemetry.battery_voltage, input.aileron, input.elevator, input.rudder, input.throttle, input.flap]
-	_lines.append(",".join(values.map(func(value: float) -> String: return "%.4f" % value)))
+	var values := [_lines.size() * INTERVAL, at.x, at.z, telemetry.height_above_ground, telemetry.airspeed, telemetry.climb_rate, telemetry.angle_of_attack_deg, telemetry.sideslip_deg, telemetry.load_factor, telemetry.root_moment, telemetry.thrust, telemetry.propeller_rpm, telemetry.motor_current, telemetry.battery_voltage, input.aileron, input.elevator, input.rudder, input.throttle, input.flap, controls.aileron, controls.elevator, controls.rudder, controls.throttle]
+	_lines.append(",".join(values.map(func(value: float) -> String: return "%.4f" % value)) + "," + inav_mode)
+	if inav_mode != "" and not inav_mode in _inav_modes:
+		_inav_modes.append(inav_mode)
 
 
 func report(aircraft: Dictionary, weather: Dictionary, outcome: String) -> String:
@@ -61,6 +64,7 @@ func report(aircraft: Dictionary, weather: Dictionary, outcome: String) -> Strin
 		"- Strömungsabrisse: %d" % stalls,
 		"- Energie: %.1f Wh, größter Strom %.0f A, kleinste Spannung %.1f V" % [energy_wh, highest.motor_current, lowest.battery_voltage],
 		"- Wetter: Wind %.1f m/s aus %.0f°, Böigkeit %.1f, Thermik %.1f m/s, %.0f °C" % [weather.wind_speed, weather.wind_from_deg, weather.gustiness, weather.convective_velocity, weather.temperature_c],
+		"- Flugregler: %s" % ("INAV (%s)" % ", ".join(_inav_modes) if not _inav_modes.is_empty() else "keiner"),
 		"", "Annahmen zum Flugzeug:",
 	]
 	for assumption: String in aircraft.get("assumptions", []):

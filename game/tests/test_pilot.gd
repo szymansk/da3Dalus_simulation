@@ -24,6 +24,12 @@ func _ready() -> void:
 			await _surfaces(arguments[1])
 		"fpv":
 			await _fpv(arguments[1])
+		"inav":
+			await _inav(arguments[1])
+		"inav_takeoff":
+			await _inav_takeoff(arguments[1])
+		"inav_fleet":
+			await _inav_fleet(arguments[1])
 		"thermal":
 			await _thermal(arguments[1])
 	print("%d failures" % failures)
@@ -129,9 +135,18 @@ func _transmitter(folder: String) -> void:
 	_move_axis(7, -0.4)
 	await _wait(0.9)
 	_move_axis(7, 0.0)
+	_move_axis(5, 1.0)
+	await _wait(0.9)
 	main._setup.advance()
 	var profile := main.pilot.profile
 	_check(profile.get("throttle", {}).get("axis", -1) == 2 and profile.get("aileron", {}).get("axis", -1) == 0 and profile.get("elevator", {}).get("axis", -1) == 1 and profile.get("rudder", {}).get("axis", -1) == 3, "finds all four channels")
+	var switched: Array[int] = []
+	main.start_flight("res://aircraft/extra_300_ep", Main.Start.AIR)
+	for position: float in [-1.0, 0.0, 1.0]:
+		_move_axis(5, position)
+		await _wait(0.1)
+		switched.append(main.pilot.inav_switch)
+	_check(switched == [0, 1, 2], "the switch has three INAV modes", switched)
 	main.start_flight("res://aircraft/extra_300_ep", Main.Start.AIR)
 	_sticks(0.95, 1.0, 0.95, -1.0)
 	await _wait(0.1)
@@ -328,6 +343,122 @@ func _hold(key: Key, is_pressed: bool) -> void:
 	event.keycode = key
 	event.pressed = is_pressed
 	Input.parse_input_event(event)
+
+
+## The real INAV firmware flies: directions, levelling, holding height and flying home.
+func _inav(folder: String) -> void:
+	main.pilot.is_overridden = true
+	var pilot := main.pilot
+	var controller := main.controller
+	main.weather.settings.merge(Weather.PRESETS.values()[0], true)
+	InavFlightController.choose_for("SONAS_40", true)
+	main.start_flight("res://aircraft/sonas_40", Main.Start.AIR)
+	var started := Time.get_ticks_msec()
+	while controller.is_holding():
+		await get_tree().process_frame
+	print("INAV armed after %.1f s" % ((Time.get_ticks_msec() - started) / 1000.0))
+	_check(controller.state == InavFlightController.State.ARMED, "INAV takes over", controller.message)
+	if controller.state != InavFlightController.State.ARMED:
+		return
+	_check(controller._rejected.is_empty(), "INAV accepts every setting", "; ".join(controller._rejected))
+	var cruise := pilot.throttle
+	controller.mode = 0
+	await _wait(0.4)
+	for stick: String in ["aileron", "elevator", "rudder"]:
+		pilot.set(stick, 0.5)
+		await _wait(0.25)
+		_check(main.controls[stick] > 0.1, "manual: %s has the right direction" % stick, main.controls[stick])
+		pilot.set(stick, 0.0)
+		await _wait(0.1)
+	controller.mode = 2
+	pilot.aileron = 1.0
+	await _wait(2.0)
+	_check(_bank() > 25.0 and _bank() < 60.0, "angle: full stick banks right and stops", _bank())
+	await _shoot(folder, "inav_bank")
+	pilot.aileron = 0.0
+	await _wait(3.0)
+	_check(absf(_bank()) < 6.0, "angle: levels by itself", _bank())
+	controller.mode = 3
+	await _wait(4.0)
+	var height := main.aircraft.global_position.y
+	await _wait(12.0)
+	_check(absf(main.aircraft.global_position.y - height) < 8.0, "holds its height", main.aircraft.global_position.y - height)
+	var distance := Vector2(main.aircraft.global_position.x, main.aircraft.global_position.z).length()
+	_check(distance > 150.0, "has flown away", distance)
+	controller.mode = 5
+	for second in 12:
+		await _wait(4.0)
+		distance = Vector2(main.aircraft.global_position.x, main.aircraft.global_position.z + 70.0).length()
+		print("  returning: %.0f m away, %.0f m high, bank %.0f°, %.1f m/s, throttle %.2f" % [distance, main.telemetry.height_above_ground, _bank(), main.telemetry.airspeed, main.controls.throttle])
+	_check(distance < 170.0 and not main.telemetry.crashed, "comes home", distance)
+	controller.mode = 2
+	started = Time.get_ticks_msec()
+	_press(KEY_R)
+	await _wait(0.1)
+	while controller.is_holding():
+		await get_tree().process_frame
+	print("INAV armed again after %.1f s" % ((Time.get_ticks_msec() - started) / 1000.0))
+	_check(controller.state == InavFlightController.State.ARMED, "a new flight starts without a new firmware", controller.message)
+	pilot.throttle = cruise
+	await _wait(3.0)
+	_check(not main.telemetry.crashed and absf(_bank()) < 10.0, "flies level again", _bank())
+	InavFlightController.choose_for("SONAS_40", false)
+	main.start_flight("res://aircraft/sonas_40", Main.Start.AIR)
+	_check(not controller.is_active(), "flies without INAV when it is switched off")
+
+
+## Take-off from the runway in the levelled mode, right after the first start of the firmware.
+func _inav_takeoff(folder: String) -> void:
+	main.pilot.is_overridden = true
+	InavFlightController.choose_for("SONAS_40", true)
+	main.start_flight("res://aircraft/sonas_40", Main.Start.RUNWAY)
+	while main.controller.is_holding():
+		await get_tree().process_frame
+	_check(main.controller.state == InavFlightController.State.ARMED, "INAV takes over on the ground", main.controller.message)
+	main.pilot.throttle = 0.9
+	await _wait(2.5)
+	main.pilot.elevator = 0.4
+	await _wait(6.0)
+	_check(not main.telemetry.crashed and main.telemetry.height_above_ground > 8.0 and absf(_bank()) < 15.0, "takes off with INAV", "%.0f m, bank %.0f°" % [main.telemetry.height_above_ground, _bank()])
+	await _shoot(folder, "inav_takeoff")
+
+
+## Every aircraft with INAV's preset for airplanes, and settings taken over from a real one.
+func _inav_fleet(folder: String) -> void:
+	main.pilot.is_overridden = true
+	var real_export := "# diff all\nset fw_p_roll = 22\nset acc_hardware = BMI270\nset receiver_type = SERIAL\nset serialrx_provider = CRSF\nprofile 2\nset fw_p_roll = 40\n"
+	_check(InavFlightController.tuning_lines(real_export) == PackedStringArray(["set fw_p_roll = 22"]), "takes over the tuning, not the hardware", InavFlightController.tuning_lines(real_export))
+	main.weather.settings.merge(Weather.PRESETS["Leichter Wind"], true)
+	for path in main.menu.folders:
+		var aircraft_name: String = JSON.parse_string(FileAccess.get_file_as_string(path.path_join("aircraft.json"))).name
+		InavFlightController.choose_for(aircraft_name, true)
+		main.start_flight(path, Main.Start.AIR)
+		var throttle := main.pilot.throttle
+		while main.controller.is_holding():
+			await get_tree().process_frame
+		_check(main.controller.state == InavFlightController.State.ARMED and main.controller._rejected.is_empty(), "%s: INAV takes over" % aircraft_name, main.controller.message)
+		main.pilot.throttle = throttle
+		main.controller.mode = 3
+		await _wait(3.0)
+		var height := main.aircraft.global_position.y
+		var rates := PackedFloat32Array()
+		var strongest_bank := 0.0
+		var end := Time.get_ticks_msec() + 9000
+		while Time.get_ticks_msec() < end:
+			rates.append(main.telemetry.body_rates_deg_s.length())
+			strongest_bank = maxf(strongest_bank, absf(_bank()))
+			await get_tree().process_frame
+		rates.sort()
+		var climb := main.aircraft.global_position.y - height
+		_check(not main.telemetry.crashed and strongest_bank < 25.0 and rates[int(rates.size() * 0.9)] < 40.0 and absf(climb) < 15.0, "%s: steady flight" % aircraft_name, "height %+.1f m, bank up to %.0f°, turn rate %.0f°/s, %.1f m/s, throttle %.2f" % [climb, strongest_bank, rates[int(rates.size() * 0.9)], main.telemetry.airspeed, main.controls.throttle])
+	await _shoot(folder, "inav_fleet")
+	_press(KEY_ESCAPE)
+	await _wait(0.3)
+	await _shoot(folder, "inav_menu")
+
+
+func _bank() -> float:
+	return rad_to_deg(asin(clampf(-main.simulator.get_transform().basis.x.y, -1.0, 1.0)))
 
 
 func _check(is_true: bool, label: String, value: Variant = "") -> void:

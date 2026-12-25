@@ -19,6 +19,8 @@ var recorder: FlightRecorder
 var telemetry := {}
 var outcome := ""
 var trim := {}
+var controller := InavFlightController.new()
+var controls := {"aileron": 0.0, "elevator": 0.0, "rudder": 0.0, "throttle": 0.0}  # what reaches the aircraft
 
 var _setup := TransmitterSetup.new()
 var _fpv_setup := FpvSetup.new()
@@ -33,11 +35,12 @@ var _speed_before := Vector3.ZERO
 
 func _ready() -> void:
 	if not OS.get_cmdline_user_args().is_empty():
-		UserFiles.use_test_folder()
+		UserFiles.use_test_folder(OS.get_cmdline_user_args()[0])
 	add_child(weather)
 	add_child(arena)
 	arena.build(weather.cloud_shadow_texture())
 	add_child(pilot)
+	add_child(controller)
 	add_child(camera)
 	add_child(hud)
 	add_child(menu)
@@ -46,6 +49,7 @@ func _ready() -> void:
 	menu.weather_changed.connect(func(_settings: Dictionary) -> void: _apply_weather())
 	menu.transmitter_requested.connect(_open_setup)
 	menu.fpv_setup_requested.connect(_open_fpv_setup)
+	menu.controller_chosen.connect(_choose_controller)
 	menu.quit_requested.connect(func() -> void: get_tree().quit())
 	_setup_layer.layer = 10
 	add_child(_setup_layer)
@@ -110,6 +114,10 @@ func start_flight(folder: String, start_mode: int) -> void:
 	var has_wheels: bool = (aircraft.data.contacts as Array).any(func(contact: Dictionary) -> bool: return contact.is_wheel)
 	_start_mode = (Start.HAND if start_mode == Start.RUNWAY and not has_wheels else start_mode) as Start
 	_launch()
+	if InavFlightController.is_chosen_for(aircraft.data.name):
+		controller.start(aircraft.data, trim)
+	else:
+		controller.stop()
 	recorder = FlightRecorder.new()
 	outcome = ""
 	hud.show_warning("")
@@ -159,7 +167,13 @@ func _process(delta: float) -> void:
 	var wind := simulator.wind_at(aircraft.global_position)
 	if is_running():
 		pilot.update(delta)
-		_fly(minf(delta, LONGEST_FRAME))
+	# Also while paused: without data INAV would assume a lost connection.
+	controller.update(simulator.get_transform(), simulator.get_velocity(), telemetry, pilot, delta)
+	if is_running():
+		if controller.is_holding():
+			hud.show_warning("INAV: %s" % controller.message)
+		else:
+			_fly(minf(delta, LONGEST_FRAME))
 	aircraft.update(simulator, delta if is_running() else 0.0)
 	var velocity := simulator.get_velocity()
 	pilot.update_head(delta)
@@ -168,13 +182,16 @@ func _process(delta: float) -> void:
 	weather.update(simulator, delta)
 	arena.update_windsock(simulator.wind_at(Vector3(26, 5, -14)), delta)
 	_sound.update(simulator.get_propeller_speed(), telemetry, wind.length(), aircraft, camera.global_position, not is_running())
-	hud.show_flight(telemetry, wind, aircraft.global_position.distance_to(Arena.PILOT_POSITION), pilot, aircraft.data.strength)
+	hud.show_flight(telemetry, wind, aircraft.global_position.distance_to(Arena.PILOT_POSITION), controls.throttle, aircraft.data.strength)
 	hud.show_status(aircraft.data.name, FlightCamera.NAMES[camera.view], _control_name(), Engine.get_frames_per_second())
 
 
 func _fly(delta: float) -> void:
 	_speed_before = simulator.get_velocity()
-	simulator.step(delta, pilot.aileron, pilot.elevator, pilot.rudder, pilot.throttle, pilot.flap)
+	controls = {"aileron": pilot.aileron, "elevator": pilot.elevator, "rudder": pilot.rudder, "throttle": pilot.throttle}
+	if controller.state == InavFlightController.State.ARMED:
+		controls = controller.link.commands.duplicate()
+	simulator.step(delta, controls.aileron, controls.elevator, controls.rudder, controls.throttle, pilot.flap)
 	telemetry = simulator.get_telemetry()
 	if not telemetry.crashed:
 		var hit := _hit_obstacle()
@@ -182,7 +199,7 @@ func _fly(delta: float) -> void:
 			simulator.mark_crashed(hit)
 			telemetry = simulator.get_telemetry()
 	if outcome == "":
-		recorder.add(telemetry, simulator.get_transform().origin, pilot, delta)
+		recorder.add(telemetry, simulator.get_transform().origin, pilot, controls, controller.mode_name(), delta)
 	if telemetry.crashed and outcome == "":
 		aircraft.break_apart(arena, _speed_before)
 		_sound.crash(_speed_before.length())
@@ -198,6 +215,8 @@ func _fly(delta: float) -> void:
 			hud.show_warning("Strömungsabriss")
 		elif telemetry.battery_left <= 0.05:
 			hud.show_warning("Akku fast leer")
+		elif controller.message != "":
+			hud.show_warning("INAV: %s" % controller.message)
 		else:
 			hud.show_warning("")
 
@@ -238,6 +257,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			camera.is_head_free = not camera.is_head_free
 		KEY_P:
 			_is_paused = not _is_paused
+		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6:
+			controller.mode = key.physical_keycode - KEY_1
 		KEY_F:
 			pilot.flap = 0.0 if pilot.flap > 0.5 else 1.0
 
@@ -282,9 +303,18 @@ func _open_fpv_setup(folder: String) -> void:
 
 
 func _control_name() -> String:
+	var name_shown := pilot.device_name if pilot.is_flown_by_transmitter() else "Tastatur"
 	if pilot.is_overridden:
-		return "Testpilot"
-	return pilot.device_name if pilot.is_flown_by_transmitter() else "Tastatur"
+		name_shown = "Testpilot"
+	return name_shown + ("  ·  INAV %s" % controller.mode_name() if controller.mode_name() != "" else "")
+
+
+func _choose_controller(aircraft_name: String, is_chosen: bool) -> void:
+	InavFlightController.choose_for(aircraft_name, is_chosen)
+	if aircraft and aircraft.data.name == aircraft_name and outcome == "":
+		# The running flight would otherwise go on with the other choice.
+		start_flight(_folder, _start_mode)
+		set_menu(true)
 
 
 func _show_controls() -> void:

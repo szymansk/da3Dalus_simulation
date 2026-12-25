@@ -20,6 +20,8 @@ var flap := 0.0      # 0..1
 var head_pan := 0.0   # +1 looks right
 var head_tilt := 0.0  # +1 looks up
 
+var inav_switch := -1  # 0 manual, 1 levelled, 2 return; -1 without a switch on the transmitter
+
 var device := -1
 var device_name := ""
 var profile := {}
@@ -91,7 +93,9 @@ func update(delta: float) -> void:
 		if profile.has("throttle"):
 			throttle = _share("throttle")
 		flap = _share("flap") if profile.has("flap") else 0.0
+		inav_switch = roundi(_stick("inav_mode")) + 1 if profile.has("inav_mode") and (_share("inav_mode") > 0.0 or _reported_axes.has(int(profile.inav_mode.axis))) else -1
 		return
+	inav_switch = -1
 	aileron = _key_stick(aileron, KEY_RIGHT, KEY_LEFT, delta)
 	elevator = _key_stick(elevator, KEY_DOWN, KEY_UP, delta)
 	rudder = _key_stick(rudder, KEY_D, KEY_A, delta)

@@ -22,6 +22,7 @@ struct State {
 
 struct Telemetry {
     double airspeed = 0, angle_of_attack_deg = 0, sideslip_deg = 0, load_factor = 1;
+    Vec3 specific_force_g{0, 0, -1};  // body axes, what an accelerometer at the center of gravity measures
     double thrust = 0, motor_current = 0, battery_voltage = 0;
     double root_moment_left = 0, root_moment_right = 0;  // N m, aerodynamic only
     double stalled_share = 0;                            // share of the main wing area past maximum lift
