@@ -32,6 +32,8 @@ var _speed_before := Vector3.ZERO
 
 
 func _ready() -> void:
+	if not OS.get_cmdline_user_args().is_empty():
+		UserFiles.use_test_folder()
 	add_child(weather)
 	add_child(arena)
 	arena.build(weather.cloud_shadow_texture())

@@ -23,6 +23,8 @@ const STEPS := [
 
 var pilot: PilotInput
 
+var _device := -1
+var _device_name := ""
 var _step := 0
 var _rest := PackedFloat32Array()
 var _low := PackedFloat32Array()
@@ -69,6 +71,10 @@ func _ready() -> void:
 	var row := HBoxContainer.new()
 	column.add_child(row)
 	_next.pressed.connect(advance)
+	# A transmitter plugged in or switched off while this panel is open.
+	pilot.transmitter_changed.connect(func(_name: String) -> void:
+		if visible and (pilot.device != _device or pilot.device_name != _device_name):
+			begin())
 	row.add_child(_next)
 	var restart := Button.new()
 	restart.text = "Von vorn"
@@ -81,6 +87,8 @@ func _ready() -> void:
 
 
 func begin() -> void:
+	_device = pilot.device
+	_device_name = pilot.device_name
 	_step = 0
 	_draft = {}
 	_title.text = "Sender einrichten: %s" % (pilot.device_name if pilot.device >= 0 else "kein Sender gefunden")
@@ -149,6 +157,10 @@ func _watch_for_move(values: PackedFloat32Array, delta: float) -> void:
 		return
 	var function: String = STEPS[_step].function
 	var direction := signf(values[best] - _rest[best])
+	if function == "flap" and _rest[best] == 0.0:
+		# The switch had not reported its position before it moved: take the full range of a channel.
+		_low[best] = minf(_low[best], -1.0)
+		_high[best] = maxf(_high[best], 1.0)
 	# Throttle and flaps have no neutral position: the middle of the travel counts as center.
 	var center := (_low[best] + _high[best]) / 2.0 if function in ["throttle", "flap"] else _rest[best]
 	_draft[function] = {"axis": best, "low": _low[best], "center": center, "high": _high[best], "direction": direction}

@@ -2,7 +2,7 @@ class_name FpvMount
 extends RefCounted
 ## Where the FPV camera sits in an aircraft and how far its pan and tilt servos turn it.
 
-const FILE := "user://fpv_cameras.json"
+const FILE := "fpv_cameras.json"
 ## name, label, unit, lowest, highest, step
 const SETTINGS := [
 	["forward_mm", "Drehpunkt vor dem Schwerpunkt", "mm", -600.0, 800.0, 5.0],
@@ -57,7 +57,7 @@ static func defaults(aircraft: Dictionary) -> Dictionary:
 func save() -> void:
 	var all := _read_file()
 	all[_aircraft_name] = values
-	var file := FileAccess.open(FILE, FileAccess.WRITE)
+	var file := FileAccess.open(UserFiles.path(FILE), FileAccess.WRITE)
 	if file:
 		file.store_string(JSON.stringify(all, "\t"))
 	else:
@@ -81,7 +81,7 @@ func lens_pose() -> Transform3D:
 
 
 static func _read_file() -> Dictionary:
-	if not FileAccess.file_exists(FILE):
+	if not FileAccess.file_exists(UserFiles.path(FILE)):
 		return {}
-	var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(FILE))
+	var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(UserFiles.path(FILE)))
 	return saved if saved is Dictionary else {}

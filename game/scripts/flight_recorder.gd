@@ -3,7 +3,7 @@ extends RefCounted
 ## Records a test flight and writes a report and a CSV file to user://flights.
 
 const INTERVAL := 0.05
-const FOLDER := "user://flights"
+const FOLDER := "flights"
 const COLUMNS := ["time_s", "east_m", "south_m", "height_m", "airspeed_m_s", "climb_rate_m_s", "angle_of_attack_deg", "sideslip_deg", "load_factor", "root_moment_nm", "thrust_n", "propeller_rpm", "motor_current_a", "battery_voltage_v", "aileron", "elevator", "rudder", "throttle", "flap"]
 
 var flight_time := 0.0
@@ -70,9 +70,9 @@ func report(aircraft: Dictionary, weather: Dictionary, outcome: String) -> Strin
 
 ## Returns the folder path, or an empty string when nothing was written.
 func save(aircraft_name: String, text: String) -> String:
-	if DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(FOLDER)) != OK:
+	if DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(UserFiles.path(FOLDER))) != OK:
 		return ""
-	var stem := "%s/%s_%s" % [FOLDER, Time.get_datetime_string_from_system().replace(":", "-"), aircraft_name.to_lower()]
+	var stem := "%s/%s_%s" % [UserFiles.path(FOLDER), Time.get_datetime_string_from_system().replace(":", "-"), aircraft_name.to_lower()]
 	var report_file := FileAccess.open(stem + ".md", FileAccess.WRITE)
 	var log_file := FileAccess.open(stem + ".csv", FileAccess.WRITE)
 	if report_file == null or log_file == null:
@@ -80,4 +80,4 @@ func save(aircraft_name: String, text: String) -> String:
 	report_file.store_string(text)
 	log_file.store_line(",".join(COLUMNS))
 	log_file.store_string("\n".join(_lines) + "\n")
-	return ProjectSettings.globalize_path(FOLDER)
+	return ProjectSettings.globalize_path(UserFiles.path(FOLDER))

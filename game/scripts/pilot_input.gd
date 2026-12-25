@@ -4,7 +4,7 @@ extends Node
 
 signal transmitter_changed(name: String)
 
-const PROFILE_FILE := "user://transmitters.json"
+const PROFILE_FILE := "transmitters.json"
 const FUNCTIONS := ["aileron", "elevator", "throttle", "rudder", "flap"]
 const HEAD_FUNCTIONS := ["head_pan", "head_tilt"]
 const KEY_HEAD_RATE := 0.9
@@ -27,10 +27,11 @@ var use_transmitter := true
 var is_overridden := false  # the test pilot flies
 
 var _profiles := {}
+var _reported_axes := {}  # Godot shows 0 for an axis until it moves for the first time
 
 
 func _ready() -> void:
-	var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(PROFILE_FILE)) if FileAccess.file_exists(PROFILE_FILE) else null
+	var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(UserFiles.path(PROFILE_FILE))) if FileAccess.file_exists(UserFiles.path(PROFILE_FILE)) else null
 	if saved is Dictionary:
 		_profiles = saved
 	Input.joy_connection_changed.connect(func(_id: int, _connected: bool) -> void: find_transmitter())
@@ -53,6 +54,7 @@ func find_transmitter() -> void:
 func use_device(id: int, joystick_name: String) -> void:
 	device = id
 	device_name = joystick_name
+	_reported_axes.clear()
 	profile = _profiles.get(joystick_name, {})
 	transmitter_changed.emit(joystick_name)
 
@@ -64,7 +66,7 @@ func is_flown_by_transmitter() -> bool:
 func save_profile(new_profile: Dictionary) -> void:
 	profile = new_profile
 	_profiles[device_name] = new_profile
-	var file := FileAccess.open(PROFILE_FILE, FileAccess.WRITE)
+	var file := FileAccess.open(UserFiles.path(PROFILE_FILE), FileAccess.WRITE)
 	if file:
 		file.store_string(JSON.stringify(_profiles, "\t"))
 	else:
@@ -87,14 +89,22 @@ func update(delta: float) -> void:
 		elevator = _stick("elevator")
 		rudder = _stick("rudder")
 		if profile.has("throttle"):
-			throttle = (_stick("throttle") + 1.0) / 2.0
-		flap = (_stick("flap") + 1.0) / 2.0 if profile.has("flap") else 0.0
+			throttle = _share("throttle")
+		flap = _share("flap") if profile.has("flap") else 0.0
 		return
 	aileron = _key_stick(aileron, KEY_RIGHT, KEY_LEFT, delta)
 	elevator = _key_stick(elevator, KEY_DOWN, KEY_UP, delta)
 	rudder = _key_stick(rudder, KEY_D, KEY_A, delta)
 	var throttle_keys := float(Input.is_physical_key_pressed(KEY_W)) - float(Input.is_physical_key_pressed(KEY_S))
 	throttle = clampf(throttle + throttle_keys * KEY_THROTTLE_RATE * delta, 0.0, 1.0)
+
+
+## 0..1. Stays 0 until the axis reports for the first time, otherwise a flight would begin at half throttle.
+func _share(function: String) -> float:
+	var axis: int = profile[function].axis
+	if Input.get_joy_axis(device, axis) != 0.0:
+		_reported_axes[axis] = true
+	return (_stick(function) + 1.0) / 2.0 if _reported_axes.has(axis) else 0.0
 
 
 func has_head_tracking() -> bool:

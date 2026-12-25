@@ -35,7 +35,7 @@ Nach einer Landung oder einem Absturz zeigt Esc den Flugbericht. Bericht (`.md`)
 ## Sender mit EdgeTX
 
 1. Am Sender ein Modell ohne Mischer verwenden: ein Kanal je Funktion. Delta- und V-Leitwerk-Mischer rechnet die Simulation selbst.
-2. Sender einschalten, per USB-Datenkabel anschließen, am Sender „USB Joystick“ wählen.
+2. Sender einschalten, per USB-Datenkabel anschließen, am Sender „USB Joystick“ wählen. Simulation über `Testflug starten.command` öffnen: Das Skript setzt `SDL_JOYSTICK_MFI=0`, ohne diese Einstellung findet Godot den Sender auf dem Mac nicht.
 3. Im Menü „Sender einrichten“ und den Anweisungen folgen. Reihenfolge und Richtung der Kanäle werden dabei erkannt, das Profil bleibt gespeichert.
 
 Funktionen müssen auf den Kanälen 1 bis 8 liegen. Die Kanäle ab 9 sendet EdgeTX als Tasten. Expo und Dual Rate aus dem Sender wirken unverändert.

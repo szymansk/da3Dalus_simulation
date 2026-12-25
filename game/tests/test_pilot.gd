@@ -99,6 +99,9 @@ func _circuit(folder: String) -> void:
 
 ## Teaches a made-up EdgeTX transmitter with channels in the order AETR, then flies with it.
 func _transmitter(folder: String) -> void:
+	# A real transmitter that is plugged in must not take over.
+	for connection in Input.joy_connection_changed.get_connections():
+		Input.joy_connection_changed.disconnect(connection.callable)
 	main.pilot.use_device(FAKE_TRANSMITTER, "EdgeTX Test Joystick")
 	main.pilot.profile = {}
 	_sticks(0, 0, -1, 0)
@@ -149,6 +152,10 @@ func _transmitter(folder: String) -> void:
 	_check(absf(rad_to_deg(atan2(looks.x, -looks.z)) - 45.0) < 3.0 and looks.y > 0.3, "the pilot on the ground looks right and up with the head", looks)
 	_move_axis(6, 0.0)
 	_move_axis(7, 0.0)
+	pilot.use_device(FAKE_TRANSMITTER + 1, "EdgeTX Test Joystick")
+	await _wait(0.2)
+	_check(pilot.is_flown_by_transmitter() and pilot.throttle == 0.0, "no throttle before the transmitter reports its stick", pilot.throttle)
+	pilot.use_device(FAKE_TRANSMITTER, "EdgeTX Test Joystick")
 	# Keyboard check on the same aircraft.
 	main.pilot.use_transmitter = false
 	main.start_flight("res://aircraft/extra_300_ep", Main.Start.AIR)
@@ -156,8 +163,8 @@ func _transmitter(folder: String) -> void:
 	await _wait(0.5)
 	_check(main.aircraft.global_basis.x.y > 0.1, "the left arrow key banks left", main.aircraft.global_basis.x.y)
 	_hold(KEY_LEFT, false)
-	main.pilot._profiles.erase("EdgeTX Test Joystick")
-	FileAccess.open(PilotInput.PROFILE_FILE, FileAccess.WRITE).store_string(JSON.stringify(main.pilot._profiles))
+	var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(UserFiles.path(PilotInput.PROFILE_FILE)))
+	_check(saved is Dictionary and saved.has("EdgeTX Test Joystick"), "the transmitter profile is saved")
 
 
 func _weather(folder: String) -> void:
@@ -313,6 +320,8 @@ func _wait(seconds: float) -> void:
 
 
 func _shoot(folder: String, label: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
 	var start := Time.get_ticks_usec()
 	for frame in 60:
 		await get_tree().process_frame
