@@ -1,17 +1,28 @@
 // Colour of the ground, shared by the terrain and the blades of grass that grow on it.
 uniform sampler2D noise_texture : repeat_enable, filter_linear_mipmap_anisotropic;
-uniform sampler2D lawn_texture : repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D meadow_texture : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D soil_texture : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D forest_floor_texture : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D rock_texture : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D woodland : repeat_disable, filter_linear;  // where trees stand
+uniform float woodland_size = 4096.0;
 uniform vec2 runway_half_size = vec2(80.0, 7.0);
 uniform vec2 village = vec2(620.0, 330.0);
 
 float noise(vec2 p) { return texture(noise_texture, p).r; }
 
-// p: world x and z, up: vertical part of the ground normal.
-vec3 ground_color(vec2 p, float height_m, float up, float view_distance, float far_woods) {
+// Factor around 1 from a surface texture, in two sizes so that the repetition does not show.
+vec3 grain(sampler2D surface, vec2 p, float width) {
+	vec2 turned = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * p;
+	return texture(surface, p / width).rgb + texture(surface, turned / (width * 3.3)).rgb;
+}
+
+// p: world x and z. Without details the colour is an average, for the blades of grass.
+vec3 ground_color(vec2 p, float height_m, vec3 normal, bool has_details, float view_distance, float far_woods) {
+	float up = normal.y;
 	float broad = noise(p / 900.0);
 	float medium = noise(p / 63.0);
 	float fine = noise(p / 7.1);
-	float blades = 0.5 * texture(lawn_texture, p / 0.9).r + 0.5 * texture(lawn_texture, mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * p / 2.3).r;
 	vec3 meadow = mix(vec3(0.10, 0.17, 0.035), vec3(0.21, 0.25, 0.07), medium);
 	meadow = mix(meadow, vec3(0.13, 0.21, 0.05), broad);
 
@@ -36,8 +47,22 @@ vec3 ground_color(vec2 p, float height_m, float up, float view_distance, float f
 	float yard = 1.0 - smoothstep(-2.0, 2.0, max(abs(p.x) - 95.0, abs(p.y + 4.0) - 34.0));
 	color = mix(color, vec3(0.14, 0.22, 0.055), yard * 0.8);
 	color = mix(color, mix(vec3(0.17, 0.27, 0.07), vec3(0.21, 0.31, 0.09), stripes), mown);
-	float close = 1.0 - smoothstep(30.0, 160.0, view_distance);
-	color *= mix(1.0, 0.15 + 1.7 * blades, close * 0.9) * (0.75 + 0.5 * fine);
+	float variation = 0.75 + 0.5 * fine;
+	float closeness = 1.0 - smoothstep(150.0, 400.0, view_distance);
+	if (has_details && closeness > 0.0) {
+		float is_ploughed = farm * (1.0 - track) * step(0.5, pick) * step(pick, 0.62);
+		vec3 surface = is_ploughed < 0.99 ? grain(meadow_texture, p, 1.1) : vec3(1.0);
+		if (is_ploughed > 0.01) {
+			surface = mix(surface, grain(soil_texture, p, 2.0), is_ploughed);
+		}
+		color *= mix(vec3(1.0), surface, closeness);
+		float litter = texture(woodland, p / woodland_size + 0.5).r;
+		litter = smoothstep(0.25, 0.65, litter + 0.35 * (fine - 0.5));
+		if (litter > 0.01) {
+			color = mix(color, vec3(0.125, 0.095, 0.055) * grain(forest_floor_texture, p, 1.2), litter * 0.85 * closeness);
+		}
+	}
+	color *= variation;
 
 	// Village road.
 	float road = abs(p.y - village.y - 14.0 * sin(p.x * 0.02));
@@ -50,7 +75,12 @@ vec3 ground_color(vec2 p, float height_m, float up, float view_distance, float f
 	color = mix(color, vec3(0.035, 0.075, 0.03) * (0.6 + 0.8 * medium), woods);
 	color = mix(color, vec3(0.16, 0.18, 0.09), smoothstep(330.0, 480.0, level) * (1.0 - woods));
 	vec3 rock = mix(vec3(0.20, 0.19, 0.18), vec3(0.36, 0.34, 0.31), 0.6 * crag + 0.4 * noise(vec2(p.x + p.y, height_m * 2.5) / 700.0));
-	color = mix(color, rock, smoothstep(0.17, 0.3, slope + 0.14 * (crag - 0.5)) * smoothstep(120.0, 420.0, level + 100.0));
+	float is_rock = smoothstep(0.17, 0.3, slope + 0.14 * (crag - 0.5)) * smoothstep(120.0, 420.0, level + 100.0);
+	if (has_details && is_rock > 0.0) {
+		vec2 weight = normal.xz * normal.xz / max(dot(normal.xz, normal.xz), 1e-4);
+		rock *= weight.x * grain(rock_texture, vec2(p.y, -height_m), 14.0) + weight.y * grain(rock_texture, vec2(p.x, -height_m), 14.0);
+	}
+	color = mix(color, rock, is_rock);
 	color = mix(color, vec3(0.86, 0.89, 0.94), smoothstep(700.0, 800.0, level) * (1.0 - smoothstep(0.32, 0.5, slope)));
 
 	// Sunlit plants are less saturated than the plain colours above.

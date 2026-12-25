@@ -9,7 +9,7 @@ const HIGHEST_EYE := 25.0
 var _material := ShaderMaterial.new()
 
 
-func setup(heights: PackedFloat32Array, noise_texture: Texture2D, lawn_texture: Texture2D, cloud_shadow: Texture2D) -> void:
+func setup(heights: PackedFloat32Array, noise_texture: Texture2D, cloud_shadow: Texture2D) -> void:
 	var size := Arena.CELLS + 1
 	var image := Image.create_from_data(size, size, false, Image.FORMAT_RF, heights.to_byte_array())
 	_material.shader = load("res://shaders/grass.gdshader")
@@ -17,7 +17,6 @@ func setup(heights: PackedFloat32Array, noise_texture: Texture2D, lawn_texture: 
 	_material.set_shader_parameter("height_map_half", Arena.HALF)
 	_material.set_shader_parameter("height_map_cell", Arena.CELL)
 	_material.set_shader_parameter("noise_texture", noise_texture)
-	_material.set_shader_parameter("lawn_texture", lawn_texture)
 	_material.set_shader_parameter("cloud_shadow", cloud_shadow)
 	_material.set_shader_parameter("runway_half_size", Vector2(Arena.RUNWAY_LENGTH, Arena.RUNWAY_WIDTH) / 2.0)
 	_material.set_shader_parameter("village", Arena.VILLAGE)

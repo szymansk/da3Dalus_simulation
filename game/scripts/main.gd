@@ -167,7 +167,7 @@ func _process(delta: float) -> void:
 	arena.follow_camera(camera)
 	weather.update(simulator, delta)
 	arena.update_windsock(simulator.wind_at(Vector3(26, 5, -14)), delta)
-	_sound.update(simulator.get_propeller_speed(), telemetry.thrust, telemetry.airspeed, wind.length(), not is_running())
+	_sound.update(simulator.get_propeller_speed(), telemetry, wind.length(), aircraft, camera.global_position, not is_running())
 	hud.show_flight(telemetry, wind, aircraft.global_position.distance_to(Arena.PILOT_POSITION), pilot, aircraft.data.strength)
 	hud.show_status(aircraft.data.name, FlightCamera.NAMES[camera.view], _control_name(), Engine.get_frames_per_second())
 

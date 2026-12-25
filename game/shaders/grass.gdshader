@@ -45,7 +45,7 @@ void vertex() {
 	float base = ground_height(place);
 	VERTEX = vec3(place.x, base, place.y) + blade;
 	NORMAL = normalize(vec3(blade.x * 0.5, 1.0, blade.z * 0.5));
-	color = ground_color(place, base, 1.0, 20.0, 0.0);
+	color = ground_color(place, base, vec3(0.0, 1.0, 0.0), false, 20.0, 0.0);
 	color = mix(color, vec3(0.30, 0.27, 0.12), 0.35 * smoothstep(0.75, 1.0, INSTANCE_CUSTOM.z) * (1.0 - mown));
 	color *= mix(0.6, 1.35, UV.y) * (0.8 + 0.4 * fract(INSTANCE_CUSTOM.w * 17.0));
 }

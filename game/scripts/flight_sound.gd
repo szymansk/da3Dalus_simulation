@@ -3,11 +3,15 @@ extends Node3D
 ## Motor, propeller and wind noise, made from loops computed at start.
 
 const RATE := 44100
-const LOOP_PROPELLER_SPEED := 600.0  # rad/s the propeller loop stands for
+const LOOP_PROPELLER_SPEED := 600.0  # rad/s the propeller loops stand for
+const POLE_PAIRS := 7  # of a common outrunner; its whine rises in this step
 
 var _propeller := AudioStreamPlayer3D.new()
+var _blade_noise := AudioStreamPlayer3D.new()  # rushing of the blades, once per blade
+var _motor := AudioStreamPlayer3D.new()
 var _air := AudioStreamPlayer3D.new()
 var _impact := AudioStreamPlayer3D.new()
+var _time := 0.0
 var _surroundings := AudioStreamPlayer.new()  # wind in the grass and trees, birds
 
 
@@ -25,6 +29,18 @@ func _ready() -> void:
 		value += 0.35 * sin(14.0 * angle) + 0.25 * sin(angle)
 		propeller.append(value * 0.22)
 	_propeller.stream = _loop(propeller)
+	var blade_noise := PackedFloat32Array()
+	var motor := PackedFloat32Array()
+	var last := 0.0
+	for i in samples:
+		var angle := TAU * turns * i / samples
+		var hiss := random.randf_range(-1, 1)
+		blade_noise.append((hiss - last) * 0.4 * (0.25 + 0.75 * pow(0.5 + 0.5 * cos(2.0 * angle), 3.0)))
+		last = lerpf(last, hiss, 0.5)
+		var turn := POLE_PAIRS * angle
+		motor.append((0.5 * sin(2.0 * turn) + 0.3 * sin(6.0 * turn) + 0.12 * sin(12.0 * turn)) * (0.85 + 0.15 * cos(angle)) * 0.6)
+	_blade_noise.stream = _loop(blade_noise)
+	_motor.stream = _loop(motor)
 	var air := PackedFloat32Array()
 	var low := 0.0
 	var length := RATE * 2
@@ -36,7 +52,7 @@ func _ready() -> void:
 		air[i] = lerpf(air[length - overlap + i], air[i], float(i) / overlap)
 	air.resize(length - overlap)
 	_air.stream = _loop(air)
-	for player: AudioStreamPlayer3D in [_propeller, _air]:
+	for player: AudioStreamPlayer3D in [_propeller, _blade_noise, _motor, _air]:
 		player.unit_size = 14.0
 		player.max_distance = 1500.0
 		player.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_IDLE_STEP
@@ -52,15 +68,31 @@ func crash(speed: float) -> void:
 	_impact.play()
 
 
-func update(propeller_speed: float, thrust: float, airspeed: float, wind_speed: float, is_paused: bool) -> void:
+func update(propeller_speed: float, telemetry: Dictionary, wind_speed: float, aircraft: Node3D, listener: Vector3, is_paused: bool) -> void:
 	_surroundings.volume_db = linear_to_db(0.02 + 0.03 * clampf(wind_speed / 8.0, 0.0, 2.0))
-	_propeller.stream_paused = is_paused
-	_air.stream_paused = is_paused
-	_propeller.pitch_scale = clampf(propeller_speed / LOOP_PROPELLER_SPEED, 0.05, 4.0)
+	for player: AudioStreamPlayer3D in [_propeller, _blade_noise, _motor, _air]:
+		player.stream_paused = is_paused
+	if is_paused:
+		return
+	_time += get_process_delta_time()
+	# Gusts keep the load on the propeller from being perfectly steady.
+	var wobble := 1.0 + 0.004 * sin(_time * 7.3) + 0.003 * sin(_time * 12.9)
+	var pitch := clampf(propeller_speed / LOOP_PROPELLER_SPEED * wobble, 0.05, 4.0)
+	_propeller.pitch_scale = pitch
+	_blade_noise.pitch_scale = pitch
+	_motor.pitch_scale = pitch
+	# A propeller is loudest in its own plane: a fly-by swells when the aircraft is abeam.
+	var toward := (listener - aircraft.global_position).normalized()
+	var abeam := 1.0 - absf(toward.dot(aircraft.global_basis.z.normalized()))
 	var power := clampf(propeller_speed / 900.0, 0.0, 1.3)
-	_propeller.volume_db = linear_to_db(0.0001 + power * power * (0.35 + 0.05 * minf(absf(thrust), 20.0)))
+	var load_share := 0.35 + 0.05 * minf(absf(telemetry.thrust), 20.0)
+	_propeller.volume_db = linear_to_db(0.0001 + power * power * load_share * (0.4 + 0.6 * abeam))
+	_blade_noise.volume_db = linear_to_db(0.0001 + 0.6 * power * power * power * load_share * (1.0 - 0.5 * abeam))
+	_motor.volume_db = linear_to_db(0.0001 + 0.10 * power * (0.3 + 0.7 * clampf(telemetry.motor_current / 30.0, 0.0, 1.0)))
+	var airspeed: float = telemetry.airspeed
+	var buffet: float = telemetry.stalled_share * (0.6 + 0.4 * sin(_time * 55.0))
 	_air.pitch_scale = clampf(0.5 + airspeed / 25.0, 0.5, 2.5)
-	_air.volume_db = linear_to_db(0.0001 + 0.25 * pow(clampf(airspeed / 30.0, 0.0, 1.5), 2.0))
+	_air.volume_db = linear_to_db(0.0001 + 0.25 * pow(clampf(airspeed / 30.0, 0.0, 1.5), 2.0) * (1.0 + 3.0 * buffet))
 
 
 func _make_impact(random: RandomNumberGenerator) -> void:

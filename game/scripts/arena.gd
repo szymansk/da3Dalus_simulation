@@ -14,6 +14,8 @@ const RUNWAY_WIDTH := 14.0
 const PILOT_POSITION := Vector3(0, 0, 17)
 const OBSTACLE_CELL := 32.0
 const VILLAGE := Vector2(620, 330)
+const WOODLAND_CELLS := 1024
+const GROUND_TEXTURES := {"meadow_texture": "meadow", "soil_texture": "soil", "forest_floor_texture": "forest_floor", "rock_texture": "rock"}
 const TREE_NEAR_DISTANCE := 260.0
 
 var heights := PackedFloat32Array()  # rows from south to north, columns from west to east
@@ -29,7 +31,8 @@ var _windsock: Node3D
 var _windsock_cloth: MeshInstance3D
 var _vegetation_materials: Array[ShaderMaterial] = []
 var _noise: ImageTexture
-var _lawn: ImageTexture
+var _ground_materials: Array[ShaderMaterial] = []
+var _woodland := Image.create_empty(WOODLAND_CELLS, WOODLAND_CELLS, false, Image.FORMAT_L8)
 var _cloud_shadow: Texture2D
 var _building_material := ShaderMaterial.new()
 var _grass := Grass.new()
@@ -53,18 +56,30 @@ func _init() -> void:
 func build(cloud_shadow: Texture2D) -> void:
 	_cloud_shadow = cloud_shadow
 	_noise = _noise_texture()
-	_lawn = Foliage.lawn()
 	_building_material.shader = load("res://shaders/building.gdshader")
 	_building_material.set_shader_parameter("noise_texture", _noise)
 	_building_material.set_shader_parameter("cloud_shadow", _cloud_shadow)
+	for surface: String in ["roof", "plaster"]:
+		var file := "roof_tiles" if surface == "roof" else surface
+		_building_material.set_shader_parameter(surface + "_texture", surface_texture(file))
+		_building_material.set_shader_parameter(surface + "_normal", surface_texture(file + "_normal"))
 	_build_heights()
 	_build_terrain()
 	_build_far_terrain()
 	_build_airfield()
 	_build_village()
 	_build_trees()
-	_grass.setup(heights, _noise, _lawn, _cloud_shadow)
+	_grass.setup(heights, _noise, _cloud_shadow)
+	var woodland := ImageTexture.create_from_image(_woodland)
+	for material in _ground_materials:
+		material.set_shader_parameter("woodland", woodland)
 	add_child(_grass)
+
+
+## Picture made by textures/make_textures.py.
+static func surface_texture(file: String) -> Texture2D:
+	var extension := "png" if file in ["leaf_cluster", "needle_branch"] else "jpg"
+	return load("res://textures/%s.%s" % [file, extension])
 
 
 func shape_height(x: float, z: float) -> float:
@@ -208,7 +223,11 @@ func _build_terrain() -> void:
 	material.set_shader_parameter("noise_texture", _noise)
 	material.set_shader_parameter("cloud_shadow", _cloud_shadow)
 	material.set_shader_parameter("village", VILLAGE)
-	material.set_shader_parameter("lawn_texture", _lawn)
+	for parameter: String in GROUND_TEXTURES:
+		material.set_shader_parameter(parameter, surface_texture(GROUND_TEXTURES[parameter]))
+	material.set_shader_parameter("rock_normal", surface_texture("rock_normal"))
+	material.set_shader_parameter("woodland_size", 2.0 * HALF)
+	_ground_materials.append(material)
 	var width := CELLS + 1
 	for chunk_row in range(0, CELLS, CHUNK_CELLS):
 		for chunk_column in range(0, CELLS, CHUNK_CELLS):
@@ -246,6 +265,7 @@ func _build_far_terrain() -> void:
 	instance.mesh = _grid_mesh(FAR_CELLS, FAR_CELLS, vertex, normal)
 	var material: ShaderMaterial = (get_child(0) as MeshInstance3D).material_override.duplicate()
 	material.set_shader_parameter("far_woods", 1.0)
+	_ground_materials.append(material)
 	instance.material_override = material
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(instance)
@@ -409,13 +429,24 @@ func _add_obstacle(obstacle: Dictionary, reach: float) -> void:
 			_obstacles.get_or_add(Vector2i(i, j), []).append(obstacle)
 
 
+## Leaves and needles collect under a tree; a group of trees covers the ground completely.
+func _cover_with_litter(x: float, z: float) -> void:
+	var cell := 2.0 * HALF / WOODLAND_CELLS
+	var center := Vector2i(int((x + HALF) / cell), int((z + HALF) / cell))
+	for row in range(maxi(center.y - 2, 0), mini(center.y + 3, WOODLAND_CELLS)):
+		for column in range(maxi(center.x - 2, 0), mini(center.x + 3, WOODLAND_CELLS)):
+			var share := maxf(0.0, 1.0 - Vector2(column - center.x, row - center.y).length() / 2.5)
+			_woodland.set_pixel(column, row, Color.WHITE * minf(1.0, _woodland.get_pixel(column, row).r + 0.6 * share))
+
+
 func _build_trees() -> void:
-	var near_meshes := [Foliage.leaf_tree(190, 0.085, 1), Foliage.conifer(15, 7, 2)]
-	var far_meshes := [Foliage.leaf_tree(34, 0.17, 1), Foliage.conifer(7, 4, 2)]
-	for texture: ImageTexture in [Foliage.leaf_cluster(), Foliage.needle_branch()]:
+	var near_meshes := [Foliage.leaf_tree(190, 0.085, 1), Foliage.conifer(110, 0.55, 2)]
+	var far_meshes := [Foliage.leaf_tree(34, 0.17, 1), Foliage.conifer(26, 0.8, 2)]
+	for file: String in ["leaf_cluster", "needle_branch"]:
 		var material := ShaderMaterial.new()
 		material.shader = load("res://shaders/tree.gdshader")
-		material.set_shader_parameter("foliage", texture)
+		material.set_shader_parameter("foliage", surface_texture(file))
+		material.set_shader_parameter("bark", surface_texture("bark"))
 		material.set_shader_parameter("cloud_shadow", _cloud_shadow)
 		_vegetation_materials.append(material)
 	var chunks := {}  # [chunk, kind] -> Array of transforms
@@ -442,6 +473,7 @@ func _build_trees() -> void:
 		var pose := Transform3D(Basis(Vector3.UP, _random.randf() * TAU).scaled(Vector3(spread, size, spread)), at)
 		var key := Vector3i(floori(x / 256.0), floori(z / 256.0), int(is_conifer))
 		chunks.get_or_add(key, []).append(pose)
+		_cover_with_litter(x, z)
 		_add_obstacle({"kind": "tree", "position": at, "height": size, "radius": spread * (0.2 if is_conifer else 0.36), "conifer": is_conifer}, spread * 0.4)
 	for key: Vector3i in chunks:
 		var origin := Vector3((key.x + 0.5) * 256.0, 0, (key.y + 0.5) * 256.0)

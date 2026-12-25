@@ -89,10 +89,16 @@ build/flight_core_tests && uv run pytest
 ./Testflug\ starten.command --windowed -- circuit /tmp
 ```
 
-Statt `circuit` (Platzrunde und Absturz) gehen auch `transmitter` (nachgeahmter Sender), `thermal` (Segler im Aufwind), `weather`, `fpv` und `tour`. Jeder Lauf fliegt selbstständig, prüft das Ergebnis und legt Bilder im angegebenen Ordner ab.
+Statt `circuit` (Platzrunde und Absturz) gehen auch `transmitter` (nachgeahmter Sender), `thermal` (Segler im Aufwind), `weather`, `fpv`, `surfaces` (Nahaufnahmen) und `tour`. Jeder Lauf fliegt selbstständig, prüft das Ergebnis und legt Bilder im angegebenen Ordner ab.
 
 Rechenmodell, Quellen, Vergleich mit da3Dalus und bekannte Grenzen: [docs/flugphysik.md](docs/flugphysik.md).
 
 ## Herkunft der Modelldaten
 
 Die sechs mitgelieferten Flugzeuge sind aus den Referenzdokumenten in [da3Dalus](https://github.com/szymansk/da3Dalus) (`aero_kernel/reference`, Apache License 2.0) abgeleitet. Gelände, Bäume, Häuser, Himmel und Klänge entstehen beim Start im Programm.
+
+Die Oberflächen in `game/textures` sind mit Blender selbst erzeugt, fremde Bilder sind nicht enthalten. Neu berechnen (Blender 5.3):
+
+```bash
+blender --background --factory-startup --python textures/make_textures.py -- game/textures
+```

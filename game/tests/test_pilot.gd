@@ -20,6 +20,8 @@ func _ready() -> void:
 			await _transmitter(arguments[1])
 		"weather":
 			await _weather(arguments[1])
+		"surfaces":
+			await _surfaces(arguments[1])
 		"fpv":
 			await _fpv(arguments[1])
 		"thermal":
@@ -239,6 +241,24 @@ func _steer(heading: float, height: float, speed: float) -> void:
 	main.pilot.elevator = clampf((wanted_pitch - pitch) * 1.4 + absf(bank) * 0.18, -0.5, 0.6)
 	main.pilot.rudder = clampf(-heading_error * 1.5, -0.8, 0.8) if is_on_ground else 0.0
 	main.pilot.throttle = clampf(0.5 + (speed - main.telemetry.airspeed) * 0.12, 0.0, 1.0)
+
+
+## Close pictures of the village, the woods, a field and the mountains.
+func _surfaces(folder: String) -> void:
+	main.pilot.is_overridden = true
+	main.start_flight("res://aircraft/sonas_40", Main.Start.AIR)
+	main.hud.visible = false
+	var eye := Camera3D.new()
+	eye.far = main.camera.far
+	add_child(eye)
+	eye.make_current()
+	for view: Array in [["village", Vector2(560, 300), 6.0, Vector2(625, 335), 3.0], ["woods", Vector2(-330, -260), 2.0, Vector2(-420, -330), 3.0], ["trees", Vector2(300, 60), 5.0, Vector2(340, 110), 4.0], ["mountain", Vector2(1500, -1500), 250.0, Vector2(3500, -3500), 500.0]]:
+		var from: Vector2 = view[1]
+		var to: Vector2 = view[3]
+		eye.global_position = Vector3(from.x, main.arena.height_at(from.x, from.y) + view[2], from.y)
+		eye.look_at(Vector3(to.x, main.arena.height_at(to.x, to.y) + view[4], to.y))
+		await _wait(0.4)
+		await _shoot(folder, "surface_%s" % view[0])
 
 
 ## The FPV camera turns with the head, stops at its servo limits and stays fixed to the aircraft.

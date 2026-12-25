@@ -4,16 +4,19 @@ render_mode cull_disabled, specular_disabled;
 #include "res://shaders/sunlight.gdshaderinc"
 
 uniform sampler2D foliage : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D bark : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec2 wind = vec2(0.0);
 
 varying vec3 tint;
 varying vec2 place;
 varying float is_leaf;
+varying vec3 unit_position;
 
 void vertex() {
 	vec3 origin = MODEL_MATRIX[3].xyz;
 	place = origin.xz;
 	is_leaf = COLOR.a;
+	unit_position = VERTEX;
 	float strength = clamp(length(wind) / 10.0, 0.0, 1.5);
 	vec2 direction = strength > 0.001 ? normalize(wind) : vec2(1.0, 0.0);
 	float phase = origin.x * 0.13 + origin.z * 0.17;
@@ -32,7 +35,8 @@ void fragment() {
 		ALPHA_SCISSOR_THRESHOLD = 0.45;
 		ALBEDO = tint * leaf.rgb;
 	} else {
-		ALBEDO = tint;
+		// The trunk is about 0.06 tree heights thick, so three widths of bark go around it.
+		ALBEDO = tint * 2.0 * textureLod(bark, vec2(atan(unit_position.x, unit_position.z) / 6.2832 * 3.0, unit_position.y * 20.0), textureQueryLod(bark, unit_position.zy * 20.0).x).rgb;
 	}
 	ALBEDO = mix(vec3(dot(ALBEDO, vec3(0.3, 0.55, 0.15))), ALBEDO, 0.8);
 	if (!FRONT_FACING) {
