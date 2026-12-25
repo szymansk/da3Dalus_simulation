@@ -22,13 +22,13 @@ func _ready() -> void:
 	_hint.text = "Esc Menü · R neu starten · C Kamera · Z Zoom · P Pause · F Klappen\nPfeile Quer/Höhe · A/D Seite · W/S Gas · Umschalt volle Ausschläge\nMit INAV: 1 Manuell · 2 Acro · 3 Angle · 4 Höhe · 5 Position · 6 Rückkehr\nJ/L/I/K FPV-Kamera drehen · H gerade · T Kopf oder automatisch folgen"
 
 
-func show_flight(telemetry: Dictionary, wind: Vector3, distance: float, throttle: float, strength: Variant) -> void:
+func show_flight(telemetry: Dictionary, wind: Vector3, height: float, distance: float, throttle: float, strength: Variant) -> void:
 	var bending := "%.1f Nm" % telemetry.root_moment
 	if strength is Dictionary:
 		bending = "%.0f %% der Bruchlast" % (100.0 * telemetry.root_moment / strength.ultimate_root_moment_nm)
 	_values.text = Menu.with_commas("\n".join([
 		"Fahrt        %4.0f km/h" % (telemetry.airspeed * 3.6),
-		"Höhe         %4.0f m" % telemetry.height_above_ground,
+		"Höhe         %4.0f m" % height,
 		"Steigen      %+4.1f m/s" % telemetry.climb_rate,
 		"Entfernung   %4.0f m" % distance,
 		"Last         %+4.1f g" % telemetry.load_factor,

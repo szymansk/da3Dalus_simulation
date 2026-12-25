@@ -3,13 +3,14 @@ extends CanvasLayer
 ## Aircraft, start, weather and transmitter settings.
 
 signal start_requested(folder: String, start_mode: int)
+signal site_chosen(index: int)
 signal weather_changed(settings: Dictionary)
 signal transmitter_requested
 signal fpv_setup_requested(folder: String)
 signal controller_chosen(aircraft_name: String, is_chosen: bool)
 signal quit_requested
 
-const STARTS := ["Bodenstart von der Piste", "Handstart am Platz", "In der Luft (80 m)"]
+const STARTS := ["Bodenstart von der Piste", "Handstart am Platz", "In der Luft"]
 const SLIDERS := [
 	["wind_speed", "Wind", "m/s", 0.0, 15.0, 0.5],
 	["wind_from_deg", "Wind aus", "°", 0.0, 350.0, 10.0],
@@ -28,6 +29,8 @@ var _use_inav := CheckBox.new()
 var _load_tuning := Button.new()
 var _tuning_dialog := FileDialog.new()
 var _aircraft_name := ""
+var _site := OptionButton.new()
+var _has_runway := true
 var _start_mode := OptionButton.new()
 var _preset := OptionButton.new()
 var _controls := Label.new()
@@ -41,7 +44,7 @@ var _report_folder := ""
 var _panel := PanelContainer.new()
 
 
-func setup(weather: Dictionary) -> void:
+func setup(weather: Dictionary, sites: Array) -> void:
 	layer = 5
 	_weather = weather
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
@@ -64,6 +67,11 @@ func setup(weather: Dictionary) -> void:
 	_details.modulate = Color(1, 1, 1, 0.8)
 	column.add_child(_details)
 	_add_controller_choice(column)
+	_heading(column, "Ort und Start", 18)
+	for text: String in sites:
+		_site.add_item(text)
+	_site.item_selected.connect(func(index: int) -> void: site_chosen.emit(index))
+	column.add_child(_site)
 	for text: String in STARTS:
 		_start_mode.add_item(text)
 	column.add_child(_start_mode)
@@ -143,6 +151,14 @@ func select(folder: String, start_mode: int) -> void:
 	_show_details()
 
 
+func show_site(index: int, preset: String, has_runway: bool) -> void:
+	_has_runway = has_runway
+	_site.select(index)
+	_start_mode.set_item_disabled(0, not has_runway)
+	_show_weather()
+	_preset.select(Weather.PRESETS.keys().find(preset))
+
+
 func show_controls(text: String) -> void:
 	_controls.text = text
 
@@ -181,7 +197,7 @@ func _show_details() -> void:
 	_aircraft_name = data.name
 	_show_controller_choice()
 	_details.text = with_commas("Spannweite %.2f m, Masse %.2f kg, Flächenbelastung %.0f g/dm²\n%s" % [data.reference.span_m, data.mass_kg, data.mass_kg * 10.0 / data.reference.area_m2, "\n".join((data.assumptions as Array).map(func(line: String) -> String: return "• " + line))])
-	if not (data.contacts as Array).any(func(contact: Dictionary) -> bool: return contact.is_wheel) and _start_mode.selected == 0:
+	if _start_mode.selected == 0 and not (_has_runway and (data.contacts as Array).any(func(contact: Dictionary) -> bool: return contact.is_wheel)):
 		_start_mode.select(1)
 
 

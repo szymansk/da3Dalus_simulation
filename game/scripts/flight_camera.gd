@@ -9,7 +9,6 @@ const WIDEST := 62.0
 const NARROWEST := 12.0
 const WANTED_SHARE := 0.055  # of the picture height the wing span should fill
 const NAMES := ["Pilot am Platz", "Verfolger", "FPV-Kamera"]
-const HEAD_HOME := Vector3(0, 0.12, -1)  # looking across the runway
 
 var view := View.PILOT
 var is_zooming := true
@@ -33,12 +32,12 @@ func follow(target: AircraftView, velocity: Vector3, arena: Arena, pilot: PilotI
 	near = 0.05
 	match view:
 		View.PILOT:
-			var eye := Arena.PILOT_POSITION
+			var eye := arena.pilot_position
 			eye.y = arena.height_at(eye.x, eye.z) + EYE_HEIGHT
 			global_position = eye
 			if is_head_free and pilot.has_head_tracking():
 				var full := deg_to_rad(mount.values.degrees_at_full_channel)
-				look_at(eye + HEAD_HOME)
+				look_at(eye + arena.home_direction)
 				global_basis = Basis(Vector3.UP, -pilot.head_pan * full) * global_basis * Basis(Vector3.RIGHT, pilot.head_tilt * full)
 				fov = WIDEST
 				return

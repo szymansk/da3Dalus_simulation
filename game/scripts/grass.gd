@@ -9,16 +9,16 @@ const HIGHEST_EYE := 25.0
 var _material := ShaderMaterial.new()
 
 
-func setup(heights: PackedFloat32Array, noise_texture: Texture2D, cloud_shadow: Texture2D) -> void:
+func setup(arena: Arena, noise_texture: Texture2D, cloud_shadow: Texture2D) -> void:
 	var size := Arena.CELLS + 1
-	var image := Image.create_from_data(size, size, false, Image.FORMAT_RF, heights.to_byte_array())
-	_material.shader = load("res://shaders/grass.gdshader")
+	var image := Image.create_from_data(size, size, false, Image.FORMAT_RF, arena.heights.to_byte_array())
+	_material.shader = load("res://shaders/%s.gdshader" % arena.grass_shader)
 	_material.set_shader_parameter("height_map", ImageTexture.create_from_image(image))
-	_material.set_shader_parameter("height_map_half", Arena.HALF)
-	_material.set_shader_parameter("height_map_cell", Arena.CELL)
+	_material.set_shader_parameter("height_map_half", arena.half)
+	_material.set_shader_parameter("height_map_cell", arena.cell)
 	_material.set_shader_parameter("noise_texture", noise_texture)
 	_material.set_shader_parameter("cloud_shadow", cloud_shadow)
-	_material.set_shader_parameter("runway_half_size", Vector2(Arena.RUNWAY_LENGTH, Arena.RUNWAY_WIDTH) / 2.0)
+	_material.set_shader_parameter("runway_half_size", arena.runway_size / 2.0)
 	_material.set_shader_parameter("village", Arena.VILLAGE)
 	_material.set_shader_parameter("patch_size", PATCH_SIZE)
 	var random := RandomNumberGenerator.new()
@@ -33,7 +33,7 @@ func setup(heights: PackedFloat32Array, noise_texture: Texture2D, cloud_shadow: 
 		multimesh.set_instance_custom_data(i, Color(random.randf(), random.randf(), random.randf(), random.randf()))
 	material_override = _material
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	custom_aabb = AABB(Vector3(-Arena.HALF, -200, -Arena.HALF), Vector3(2 * Arena.HALF, 2000, 2 * Arena.HALF))
+	custom_aabb = AABB(Vector3(-arena.half, -200, -arena.half), Vector3(2 * arena.half, 2000, 2 * arena.half))
 
 
 func follow(camera: Camera3D, height_above_ground: float) -> void:

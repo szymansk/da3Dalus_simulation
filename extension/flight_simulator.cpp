@@ -35,6 +35,12 @@ void FlightSimulator::set_runway(double half_length_east, double half_width_nort
     if (simulator_) simulator_->atmosphere.terrain = terrain_;
 }
 
+void FlightSimulator::set_surroundings(double roughness, bool has_sea) {
+    terrain_.set_roughness(roughness);
+    terrain_.set_sea(has_sea);
+    if (simulator_) simulator_->atmosphere.terrain = terrain_;
+}
+
 void FlightSimulator::set_weather(const Dictionary &w) {
     weather_.wind_speed = w.get("wind_speed", 0.0);
     weather_.wind_from_deg = w.get("wind_from_deg", 0.0);
@@ -141,7 +147,7 @@ PackedVector3Array FlightSimulator::get_thermals(double height) const {
     if (!simulator_ || weather_.convective_velocity <= 0) return out;
     for (const fc::Thermal &t : simulator_->atmosphere.thermals()) {
         const fc::Vec3 c = simulator_->atmosphere.thermal_center(t, height);
-        const double envelope = fc::clamp(std::min(t.age, t.lifetime - t.age) / 120, 0, 1);
+        const double envelope = simulator_->atmosphere.thermal_envelope(t);
         out.push_back(Vector3(c.y, envelope * t.strength_gain, -c.x));
     }
     return out;
@@ -151,6 +157,7 @@ void FlightSimulator::_bind_methods() {
     ClassDB::bind_method(D_METHOD("load_aircraft", "aircraft_json"), &FlightSimulator::load_aircraft);
     ClassDB::bind_method(D_METHOD("set_terrain", "heights", "rows", "columns", "cell_size", "origin_north", "origin_east"), &FlightSimulator::set_terrain);
     ClassDB::bind_method(D_METHOD("set_runway", "half_length_east", "half_width_north"), &FlightSimulator::set_runway);
+    ClassDB::bind_method(D_METHOD("set_surroundings", "roughness_length", "has_sea"), &FlightSimulator::set_surroundings);
     ClassDB::bind_method(D_METHOD("set_weather", "weather"), &FlightSimulator::set_weather);
     ClassDB::bind_method(D_METHOD("launch", "position", "heading_deg", "speed"), &FlightSimulator::launch);
     ClassDB::bind_method(D_METHOD("place_on_ground", "east", "south", "heading_deg"), &FlightSimulator::place_on_ground);

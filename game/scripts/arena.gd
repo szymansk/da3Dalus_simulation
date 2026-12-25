@@ -3,23 +3,35 @@ extends Node3D
 ## Flying site: grass runway, village, woods, a soaring ridge and mountains.
 ## World axes: x east, y up, z south. The runway runs east-west through the origin at height 0.
 
-const CELL := 8.0
 const CELLS := 512
-const HALF := CELL * CELLS / 2.0
 const CHUNK_CELLS := 64
-const FAR_CELL := 80.0
 const FAR_CELLS := 240
-const RUNWAY_LENGTH := 160.0
-const RUNWAY_WIDTH := 14.0
-const PILOT_POSITION := Vector3(0, 0, 17)
 const OBSTACLE_CELL := 32.0
 const VILLAGE := Vector2(620, 330)
 const WOODLAND_CELLS := 1024
 const GROUND_TEXTURES := {"meadow_texture": "meadow", "soil_texture": "soil", "forest_floor_texture": "forest_floor", "rock_texture": "rock"}
 const TREE_NEAR_DISTANCE := 260.0
 
-var heights := PackedFloat32Array()  # rows from south to north, columns from west to east
-var runway_heading_deg := 90.0
+# What another site changes.
+var title := "Modellflugplatz"
+var weather_preset := "Leichter Wind"
+var cell := 8.0
+var far_cell := 80.0
+var runway_size := Vector2(160, 14)  # east-west, north-south; zero without a runway
+var pilot_position := Vector3(0, 0, 17)
+var home_direction := Vector3(0, 0.12, -1)  # where the pilot looks when the head is straight
+var hand_start := Vector3(-2.0, 0, -6.0)  # seen from the pilot
+var air_start := Vector3(0, 80.0, -70)
+var windsock_position := Vector3(26, 0, -14)
+var has_sea := false  # at height 0
+var roughness_length := 0.05  # m, open grassland
+var tree_candidates := 62000
+var grass_shader := "grass"
+
+var half := 0.0
+var heights := PackedFloat32Array()  # rows from south to north, columns from west to east; the sea counts as ground
+
+var _bed := PackedFloat32Array()  # like heights, with the ground below the sea
 
 var _rolling := FastNoiseLite.new()
 var _detail := FastNoiseLite.new()
@@ -54,6 +66,7 @@ func _init() -> void:
 
 
 func build(cloud_shadow: Texture2D) -> void:
+	half = cell * CELLS / 2.0
 	_cloud_shadow = cloud_shadow
 	_noise = _noise_texture()
 	_building_material.shader = load("res://shaders/building.gdshader")
@@ -69,7 +82,7 @@ func build(cloud_shadow: Texture2D) -> void:
 	_build_airfield()
 	_build_village()
 	_build_trees()
-	_grass.setup(heights, _noise, _cloud_shadow)
+	_grass.setup(self, _noise, _cloud_shadow)
 	var woodland := ImageTexture.create_from_image(_woodland)
 	for material in _ground_materials:
 		material.set_shader_parameter("woodland", woodland)
@@ -117,8 +130,8 @@ func _mountain_shape(x: float, z: float) -> float:
 
 
 func height_at(x: float, z: float) -> float:
-	var row := clampf((-z + HALF) / CELL, 0.0, CELLS - 0.001)
-	var column := clampf((x + HALF) / CELL, 0.0, CELLS - 0.001)
+	var row := clampf((-z + half) / cell, 0.0, CELLS - 0.001)
+	var column := clampf((x + half) / cell, 0.0, CELLS - 0.001)
 	var r := int(row)
 	var c := int(column)
 	var fr := row - r
@@ -127,6 +140,10 @@ func height_at(x: float, z: float) -> float:
 	var south := lerpf(heights[r * width + c], heights[r * width + c + 1], fc)
 	var north := lerpf(heights[(r + 1) * width + c], heights[(r + 1) * width + c + 1], fc)
 	return lerpf(south, north, fr)
+
+
+func is_water(x: float, z: float) -> bool:
+	return has_sea and height_at(x, z) <= 0.01
 
 
 func slope_at(x: float, z: float) -> float:
@@ -187,11 +204,15 @@ func update_windsock(wind: Vector3, delta: float) -> void:
 
 func _build_heights() -> void:
 	var width := CELLS + 1
-	heights.resize(width * width)
+	_bed.resize(width * width)
 	for row in width:
-		var z := HALF - row * CELL
+		var z := half - row * cell
 		for column in width:
-			heights[row * width + column] = shape_height(-HALF + column * CELL, z)
+			_bed[row * width + column] = shape_height(-half + column * cell, z)
+	heights = _bed.duplicate()
+	if has_sea:
+		for i in heights.size():
+			heights[i] = maxf(heights[i], 0.0)
 
 
 func _grid_mesh(columns: int, rows: int, vertex_at: Callable, normal_at: Callable) -> ArrayMesh:
@@ -216,17 +237,22 @@ func _grid_mesh(columns: int, rows: int, vertex_at: Callable, normal_at: Callabl
 	return mesh
 
 
-func _build_terrain() -> void:
+func _ground_material() -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = load("res://shaders/terrain.gdshader")
-	material.set_shader_parameter("runway_half_size", Vector2(RUNWAY_LENGTH, RUNWAY_WIDTH) / 2.0)
+	material.set_shader_parameter("runway_half_size", runway_size / 2.0)
 	material.set_shader_parameter("noise_texture", _noise)
 	material.set_shader_parameter("cloud_shadow", _cloud_shadow)
 	material.set_shader_parameter("village", VILLAGE)
 	for parameter: String in GROUND_TEXTURES:
 		material.set_shader_parameter(parameter, surface_texture(GROUND_TEXTURES[parameter]))
 	material.set_shader_parameter("rock_normal", surface_texture("rock_normal"))
-	material.set_shader_parameter("woodland_size", 2.0 * HALF)
+	material.set_shader_parameter("woodland_size", 2.0 * half)
+	return material
+
+
+func _build_terrain() -> void:
+	var material := _ground_material()
 	_ground_materials.append(material)
 	var width := CELLS + 1
 	for chunk_row in range(0, CELLS, CHUNK_CELLS):
@@ -234,13 +260,13 @@ func _build_terrain() -> void:
 			var vertex := func(c: int, r: int) -> Vector3:
 				var column := chunk_column + c
 				var row := chunk_row + r
-				return Vector3(-HALF + column * CELL, heights[row * width + column], HALF - row * CELL)
+				return Vector3(-half + column * cell, _bed[row * width + column], half - row * cell)
 			var normal := func(c: int, r: int) -> Vector3:
 				var column := chunk_column + c
 				var row := chunk_row + r
-				var east := heights[row * width + mini(column + 1, CELLS)] - heights[row * width + maxi(column - 1, 0)]
-				var north := heights[mini(row + 1, CELLS) * width + column] - heights[maxi(row - 1, 0) * width + column]
-				return Vector3(-east, 2.0 * CELL, north).normalized()
+				var east := _bed[row * width + mini(column + 1, CELLS)] - _bed[row * width + maxi(column - 1, 0)]
+				var north := _bed[mini(row + 1, CELLS) * width + column] - _bed[maxi(row - 1, 0) * width + column]
+				return Vector3(-east, 2.0 * cell, north).normalized()
 			var instance := MeshInstance3D.new()
 			instance.mesh = _grid_mesh(CHUNK_CELLS, CHUNK_CELLS, vertex, normal)
 			instance.material_override = material
@@ -248,18 +274,18 @@ func _build_terrain() -> void:
 
 
 func _build_far_terrain() -> void:
-	var half := FAR_CELL * FAR_CELLS / 2.0
+	var far_half := far_cell * FAR_CELLS / 2.0
 	var far_height := func(x: float, z: float) -> float:
 		var height := shape_height(x, z)
-		return height - 90.0 if maxf(absf(x), absf(z)) < HALF - FAR_CELL else height - 3.0
+		return height - far_cell * 1.1 if maxf(absf(x), absf(z)) < half - far_cell else height - far_cell * 0.0375
 	var vertex := func(c: int, r: int) -> Vector3:
-		var x := -half + c * FAR_CELL
-		var z := half - r * FAR_CELL
+		var x := -far_half + c * far_cell
+		var z := far_half - r * far_cell
 		return Vector3(x, far_height.call(x, z), z)
 	var normal := func(c: int, r: int) -> Vector3:
-		var x := -half + c * FAR_CELL
-		var z := half - r * FAR_CELL
-		var step := FAR_CELL * 0.6
+		var x := -far_half + c * far_cell
+		var z := far_half - r * far_cell
+		var step := far_cell * 0.6
 		return Vector3(shape_height(x - step, z) - shape_height(x + step, z), 2.0 * step, shape_height(x, z - step) - shape_height(x, z + step)).normalized()
 	var instance := MeshInstance3D.new()
 	instance.mesh = _grid_mesh(FAR_CELLS, FAR_CELLS, vertex, normal)
@@ -295,8 +321,8 @@ func _build_airfield() -> void:
 		builder.box(Vector3(x, 0.45, 24), Vector3(2.0, 0.06, 0.45), 0.0, wood)
 		builder.box(Vector3(x - 0.8, 0.21, 24), Vector3(0.08, 0.42, 0.4), 0.0, wood)
 		builder.box(Vector3(x + 0.8, 0.21, 24), Vector3(0.08, 0.42, 0.4), 0.0, wood)
-	for x: float in [-RUNWAY_LENGTH / 2, -40.0, 0.0, 40.0, RUNWAY_LENGTH / 2]:
-		for z: float in [-RUNWAY_WIDTH / 2, RUNWAY_WIDTH / 2]:
+	for x: float in [-runway_size.x / 2, -40.0, 0.0, 40.0, runway_size.x / 2]:
+		for z: float in [-runway_size.y / 2, runway_size.y / 2]:
 			builder.box(Vector3(x, 0.02, z), Vector3(1.2, 0.05, 0.25), 0.0, Color(0.92, 0.92, 0.9))
 	# Cars of the club members.
 	for car: Array in [[-24.0, Color(0.6, 0.08, 0.07)], [-19.5, Color(0.75, 0.77, 0.8)], [-15.0, Color(0.1, 0.2, 0.42)]]:
@@ -307,7 +333,7 @@ func _build_airfield() -> void:
 			builder.box(Vector3(x + corner.x, 0.3, 48 + corner.y), Vector3(0.22, 0.6, 0.6), 0.0, Color(0.03, 0.03, 0.03))
 		_add_box_obstacle(Vector3(x, 0, 48), Vector3(0.9, 0.75, 2.15), 0.0, 0.0, "Auto")
 	builder.add_to(self, _building_material)
-	_build_windsock(Vector3(26, 0, -14))
+	_build_windsock(windsock_position)
 
 
 func _build_windsock(at: Vector3) -> void:
@@ -431,12 +457,29 @@ func _add_obstacle(obstacle: Dictionary, reach: float) -> void:
 
 ## Leaves and needles collect under a tree; a group of trees covers the ground completely.
 func _cover_with_litter(x: float, z: float) -> void:
-	var cell := 2.0 * HALF / WOODLAND_CELLS
-	var center := Vector2i(int((x + HALF) / cell), int((z + HALF) / cell))
+	var pixel := 2.0 * half / WOODLAND_CELLS
+	var center := Vector2i(int((x + half) / pixel), int((z + half) / pixel))
 	for row in range(maxi(center.y - 2, 0), mini(center.y + 3, WOODLAND_CELLS)):
 		for column in range(maxi(center.x - 2, 0), mini(center.x + 3, WOODLAND_CELLS)):
 			var share := maxf(0.0, 1.0 - Vector2(column - center.x, row - center.y).length() / 2.5)
 			_woodland.set_pixel(column, row, Color.WHITE * minf(1.0, _woodland.get_pixel(column, row).r + 0.6 * share))
+
+
+## chance: random number from 0 to 1 that belongs to the place.
+func _wants_tree(x: float, z: float, chance: float) -> bool:
+	var field_distance := sqrt(x * x / 2.2 + z * z)
+	var wood := _forest.get_noise_2d(x, z)
+	var is_hedge := absf(fposmod(x + 0.3 * z, 310.0) - 155.0) < 3.0 and wood > -0.25
+	if field_distance < 125.0:
+		return false
+	var keep := chance < 0.9 if wood > 0.16 and field_distance > 190.0 else (is_hedge and chance < 0.9) or chance < 0.012
+	if VILLAGE.distance_to(Vector2(x, z)) < 190.0:
+		keep = chance < 0.035
+	return keep
+
+
+func _tree_height(is_conifer: bool) -> float:
+	return _random.randf_range(9.0, 19.0) if is_conifer else _random.randf_range(7.0, 15.0)
 
 
 func _build_trees() -> void:
@@ -450,24 +493,17 @@ func _build_trees() -> void:
 		material.set_shader_parameter("cloud_shadow", _cloud_shadow)
 		_vegetation_materials.append(material)
 	var chunks := {}  # [chunk, kind] -> Array of transforms
-	for i in 62000:
-		var x := _random.randf_range(-HALF + 5, HALF - 5)
-		var z := _random.randf_range(-HALF + 5, HALF - 5)
+	for i in tree_candidates:
+		var x := _random.randf_range(-half + 5, half - 5)
+		var z := _random.randf_range(-half + 5, half - 5)
 		var chance := _random.randf()
-		var field_distance := sqrt(x * x / 2.2 + z * z)
-		var wood := _forest.get_noise_2d(x, z)
-		var is_hedge := absf(fposmod(x + 0.3 * z, 310.0) - 155.0) < 3.0 and wood > -0.25
-		if field_distance < 125.0:
-			continue
-		var keep := chance < 0.9 if wood > 0.16 and field_distance > 190.0 else (is_hedge and chance < 0.9) or chance < 0.012
-		if VILLAGE.distance_to(Vector2(x, z)) < 190.0:
-			keep = chance < 0.035
+		var keep := _wants_tree(x, z, chance)
 		var height := height_at(x, z)
 		var slope := slope_at(x, z)
 		if not keep or slope > 0.85 or height > 420.0 or obstacle_at(Vector3(x, height + 1.0, z)) != "":
 			continue
 		var is_conifer := _random.randf() < clampf(0.25 + height / 260.0 + _detail.get_noise_2d(x * 0.4, z * 0.4), 0.05, 1.0)
-		var size := _random.randf_range(9.0, 19.0) if is_conifer else _random.randf_range(7.0, 15.0)
+		var size := _tree_height(is_conifer)
 		var spread := size * _random.randf_range(0.9, 1.15)
 		var at := Vector3(x, height - 0.2, z)
 		var pose := Transform3D(Basis(Vector3.UP, _random.randf() * TAU).scaled(Vector3(spread, size, spread)), at)

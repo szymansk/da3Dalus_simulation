@@ -29,9 +29,16 @@ Danach `Testflug starten.command` doppelklicken. Beim ersten Mal wird der Flugke
 | 1 bis 6 | mit INAV: Manuell, Acro, Angle, Höhe halten, Position halten, Rückkehr |
 | R / P / Esc | neu starten / Pause / Menü |
 
-Im Menü sind Flugzeug, Startart und Wetter einstellbar: Wind, Windrichtung, Böigkeit, Thermik, Wolkenbasis, Bewölkung, Temperatur. Die Quellwolken stehen über den Aufwinden, die der Flugkern rechnet. Südwind trägt am Hang nördlich des Platzes.
+Im Menü sind Flugzeug, Ort, Startart und Wetter einstellbar: Wind, Windrichtung, Böigkeit, Thermik, Wolkenbasis, Bewölkung, Temperatur. Die Quellwolken stehen über den Aufwinden, die der Flugkern rechnet. Südwind trägt am Hang nördlich des Platzes.
 
 Nach einer Landung oder einem Absturz zeigt Esc den Flugbericht. Bericht (`.md`) und Messwerte (`.csv`, 20 je Sekunde) liegen im Ordner, den die Schaltfläche öffnet.
+
+## Orte
+
+- **Modellflugplatz:** Graspiste, Dorf, Wald, Hang im Norden, Berge.
+- **Düne am Meer:** Du stehst auf einer 17 m hohen Düne und schaust aufs Meer. Der Seewind steigt vor der Düne auf. Der Aufwind ergibt sich aus Windstärke, Windrichtung und Dünenform: am stärksten vor der oberen Hälfte des Hangs, hinter dem Kamm geht es abwärts. Start aus der Hand. Gut zum Soaren ist der Segler DARDO bei 5 bis 8 m/s aus 230 bis 310°. Dreht der Wind auf Land, trägt die Düne nicht mehr.
+
+![Düne am Meer](docs/images/duene.jpg)
 
 ## Sender mit EdgeTX
 
@@ -107,7 +114,7 @@ build/flight_core_tests && uv run pytest
 ./Testflug\ starten.command --windowed -- circuit /tmp
 ```
 
-Statt `circuit` (Platzrunde und Absturz) gehen auch `transmitter` (nachgeahmter Sender), `thermal` (Segler im Aufwind), `weather`, `fpv`, `inav` (Modi und Rückkehr), `inav_takeoff`, `inav_fleet` (alle Flugzeuge mit INAV), `surfaces` (Nahaufnahmen) und `tour`. Jeder Lauf fliegt selbstständig, prüft das Ergebnis und legt Bilder im angegebenen Ordner ab.
+Statt `circuit` (Platzrunde und Absturz) gehen auch `transmitter` (nachgeahmter Sender), `thermal` (Segler im Aufwind), `weather`, `fpv`, `inav` (Modi und Rückkehr), `inav_takeoff`, `inav_fleet` (alle Flugzeuge mit INAV), `dune` (Soaren an der Düne), `dune_views`, `surfaces` (Nahaufnahmen) und `tour`. Jeder Lauf fliegt selbstständig, prüft das Ergebnis und legt Bilder im angegebenen Ordner ab.
 
 Rechenmodell, Quellen, Vergleich mit da3Dalus und bekannte Grenzen: [docs/flugphysik.md](docs/flugphysik.md).
 

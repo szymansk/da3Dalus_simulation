@@ -18,6 +18,7 @@ public:
     godot::String load_aircraft(const godot::String &aircraft_json);
     void set_terrain(const godot::PackedFloat32Array &heights, int rows, int columns, double cell_size, double origin_north, double origin_east);
     void set_runway(double half_length_east, double half_width_north);
+    void set_surroundings(double roughness, bool has_sea);
     void set_weather(const godot::Dictionary &weather);
 
     void launch(const godot::Vector3 &position, double heading_deg, double speed);

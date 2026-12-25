@@ -13,7 +13,7 @@ include(FetchContent)
 FetchContent_Declare(json URL https://github.com/nlohmann/json/releases/download/v3.12.0/json.tar.xz DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
 FetchContent_MakeAvailable(json)
 
-add_library(flight_core STATIC flight_core/src/aircraft.cpp flight_core/src/atmosphere.cpp flight_core/src/simulator.cpp)
+add_library(flight_core STATIC flight_core/src/aircraft.cpp flight_core/src/atmosphere.cpp flight_core/src/simulator.cpp flight_core/src/terrain_flow.cpp)
 target_include_directories(flight_core PUBLIC flight_core/include)
 target_link_libraries(flight_core PUBLIC nlohmann_json::nlohmann_json)
 

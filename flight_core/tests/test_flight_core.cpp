@@ -264,10 +264,45 @@ void test_atmosphere() {
     Terrain terrain;
     terrain.set({0, 10, 0, 10}, 2, 2, 10, 0, 0);
     expect_near(terrain.height(5, 5), 5, 0.05, "terrain interpolates");
-    a.terrain = terrain;
+}
+
+// Ridge across a west wind. The exact solution of linear potential flow over H / (1 + (x/L)^2) is known.
+void test_flow_over_a_ridge() {
+    constexpr int kNodes = 513;
+    constexpr double kCell = 4, kHeight = 10, kLength = 60;
+    const auto ridge = [&](double (*shape)(double)) {
+        std::vector<float> heights;
+        for (int r = 0; r < kNodes; ++r)
+            for (int c = 0; c < kNodes; ++c) heights.push_back(static_cast<float>(shape((c - kNodes / 2) * kCell)));
+        Terrain terrain;
+        terrain.set(std::move(heights), kNodes, kNodes, kCell, -kCell * (kNodes / 2), -kCell * (kNodes / 2));
+        return terrain;
+    };
+    const Terrain gentle = ridge([](double x) { return kHeight / (1 + x * x / (kLength * kLength)); });
+    const TerrainFlow &flow = gentle.flow(kPi / 2);
+    const auto exact = [&](double x, double z) {
+        const double a = 1 + z / kLength, b = x / kLength, square = a * a + b * b;
+        return Vec3{0, kHeight / kLength * (a * a - b * b) / (square * square), kHeight / kLength * 2 * a * b / (square * square)};
+    };
+    double worst = 0;
+    for (double z : {0.0, 10.0, 30.0, 80.0})
+        for (double x = -240; x <= 240; x += 15) worst = std::max(worst, length(flow.disturbance(0, x, z) - exact(x, z)));
+    expect(worst < 0.06 * kHeight / kLength, "flow over a gentle ridge matches the exact solution", worst / (kHeight / kLength));
+
+    Atmosphere a(3);
+    Weather w;
+    w.wind_speed = 8;
+    w.wind_from_deg = 270;
     w.gustiness = 0;
+    a.terrain = ridge([](double x) { return 20 / (1 + std::pow(x / 25, 4)); });
     a.set_weather(w);
-    expect(a.wind_at({5, 5, -8}).z < -1, "wind against a slope rises", a.wind_at({5, 5, -8}).z);
+    expect(a.wind_at({0, -25, -25}).z < -1, "wind against a steep ridge rises", a.wind_at({0, -25, -25}).z);
+    expect(a.wind_at({0, -45, -12}).z < -0.5, "the lift begins ahead of the slope", a.wind_at({0, -45, -12}).z);
+    expect(a.wind_at({0, 25, -25}).z > 0.2, "wind sinks behind the crest", a.wind_at({0, 25, -25}).z);
+    expect(a.wind_at({0, 0, -22}).y > a.mean_wind(2).y * 1.2, "wind is faster over the crest", a.wind_at({0, 0, -22}).y);
+    expect(a.wind_at({0, 35, -a.terrain.height(0, 35) - 1}).y < 1, "calm or backward wind in the lee", a.wind_at({0, 35, -a.terrain.height(0, 35) - 1}).y);
+    const Vec3 above = a.wind_at({0, 0, -600});
+    expect(std::abs(above.z) < 0.15, "a small ridge does not reach far up", above.z);
 }
 
 }  // namespace
@@ -282,6 +317,7 @@ int main() {
     test_ground();
     test_wing_failure();
     test_atmosphere();
+    test_flow_over_a_ridge();
     std::printf("%d failures\n", failures);
     return failures == 0 ? 0 : 1;
 }

@@ -8,7 +8,9 @@ namespace {
 constexpr int kBoxNodes = 64;
 constexpr double kBoxSpacing = 1.5;        // m
 constexpr double kTurbulenceLength = 18.0; // m, integral scale of the stored field
-constexpr double kRoughnessLength = 0.05;  // m, open grassland
+// Own estimates for the bubble behind a steep slope, as shares of the wind at 10 m.
+constexpr double kBackflow = 0.2;
+constexpr double kWakeTurbulence = 0.15;
 constexpr double kThermalLeanSpeedFloor = 1.5;
 
 int wrap(int i) { return ((i % kBoxNodes) + kBoxNodes) % kBoxNodes; }
@@ -19,6 +21,13 @@ void Terrain::set(std::vector<float> heights, int rows, int columns, double cell
     heights_ = std::move(heights);
     rows_ = rows; columns_ = columns; cell_size_ = cell_size;
     origin_north_ = origin_north; origin_east_ = origin_east;
+    flow_.reset();
+}
+
+const TerrainFlow &Terrain::flow(double toward) const {
+    if (!flow_ || std::abs(flow_->toward() - toward) > 1e-6)
+        flow_ = std::make_shared<TerrainFlow>(heights_, rows_, columns_, cell_size_, origin_north_, origin_east_, toward);
+    return *flow_;
 }
 
 double Terrain::height(double north, double east) const {
@@ -186,10 +195,14 @@ void Atmosphere::step(double dt) {
 
 Vec3 Atmosphere::mean_wind(double height_above_ground) const {
     const double h = clamp(height_above_ground, 0, 500);
-    const double speed = weather_.wind_speed * std::log((h + kRoughnessLength) / kRoughnessLength) /
-                         std::log((10 + kRoughnessLength) / kRoughnessLength);
+    const double roughness = terrain.roughness();
+    const double speed = weather_.wind_speed * std::log((h + roughness) / roughness) / std::log((10 + roughness) / roughness);
     const double toward = (weather_.wind_from_deg + 180) * kDegToRad;
     return {speed * std::cos(toward), speed * std::sin(toward), 0};
+}
+
+double Atmosphere::thermal_envelope(const Thermal &t) const {
+    return terrain.is_water(t.north, t.east) ? 0 : clamp(std::min(t.age, t.lifetime - t.age) / 60.0, 0, 1);
 }
 
 Vec3 Atmosphere::thermal_center(const Thermal &t, double height_above_ground) const {
@@ -219,11 +232,23 @@ Vec3 Atmosphere::wind_at(const Vec3 &p) const {
     const double agl = std::max(0.0, -p.z - ground);
     Vec3 wind = mean_wind(agl);
 
-    // Slope lift: near the ground the flow follows the surface; the effect fades with height.
-    if (weather_.wind_speed > 0) {
-        const Vec3 up = terrain.up_normal(p.x, p.y);
-        const double climb = -(wind.x * up.x + wind.y * up.y) / std::max(0.2, -up.z);
-        wind.z -= climb * std::exp(-agl / 80.0);
+    // Hills: the air rises in front of them, speeds up over the crest and separates behind steep slopes.
+    double wake = 0;
+    if (weather_.wind_speed > 0 && !terrain.is_flat()) {
+        const TerrainFlow &flow = terrain.flow((weather_.wind_from_deg + 180) * kDegToRad);
+        const double surface = flow.surface(p.x, p.y), bubble = surface - ground;
+        const double speed = length(wind);
+        const Vec3 along = speed > 0 ? wind * (1 / speed) : Vec3{};
+        Vec3 extra = flow.disturbance(p.x, p.y, -p.z - surface);
+        extra += along * std::max(0.0, 0.1 - 1 - dot(extra, along));  // linear theory must not turn the wind around
+        wind += extra * speed;
+        if (bubble > 0.05) {
+            const double size = std::min(1.0, bubble / 2);
+            const double share = clamp(agl / bubble, 0, 1);
+            wind = wind * (1 - size * (1 + kBackflow) * (1 - share * share * (3 - 2 * share)));
+            const double away = (agl / bubble - 1) / 0.6;
+            wake = size * kWakeTurbulence * weather_.wind_speed * std::exp(-away * away);
+        }
     }
 
     if (weather_.convective_velocity > 0) {
@@ -232,7 +257,7 @@ Vec3 Atmosphere::wind_at(const Vec3 &p) const {
             const Vec3 center = thermal_center(t, agl);
             const double distance = std::hypot(p.x - center.x, p.y - center.y);
             if (distance > 600) continue;
-            const double envelope = std::min(1.0, std::min(t.age, t.lifetime - t.age) / 60.0);
+            const double envelope = thermal_envelope(t);
             updraft += envelope * thermal_updraft(distance, agl, weather_.convective_velocity, weather_.mixing_height,
                                                   t.strength_gain, t.radius_gain);
         }
@@ -248,8 +273,8 @@ Vec3 Atmosphere::wind_at(const Vec3 &p) const {
     const double near_ground = clamp(agl / 3, 0.2, 1);
     const Vec3 unit = unit_turbulence(p);
     const double gain = weather_.gustiness;
-    const double horizontal = gain * std::hypot(sigma_horizontal, sigma_convective);
-    const double vertical = gain * near_ground * std::hypot(sigma_vertical, sigma_convective);
+    const double horizontal = gain * std::hypot(sigma_horizontal, sigma_convective, wake);
+    const double vertical = gain * near_ground * std::hypot(sigma_vertical, sigma_convective, wake);
     wind += {unit.x * horizontal, unit.y * horizontal, unit.z * vertical};
     return wind;
 }

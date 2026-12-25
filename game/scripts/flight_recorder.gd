@@ -6,6 +6,7 @@ const INTERVAL := 0.05
 const FOLDER := "flights"
 const COLUMNS := ["time_s", "east_m", "south_m", "height_m", "airspeed_m_s", "climb_rate_m_s", "angle_of_attack_deg", "sideslip_deg", "load_factor", "root_moment_nm", "thrust_n", "propeller_rpm", "motor_current_a", "battery_voltage_v", "aileron", "elevator", "rudder", "throttle", "flap", "surface_aileron", "surface_elevator", "surface_rudder", "motor_throttle", "inav_mode"]
 
+var pilot_position := Vector3.ZERO  # on the ground
 var flight_time := 0.0
 var highest := {"airspeed": 0.0, "height": 0.0, "load_factor": 1.0, "root_moment": 0.0, "motor_current": 0.0, "distance": 0.0, "climb_rate": 0.0}
 var lowest := {"load_factor": 1.0, "battery_voltage": 100.0, "airspeed": 1000.0}
@@ -30,10 +31,10 @@ func add(telemetry: Dictionary, at: Vector3, input: PilotInput, controls: Dictio
 		if stalled and not _is_stalled:
 			stalls += 1
 		_is_stalled = stalled
-	highest.height = maxf(highest.height, telemetry.height_above_ground)
+	highest.height = maxf(highest.height, at.y - pilot_position.y)
 	highest.root_moment = maxf(highest.root_moment, telemetry.root_moment)
 	highest.motor_current = maxf(highest.motor_current, telemetry.motor_current)
-	highest.distance = maxf(highest.distance, Vector2(at.x, at.z).distance_to(Vector2(Arena.PILOT_POSITION.x, Arena.PILOT_POSITION.z)))
+	highest.distance = maxf(highest.distance, Vector2(at.x, at.z).distance_to(Vector2(pilot_position.x, pilot_position.z)))
 	lowest.battery_voltage = minf(lowest.battery_voltage, telemetry.battery_voltage)
 	energy_wh += telemetry.battery_voltage * telemetry.motor_current * delta / 3600.0
 	_until_next -= delta
@@ -57,7 +58,7 @@ func report(aircraft: Dictionary, weather: Dictionary, outcome: String) -> Strin
 		"Ergebnis: %s" % outcome, "",
 		"- Flugzeit: %.0f s" % flight_time,
 		"- Geschwindigkeit: %.0f bis %.0f km/h" % [slowest * 3.6, highest.airspeed * 3.6],
-		"- Größte Höhe: %.0f m, größte Entfernung: %.0f m" % [highest.height, highest.distance],
+		"- Größte Höhe über dem Piloten: %.0f m, größte Entfernung: %.0f m" % [highest.height, highest.distance],
 		"- Bestes Steigen: %.1f m/s" % highest.climb_rate,
 		"- Lastvielfaches: %.1f bis %.1f g" % [lowest.load_factor, highest.load_factor],
 		"- Größtes Biegemoment an der Flügelwurzel: %s" % bending,

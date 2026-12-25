@@ -1,9 +1,11 @@
 #pragma once
 #include <cstdint>
+#include <memory>
 #include <random>
 #include <vector>
 
 #include "flight_core/math3d.hpp"
+#include "flight_core/terrain_flow.hpp"
 
 // Wind, turbulence, thermals and terrain. World frame: x north, y east, z down (NED), metres.
 namespace flight_core {
@@ -13,17 +15,29 @@ public:
     // Row-major heights: heights[row * columns + column], rows run north, columns run east.
     void set(std::vector<float> heights, int rows, int columns, double cell_size, double origin_north, double origin_east);
     double height(double north, double east) const;
+    bool is_flat() const { return heights_.empty(); }
     Vec3 up_normal(double north, double east) const;  // NED, pointing up
     // Half extent of the mown runway around the origin. Grass outside is rougher and rolls harder.
     void set_runway(double half_north, double half_east) { runway_half_north_ = half_north; runway_half_east_ = half_east; }
     bool is_mown(double north, double east) const;
     double bump(double north, double east) const;     // unevenness a wheel feels, m
+    // Ground at height 0 is water: no thermals rise there.
+    void set_sea(bool has_sea) { has_sea_ = has_sea; }
+    bool is_water(double north, double east) const { return has_sea_ && height(north, east) <= 0.01; }
+    // Roughness length of the ground the wind comes over, m.
+    void set_roughness(double length) { roughness_ = length; }
+    double roughness() const { return roughness_; }
+    // Flow over the hills for a wind direction, rad. Computed once for each direction, then kept.
+    const TerrainFlow &flow(double toward) const;
 
 private:
     std::vector<float> heights_;
     int rows_ = 0, columns_ = 0;
     double cell_size_ = 1, origin_north_ = 0, origin_east_ = 0;
     double runway_half_north_ = 0, runway_half_east_ = 0;
+    double roughness_ = 0.05;  // open grassland
+    bool has_sea_ = false;
+    mutable std::shared_ptr<const TerrainFlow> flow_;
 };
 
 struct Weather {
@@ -61,6 +75,7 @@ public:
     Vec3 wind_at(const Vec3 &position) const;
     const std::vector<Thermal> &thermals() const { return thermals_; }
     // Thermals lean with the wind; this is the centre at a height above ground.
+    double thermal_envelope(const Thermal &thermal) const;  // 0 to 1: grows, fades and dies over water
     Vec3 thermal_center(const Thermal &thermal, double height_above_ground) const;
 
     Terrain terrain;

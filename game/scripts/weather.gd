@@ -8,6 +8,7 @@ const PRESETS := {
 	"Thermiktag": {"wind_speed": 1.8, "wind_from_deg": 240.0, "gustiness": 1.0, "convective_velocity": 2.4, "mixing_height": 1500.0, "cloud_cover": 0.18, "temperature_c": 26.0},
 	"Hangwind Süd": {"wind_speed": 8.0, "wind_from_deg": 180.0, "gustiness": 1.0, "convective_velocity": 0.5, "mixing_height": 1100.0, "cloud_cover": 0.35, "temperature_c": 16.0},
 	"Böiger Seitenwind": {"wind_speed": 7.0, "wind_from_deg": 200.0, "gustiness": 1.8, "convective_velocity": 1.0, "mixing_height": 1000.0, "cloud_cover": 0.6, "temperature_c": 13.0},
+	"Seewind": {"wind_speed": 7.0, "wind_from_deg": 270.0, "gustiness": 0.6, "convective_velocity": 0.0, "mixing_height": 900.0, "cloud_cover": 0.3, "temperature_c": 17.0},
 	"Bedeckt": {"wind_speed": 4.0, "wind_from_deg": 300.0, "gustiness": 1.0, "convective_velocity": 0.0, "mixing_height": 700.0, "cloud_cover": 0.95, "temperature_c": 10.0},
 }
 const MOST_CUMULUS := 24

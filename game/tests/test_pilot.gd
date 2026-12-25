@@ -30,6 +30,10 @@ func _ready() -> void:
 			await _inav_takeoff(arguments[1])
 		"inav_fleet":
 			await _inav_fleet(arguments[1])
+		"dune":
+			await _dune(arguments[1])
+		"dune_views":
+			await _dune_views(arguments[1])
 		"thermal":
 			await _thermal(arguments[1])
 	print("%d failures" % failures)
@@ -274,6 +278,115 @@ func _surfaces(folder: String) -> void:
 		eye.look_at(Vector3(to.x, main.arena.height_at(to.x, to.y) + view[4], to.y))
 		await _wait(0.4)
 		await _shoot(folder, "surface_%s" % view[0])
+
+
+## A glider stays up in front of the dune as long as the wind blows from the sea.
+func _dune(folder: String) -> void:
+	main.pilot.is_overridden = true
+	main.set_site(1)
+	_check(main.menu._start_mode.is_item_disabled(0), "no runway on the dune")
+	var crest := main._pilot_ground().y
+	print("crest %.1f m, wind from the sea 7 m/s, gusts off:" % crest)
+	main.weather.settings.gustiness = 0.0
+	main._apply_weather()
+	for height: float in [2.0, 10.0, 20.0, 40.0]:
+		var lifts := []
+		for x: float in [-60.0, -40.0, -20.0, 0.0, 20.0]:
+			var ground := main.arena.height_at(x, 0.0)
+			lifts.append("%+.1f" % main.simulator.wind_at(Vector3(x, crest + height, 0.0)).y)
+		print("  %2.0f m above the crest, 60 40 20 0 -20 m in front of it: updraft %s m/s" % [height, " ".join(lifts)])
+	var beach := main.simulator.wind_at(Vector3(-80, main.arena.height_at(-80, 0) + 2.0, 0)).x
+	var top := main.simulator.wind_at(Vector3(-2, crest + 2.0, 0)).x
+	print("  wind 2 m above ground: beach %.1f, crest %.1f m/s" % [beach, top])
+	_check(top / beach > 1.2 and top / beach < 2.0, "the wind is faster on the crest than on the beach", top / beach)
+	main.weather.settings.gustiness = 0.6
+	var heights := {}
+	var has_picture := false
+	for case: Array in [["sea wind", 7.0, 270.0], ["oblique wind", 8.0, 310.0], ["weak wind", 0.5, 270.0], ["land wind", 7.0, 90.0]]:
+		main.weather.settings.wind_speed = case[1]
+		main.weather.settings.wind_from_deg = case[2]
+		main.start_flight("res://aircraft/dardo", Main.Start.HAND)
+		var time := 0.0
+		var leg := -1.0
+		var length := 60.0 if case[0] == "sea wind" else 30.0
+		var lowest := 1000.0
+		while time < length and not main.telemetry.crashed and not main.telemetry.on_ground:
+			time += get_process_delta_time()
+			var at := main.aircraft.global_position
+			if at.z * leg > 110.0:
+				leg = -leg
+			# First out into the lift, then along the dune.
+			_soar(leg, (main.arena as DuneCoast)._crest_at(at.z) - 20.0 - at.x, 0.25 if time < 4.0 else 1.0)
+			lowest = minf(lowest, at.y - crest)
+			await get_tree().process_frame
+			if case[0] == "sea wind" and not has_picture and time > 20.0:
+				has_picture = true
+				await _shoot(folder, "dune_pilot")
+		heights[case[0]] = main.aircraft.global_position.y - crest if time >= length else -5.0
+		print("%s: after %.0f s %.1f m above the crest, lowest %.1f m, at %.0f, %.0f, %.1f m above ground %s" % [case[0], time, main.aircraft.global_position.y - crest, lowest, main.aircraft.global_position.x, main.aircraft.global_position.z, main.telemetry.height_above_ground, main.outcome])
+	_check(heights["sea wind"] > 5.0, "soars in the wind from the sea", heights["sea wind"])
+	_check(heights["oblique wind"] > 0.0, "still soars in oblique wind", heights["oblique wind"])
+	_check(heights["weak wind"] < -3.0, "sinks when the wind is weak", heights["weak wind"])
+	_check(heights["land wind"] < -1.0, "sinks when the wind comes from the land", heights["land wind"])
+	main.start_flight("res://aircraft/dardo", Main.Start.HAND)
+	main.simulator.launch(Vector3(-250, 3, 0), 270.0, 9.0)
+	var end := Time.get_ticks_msec() + 15000
+	while Time.get_ticks_msec() < end:
+		main.pilot.elevator = -0.35
+		main.pilot.aileron = 0.0
+		if main.telemetry.crashed:
+			break
+		await get_tree().process_frame
+	_check(main.outcome.contains("Meer"), "the sea ends the flight", main.outcome)
+	main.set_site(0)
+	_check(main.arena.title == "Modellflugplatz" and not main.menu._start_mode.is_item_disabled(0), "back at the airfield")
+	main.weather.settings.merge(Weather.PRESETS["Hangwind Süd"], true)
+	main.weather.settings.gustiness = 0.0
+	main.weather.settings.convective_velocity = 0.0
+	main._apply_weather()
+	var foot := Vector3(60, 0, -440)
+	foot.y = main.arena.height_at(foot.x, foot.z) + 30.0
+	var updraft := main.simulator.wind_at(foot).y
+	_check(updraft > 1.0 and updraft < 5.0, "the ridge north of the airfield lifts in south wind", updraft)
+	main.start_flight("res://aircraft/sonas_40", Main.Start.RUNWAY)
+	await _wait(1.0)
+	_check(main.telemetry.on_ground and not main.telemetry.crashed, "stands on the runway")
+
+
+## Flies along the dune, -1 to the north or 1 to the south, and turns into the wind at the ends.
+func _soar(leg: float, to_the_east: float, along: float) -> void:
+	var pose := main.aircraft.global_basis
+	var pitch := asin(clampf(-pose.z.y, -1, 1))
+	var bank := atan2(-pose.x.y, pose.y.y)
+	var wind := main.simulator.wind_at(main.aircraft.global_position)
+	var speed := clampf(absf(wind.x) + 4.0, 9.0, 14.0)
+	var across := clampf((clampf(to_the_east * 0.12, -3.0, 3.0) - wind.x) / speed, -0.95, 0.95)
+	var direction := Vector3(across, 0, leg * along * sqrt(1.0 - across * across))
+	var heading_error := wrapf(atan2(-direction.x, -direction.z) - atan2(pose.z.x, pose.z.z), -PI, PI)
+	var wanted_bank := clampf(-heading_error * 1.2, -0.7, 0.7)
+	var wanted_pitch := clampf((main.telemetry.airspeed - speed) * 0.06, -0.2, 0.15)
+	main.pilot.aileron = clampf((wanted_bank - bank) * 0.9, -0.6, 0.6)
+	main.pilot.elevator = clampf((wanted_pitch - pitch) * 1.4 + absf(bank) * 0.18, -0.5, 0.6)
+	main.pilot.rudder = clampf(wanted_bank * 0.3, -0.3, 0.3)
+	main.pilot.throttle = 0.0
+
+
+func _dune_views(folder: String) -> void:
+	main.pilot.is_overridden = true
+	var started := Time.get_ticks_msec()
+	main.set_site(1)
+	print("site built in %d ms" % (Time.get_ticks_msec() - started))
+	main.start_flight("res://aircraft/dardo", Main.Start.HAND)
+	main.hud.visible = false
+	var eye := Camera3D.new()
+	eye.far = main.camera.far
+	add_child(eye)
+	eye.make_current()
+	for view: Array in [["sea", Vector3(3, 1.75, 0), Vector3(-100, 6, -30)], ["along", Vector3(0, 1.75, 0), Vector3(-25, 8, -100)], ["beach", Vector3(-88, 1.7, 40), Vector3(0, 14, -20)], ["high", Vector3(-170, 60, 170), Vector3(60, 0, -80)], ["inland", Vector3(10, 4, 0), Vector3(300, 0, 120)], ["surf", Vector3(-70, 1.7, 0), Vector3(-130, 0, -40)]]:
+		eye.global_position = view[1] + Vector3(0, main.arena.height_at(view[1].x, view[1].z), 0)
+		eye.look_at(view[2])
+		await _wait(0.6)
+		await _shoot(folder, "dune_%s" % view[0])
 
 
 ## The FPV camera turns with the head, stops at its servo limits and stays fixed to the aircraft.

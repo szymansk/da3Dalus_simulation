@@ -12,6 +12,8 @@ var _motor := AudioStreamPlayer3D.new()
 var _air := AudioStreamPlayer3D.new()
 var _impact := AudioStreamPlayer3D.new()
 var _time := 0.0
+var has_surf := false
+var _surf := AudioStreamPlayer.new()
 var _surroundings := AudioStreamPlayer.new()  # wind in the grass and trees, birds
 
 
@@ -61,6 +63,7 @@ func _ready() -> void:
 		player.play()
 	_make_impact(random)
 	_make_surroundings(random)
+	_make_surf(random)
 
 
 func crash(speed: float) -> void:
@@ -70,6 +73,7 @@ func crash(speed: float) -> void:
 
 func update(propeller_speed: float, telemetry: Dictionary, wind_speed: float, aircraft: Node3D, listener: Vector3, is_paused: bool) -> void:
 	_surroundings.volume_db = linear_to_db(0.02 + 0.03 * clampf(wind_speed / 8.0, 0.0, 2.0))
+	_surf.volume_db = linear_to_db(0.16 if has_surf else 0.0001)
 	for player: AudioStreamPlayer3D in [_propeller, _blade_noise, _motor, _air]:
 		player.stream_paused = is_paused
 	if is_paused:
@@ -131,6 +135,29 @@ func _make_surroundings(random: RandomNumberGenerator) -> void:
 	_surroundings.stream = _loop(values)
 	add_child(_surroundings)
 	_surroundings.play()
+
+
+## Waves break one after another: a low roar that turns into a hiss.
+func _make_surf(random: RandomNumberGenerator) -> void:
+	var length := RATE * 24
+	var values := PackedFloat32Array()
+	values.resize(length)
+	var low := 0.0
+	var middle := 0.0
+	var starts: Array[float] = [0.0, 6.5, 12.0, 18.5]
+	for i in length:
+		var hiss := random.randf_range(-1, 1)
+		low = lerpf(low, hiss, 0.02)
+		middle = lerpf(middle, hiss, 0.25)
+		var value := low * 1.2
+		for start in starts:
+			var time := fposmod(float(i) / RATE - start, 24.0)
+			value += low * 5.0 * smoothstep(0.0, 1.2, time) * exp(-time * 0.7) + middle * 0.5 * smoothstep(0.6, 2.2, time) * exp(-time * 0.55)
+		values[i] = value
+	_surf.stream = _loop(values)
+	_surf.volume_db = -80.0
+	add_child(_surf)
+	_surf.play()
 
 
 func _loop(values: PackedFloat32Array) -> AudioStreamWAV:

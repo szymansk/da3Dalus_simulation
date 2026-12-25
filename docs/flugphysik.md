@@ -11,7 +11,7 @@
 | Antrieb | Propeller nach Blattelementtheorie, Motor mit Innenwiderstand und Leerlaufstrom, Akku mit Entladekurve, Drall im Propellerstrahl, Rückdrehmoment, Kreiselmoment, einseitiger Schub bei schräger Anströmung (P-Faktor) |
 | Boden | Federnde Räder und Rumpfpunkte mit Reibung, unebene Grasnarbe (auf der Piste glatter), Bodeneffekt, Absturzerkennung |
 | Festigkeit | Biegemoment an der Flügelwurzel aus der Luftkraft, abzüglich der Massenkraft des Flügels. Bei bekanntem Bruchmoment bricht der Flügel. |
-| Wind | Logarithmisches Profil über der Höhe, von-Karman-Turbulenz, Hangaufwind aus dem Gelände |
+| Wind | Logarithmisches Profil über der Höhe, von-Karman-Turbulenz. Hügel: Potentialströmung über dem Gelände mit Ablöseblase hinter steilen Hängen |
 | Thermik | Aufwindschläuche nach Allen |
 
 Rechenschritt 1 ms. Auf einem M3 Pro braucht der Flugkern etwa 2 % eines Kerns.
@@ -20,6 +20,9 @@ Rechenschritt 1 ms. Auf einem M3 Pro braucht der Flugkern etwa 2 % eines Kerns.
 
 Im Original geprüft:
 
+- Hügelumströmung: lineare Potentialströmung, für jede Windrichtung mit einer Fourier-Transformation über das ganze Gelände gelöst. Jede Welle des Geländes klingt mit ihrer eigenen Länge nach oben ab, deshalb reicht der Aufwind eines großen Hangs höher als der einer Düne. Für einen Hügel der Form H / (1 + (x/L)²) stimmt das Ergebnis auf 1 % mit der exakten Lösung überein (Test im Flugkern).
+- Ablösung hinter dem Kamm: Die Strömung folgt höchstens einem Gefälle von 14°, nach Kroy, Sauermann und Herrmann, [arXiv cond-mat/0101380](https://arxiv.org/abs/cond-mat/0101380). Hier als gerade Linie statt als Polynom.
+- Vergleich für die Düne: Die Simulation gibt in 2 m Höhe am Kamm das 1,5-Fache des Windes am Strand. Für Vordünen von 6 bis 10 m Höhe nennt eine Arbeit der [Universität Amsterdam](https://dare.uva.nl/id/21a48a34-8032-4ae1-900f-6e519e84285b) bei auflandigem Wind 110 bis 150 % (nur die Zusammenfassung gelesen). Die Düne hier ist mit 17 m höher.
 - Thermik: M. Allen, *Updraft Model for Development of Autonomous Soaring Uninhabited Air Vehicles*, AIAA 2006-1510, [NASA NTRS 20060004052](https://ntrs.nasa.gov/citations/20060004052), Gleichungen 11 bis 18. Der Beiwert k4 stammt aus dem Programm in Anhang B, weil das Profil mit den Werten aus Tabelle 3 am Außenradius nicht verschwindet.
 - Propeller: gerechneter 13x8 bei 8000 U/min gegen die Herstellertabelle des APC 13x8E. Standschubbeiwert 0,108 gegen 0,100, Schub null bei Fortschrittsgrad 0,76 gegen 0,755.
 
@@ -31,7 +34,7 @@ Aus dem Gedächtnis umgesetzt und **nicht** im Original nachgeprüft:
 - Entladekurve der LiPo-Zellen
 - Dynamischer Abriss nach der Idee von Goman und Khrabrov, Zeitkonstante 4,5 Tiefen
 
-Eigene Schätzungen ohne Quelle: Abklinghöhe des Hangaufwinds (80 m), Massenverteilung für die Trägheitsmomente, Motorleistung und Akkugröße, wenn das Dokument sie nicht nennt, Bremswirkung des Klapppropellers, Höhe der Bodenwellen (3 mm auf der Piste, 10 mm daneben).
+Eigene Schätzungen ohne Quelle: Rückströmung (20 %) und Turbulenz (15 % des Windes) in der Ablöseblase, Rauigkeitslänge für Wind vom Meer (0,5 mm), Massenverteilung für die Trägheitsmomente, Motorleistung und Akkugröße, wenn das Dokument sie nicht nennt, Bremswirkung des Klapppropellers, Höhe der Bodenwellen (3 mm auf der Piste, 10 mm daneben).
 
 ## Vergleich mit da3Dalus
 
@@ -85,4 +88,5 @@ Damit ist die schwache Richtungsstabilität von FORCE_5 erklärt: Das Seitenleit
 - Nur die Biegung an der Flügelwurzel kann zum Bruch führen. Torsion, Leitwerke, Rumpf und Flattern fehlen.
 - Der dynamische Abriss ist eine einfache Verzögerung, der Ablösewirbel an der Nase fehlt. Trudeln ist nur grob wiedergegeben.
 - Die Trägheitsmomente sind geschätzt, damit auch die Trägheit um alle Achsen im Kunstflug.
+- Die Hügelumströmung ist linear gerechnet. Bei Hängen über etwa 20° sind Aufwind und Windzunahme nur Näherungen.
 - Bäume und Häuser bremsen den Wind nicht und erzeugen keine Wirbel.

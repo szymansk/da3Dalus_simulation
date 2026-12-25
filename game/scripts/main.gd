@@ -7,7 +7,7 @@ enum Start { RUNWAY, HAND, AIR }
 const LONGEST_FRAME := 0.05
 const CRASH_REASONS := {"terrain": "Boden", "nose": "Nase", "fuselage nose": "Rumpfnase", "fuselage belly": "Rumpf", "fuselage tail": "Heck", "canopy": "Haube", "fuselage top": "Rumpfrücken"}
 
-var arena := Arena.new()
+var arena: Arena
 var weather := Weather.new()
 var pilot := PilotInput.new()
 var camera := FlightCamera.new()
@@ -28,6 +28,7 @@ var _view_before_setup := FlightCamera.View.PILOT
 var _setup_layer := CanvasLayer.new()
 var _sound := FlightSound.new()
 var _folder := ""
+var _sites: Array[Arena] = [Arena.new(), DuneCoast.new()]
 var _start_mode := Start.RUNWAY
 var _is_paused := false
 var _speed_before := Vector3.ZERO
@@ -37,14 +38,14 @@ func _ready() -> void:
 	if not OS.get_cmdline_user_args().is_empty():
 		UserFiles.use_test_folder(OS.get_cmdline_user_args()[0])
 	add_child(weather)
-	add_child(arena)
-	arena.build(weather.cloud_shadow_texture())
+	_show_site(0)
 	add_child(pilot)
 	add_child(controller)
 	add_child(camera)
 	add_child(hud)
 	add_child(menu)
-	menu.setup(weather.settings)
+	menu.setup(weather.settings, _sites.map(func(site: Arena) -> String: return site.title))
+	menu.site_chosen.connect(set_site)
 	menu.start_requested.connect(func(folder: String, start_mode: int) -> void: start_flight(folder, start_mode))
 	menu.weather_changed.connect(func(_settings: Dictionary) -> void: _apply_weather())
 	menu.transmitter_requested.connect(_open_setup)
@@ -81,6 +82,12 @@ func _ready() -> void:
 		add_child(tests)
 
 
+func _exit_tree() -> void:
+	for site in _sites:
+		if site.get_parent() == null:
+			site.free()
+
+
 func start_flight(folder: String, start_mode: int) -> void:
 	_finish_recording("Flug abgebrochen")
 	if folder != _folder or aircraft == null or aircraft.is_broken:
@@ -105,13 +112,13 @@ func start_flight(folder: String, start_mode: int) -> void:
 			_sound.reparent(aircraft, false)
 		else:
 			aircraft.add_child(_sound)
-		simulator.set_terrain(arena.heights, Arena.CELLS + 1, Arena.CELLS + 1, Arena.CELL, -Arena.HALF, -Arena.HALF)
-		simulator.set_runway(Arena.RUNWAY_LENGTH / 2.0, Arena.RUNWAY_WIDTH / 2.0)
+		_hand_over_site()
 		trim = simulator.trim_level_flight(aircraft.data.cruise_speed_m_s)
 		if trim.converged:
 			simulator.set_trim(trim.aileron, trim.elevator, 0.0)
 	_apply_weather()
 	var has_wheels: bool = (aircraft.data.contacts as Array).any(func(contact: Dictionary) -> bool: return contact.is_wheel)
+	has_wheels = has_wheels and arena.runway_size.x > 0.0
 	_start_mode = (Start.HAND if start_mode == Start.RUNWAY and not has_wheels else start_mode) as Start
 	_launch()
 	if InavFlightController.is_chosen_for(aircraft.data.name):
@@ -119,6 +126,7 @@ func start_flight(folder: String, start_mode: int) -> void:
 	else:
 		controller.stop()
 	recorder = FlightRecorder.new()
+	recorder.pilot_position = _pilot_ground()
 	outcome = ""
 	hud.show_warning("")
 	menu.select(folder, _start_mode)
@@ -127,6 +135,40 @@ func start_flight(folder: String, start_mode: int) -> void:
 	aircraft.update(simulator, 0.0)
 	camera.follow(aircraft, simulator.get_velocity(), arena, pilot, 0.0)
 	set_menu(false)
+
+
+## Places are built when they are first needed and then kept.
+func _show_site(index: int) -> void:
+	if arena:
+		arena.visible = false
+	arena = _sites[index]
+	if arena.get_parent() == null:
+		add_child(arena)
+		arena.build(weather.cloud_shadow_texture())
+	arena.visible = true
+
+
+func set_site(index: int) -> void:
+	if arena == _sites[index]:
+		return
+	_finish_recording("Flug abgebrochen")
+	_show_site(index)
+	weather.settings.merge(Weather.PRESETS[arena.weather_preset], true)
+	menu.show_site(index, arena.weather_preset, arena.runway_size.x > 0.0)
+	if simulator:
+		_hand_over_site()
+		start_flight(_folder, _start_mode)
+		set_menu(true)
+
+
+func _hand_over_site() -> void:
+	simulator.set_terrain(arena.heights, Arena.CELLS + 1, Arena.CELLS + 1, arena.cell, -arena.half, -arena.half)
+	simulator.set_runway(arena.runway_size.x / 2.0, arena.runway_size.y / 2.0)
+	simulator.set_surroundings(arena.roughness_length, arena.has_sea)
+
+
+func _pilot_ground() -> Vector3:
+	return Vector3(arena.pilot_position.x, arena.height_at(arena.pilot_position.x, arena.pilot_position.z), arena.pilot_position.z)
 
 
 func set_menu(is_open: bool) -> void:
@@ -146,17 +188,17 @@ func _launch() -> void:
 	match _start_mode:
 		Start.RUNWAY:
 			var heading := 90.0 if cos(deg_to_rad(into_wind - 90.0)) >= 0.0 else 270.0
-			var from := -Arena.RUNWAY_LENGTH * 0.4 if heading == 90.0 else Arena.RUNWAY_LENGTH * 0.4
+			var from := -arena.runway_size.x * 0.4 if heading == 90.0 else arena.runway_size.x * 0.4
 			simulator.place_on_ground(from, 0.0, heading)
 			pilot.throttle = 0.0
 		Start.HAND:
 			var throw_speed: float = minf(aircraft.data.cruise_speed_m_s * 0.9, 9.0)
-			simulator.launch(Arena.PILOT_POSITION + Vector3(-2.0, 1.9, -6.0), into_wind, throw_speed)
+			simulator.launch(_pilot_ground() + arena.hand_start + Vector3(0, 1.9, 0), into_wind, throw_speed)
 			pilot.throttle = 0.75
 		Start.AIR:
 			var direction := Vector3(sin(deg_to_rad(into_wind)), 0, -cos(deg_to_rad(into_wind)))
-			var at := Vector3(0, 0, -70) - direction * 60.0
-			at.y = arena.height_at(at.x, at.z) + 80.0
+			var at := arena.air_start - direction * 0.75 * arena.air_start.y
+			at.y += maxf(arena.height_at(at.x, at.z), _pilot_ground().y)
 			simulator.launch(at, into_wind, aircraft.data.cruise_speed_m_s)
 			pilot.throttle = trim.throttle if trim.converged else 0.5
 
@@ -180,9 +222,10 @@ func _process(delta: float) -> void:
 	camera.follow(aircraft, velocity, arena, pilot, delta)
 	arena.follow_camera(camera)
 	weather.update(simulator, delta)
-	arena.update_windsock(simulator.wind_at(Vector3(26, 5, -14)), delta)
+	arena.update_windsock(simulator.wind_at(arena.windsock_position + Vector3(0, arena.height_at(arena.windsock_position.x, arena.windsock_position.z) + 5.0, 0)), delta)
+	_sound.has_surf = arena.has_sea
 	_sound.update(simulator.get_propeller_speed(), telemetry, wind.length(), aircraft, camera.global_position, not is_running())
-	hud.show_flight(telemetry, wind, aircraft.global_position.distance_to(Arena.PILOT_POSITION), controls.throttle, aircraft.data.strength)
+	hud.show_flight(telemetry, wind, aircraft.global_position.y - _pilot_ground().y, aircraft.global_position.distance_to(_pilot_ground()), controls.throttle, aircraft.data.strength)
 	hud.show_status(aircraft.data.name, FlightCamera.NAMES[camera.view], _control_name(), Engine.get_frames_per_second())
 
 
@@ -203,7 +246,9 @@ func _fly(delta: float) -> void:
 	if telemetry.crashed and outcome == "":
 		aircraft.break_apart(arena, _speed_before)
 		_sound.crash(_speed_before.length())
-		outcome = "Absturz, zuerst berührt: %s" % CRASH_REASONS.get(telemetry.crash_reason, telemetry.crash_reason)
+		var at := simulator.get_transform().origin
+		var touched: String = "Meer" if arena.is_water(at.x, at.z) and at.y < 1.0 else CRASH_REASONS.get(telemetry.crash_reason, telemetry.crash_reason)
+		outcome = "Absturz, zuerst berührt: %s" % touched
 		if telemetry.wing_broken:
 			outcome = "Flügelbruch in der Luft, danach Absturz"
 		hud.show_warning("%s\nR startet neu, Esc zeigt den Bericht" % outcome)
@@ -224,7 +269,10 @@ func _fly(delta: float) -> void:
 func _hit_obstacle() -> String:
 	var pose := simulator.get_transform()
 	for contact: Dictionary in aircraft.data.contacts:
-		var hit := arena.obstacle_at(pose * AircraftView.from_body(contact.position_m))
+		var at := pose * AircraftView.from_body(contact.position_m)
+		if at.y < 0.05 and arena.is_water(at.x, at.z):
+			return "Meer"
+		var hit := arena.obstacle_at(at)
 		if hit != "":
 			return hit
 	return ""
@@ -277,7 +325,7 @@ func _apply_weather() -> void:
 	weather.apply()
 	if simulator:
 		simulator.set_weather(weather.settings)
-		arena.set_wind(simulator.wind_at(Vector3(0, 10, 0)))
+		arena.set_wind(simulator.wind_at(_pilot_ground() + Vector3(0, 10, 0)))
 
 
 func _open_setup() -> void:
