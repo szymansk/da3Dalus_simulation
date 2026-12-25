@@ -5,6 +5,7 @@ extends RefCounted
 var _vertices := PackedVector3Array()
 var _normals := PackedVector3Array()
 var _colors := PackedColorArray()
+var _uvs := PackedVector2Array()
 
 
 static func vertex_color_material(two_sided := false) -> StandardMaterial3D:
@@ -23,15 +24,16 @@ func mesh() -> ArrayMesh:
 	arrays[Mesh.ARRAY_VERTEX] = _vertices
 	arrays[Mesh.ARRAY_NORMAL] = _normals
 	arrays[Mesh.ARRAY_COLOR] = _colors
+	arrays[Mesh.ARRAY_TEX_UV] = _uvs
 	var result := ArrayMesh.new()
 	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return result
 
 
-func add_to(parent: Node3D) -> MeshInstance3D:
+func add_to(parent: Node3D, material: Material = null) -> MeshInstance3D:
 	var instance := MeshInstance3D.new()
 	instance.mesh = mesh()
-	instance.material_override = vertex_color_material(true)
+	instance.material_override = material if material else vertex_color_material(true)
 	parent.add_child(instance)
 	return instance
 
@@ -79,60 +81,18 @@ func tube(from: Vector3, to: Vector3, radius_from: float, radius_to: float, side
 		_smooth_triangle(from + da * radius_from, to + db * radius_to, to + da * radius_to, da, db, da, color)
 
 
-func cone(base: Vector3, tip: Vector3, radius: float, sides: int, twist: float, color: Color) -> void:
-	for i in sides:
-		var a := twist + TAU * i / sides
-		var b := twist + TAU * (i + 1) / sides
-		var middle := (a + b) / 2
-		var pa := base + Vector3(cos(a), 0, sin(a)) * radius
-		var pb := base + Vector3(cos(b), 0, sin(b)) * radius
-		var pm := base + Vector3(cos(middle), 0.12, sin(middle)) * radius * 0.72
-		var up := Vector3(0, 0.6, 0)
-		_shaded_triangle(tip, pm, pa, Vector3(cos(middle), 0, sin(middle)) + up, color.lightened(0.05), color.darkened(0.35))
-		_shaded_triangle(tip, pb, pm, Vector3(cos(middle), 0, sin(middle)) + up, color.lightened(0.05), color.darkened(0.35))
+## Textured quad with one normal for all corners. right and up are half extents.
+func card(center: Vector3, right: Vector3, up: Vector3, normal: Vector3, color: Color) -> void:
+	var corners := [center - right - up, center + right - up, center + right + up, center - right + up]
+	var uvs := [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]
+	for index: int in [0, 2, 1, 0, 3, 2]:
+		_corner(corners[index], normal, color, uvs[index])
 
 
-func blob(center: Vector3, radius: float, detail: int, roughness: float, random: RandomNumberGenerator, color: Color) -> void:
-	var faces := _icosahedron(detail)
-	var offsets := {}
-	for i in faces.size() / 3:
-		var corners: Array[Vector3] = []
-		for k in 3:
-			var direction := faces[3 * i + k]
-			var key := direction.snapped(Vector3.ONE * 0.001)
-			if not offsets.has(key):
-				offsets[key] = 1.0 + random.randf_range(-roughness, roughness)
-			corners.append(center + direction * radius * offsets[key] * Vector3(1, 0.85, 1))
-		var shade := func(p: Vector3) -> Color: return color.darkened(clampf(0.75 - p.y * 0.85, 0.0, 0.6))
-		var normals: Array[Vector3] = []
-		for corner in corners:
-			normals.append((corner - center + (corner - Vector3(0, 0.5, 0)) * 0.6).normalized())
-		_corner(corners[0], normals[0], shade.call(corners[0]))
-		_corner(corners[2], normals[2], shade.call(corners[2]))
-		_corner(corners[1], normals[1], shade.call(corners[1]))
-
-
-func _icosahedron(detail: int) -> PackedVector3Array:
-	var t := (1.0 + sqrt(5.0)) / 2.0
-	var p := [Vector3(-1, t, 0), Vector3(1, t, 0), Vector3(-1, -t, 0), Vector3(1, -t, 0), Vector3(0, -1, t), Vector3(0, 1, t),
-			Vector3(0, -1, -t), Vector3(0, 1, -t), Vector3(t, 0, -1), Vector3(t, 0, 1), Vector3(-t, 0, -1), Vector3(-t, 0, 1)]
-	var order := [0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8,
-			3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1]
-	var faces := PackedVector3Array()
-	for index: int in order:
-		faces.append((p[index] as Vector3).normalized())
-	for level in detail:
-		var finer := PackedVector3Array()
-		for i in faces.size() / 3:
-			var a := faces[3 * i]
-			var b := faces[3 * i + 1]
-			var c := faces[3 * i + 2]
-			var ab := (a + b).normalized()
-			var bc := (b + c).normalized()
-			var ca := (c + a).normalized()
-			finer.append_array([a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca])
-		faces = finer
-	return faces
+func blade(left: Vector3, right: Vector3, tip: Vector3) -> void:
+	_corner(left, Vector3.UP, Color.WHITE, Vector2(0, 0))
+	_corner(right, Vector3.UP, Color.WHITE, Vector2(1, 0))
+	_corner(tip, Vector3.UP, Color.WHITE, Vector2(0.5, 1))
 
 
 func _smooth_triangle(a: Vector3, b: Vector3, c: Vector3, na: Vector3, nb: Vector3, nc: Vector3, color: Color) -> void:
@@ -141,14 +101,8 @@ func _smooth_triangle(a: Vector3, b: Vector3, c: Vector3, na: Vector3, nb: Vecto
 	_corner(c, nc, color)
 
 
-func _shaded_triangle(tip: Vector3, b: Vector3, c: Vector3, normal: Vector3, tip_color: Color, base_color: Color) -> void:
-	var n := normal.normalized()
-	_corner(tip, n, tip_color)
-	_corner(c, n, base_color)
-	_corner(b, n, base_color)
-
-
-func _corner(at: Vector3, normal: Vector3, color: Color) -> void:
+func _corner(at: Vector3, normal: Vector3, color: Color, uv := Vector2.ZERO) -> void:
 	_vertices.append(at)
 	_normals.append(normal)
 	_colors.append(color)
+	_uvs.append(uv)

@@ -28,6 +28,11 @@ var _obstacles := {}  # Vector2i -> Array of obstacle dictionaries
 var _windsock: Node3D
 var _windsock_cloth: MeshInstance3D
 var _vegetation_materials: Array[ShaderMaterial] = []
+var _noise: ImageTexture
+var _lawn: ImageTexture
+var _cloud_shadow: Texture2D
+var _building_material := ShaderMaterial.new()
+var _grass := Grass.new()
 var _windsock_time := 0.0
 
 
@@ -42,17 +47,24 @@ func _init() -> void:
 	_ridged.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	_ridged.seed = 13
 	_ridged.frequency = 0.00042
-	_ridged.fractal_type = FastNoiseLite.FRACTAL_RIDGED
-	_ridged.fractal_octaves = 5
+	_ridged.fractal_type = FastNoiseLite.FRACTAL_NONE
 
 
-func build() -> void:
+func build(cloud_shadow: Texture2D) -> void:
+	_cloud_shadow = cloud_shadow
+	_noise = _noise_texture()
+	_lawn = Foliage.lawn()
+	_building_material.shader = load("res://shaders/building.gdshader")
+	_building_material.set_shader_parameter("noise_texture", _noise)
+	_building_material.set_shader_parameter("cloud_shadow", _cloud_shadow)
 	_build_heights()
 	_build_terrain()
 	_build_far_terrain()
 	_build_airfield()
 	_build_village()
 	_build_trees()
+	_grass.setup(heights, _noise, _lawn, _cloud_shadow)
+	add_child(_grass)
 
 
 func shape_height(x: float, z: float) -> float:
@@ -69,9 +81,24 @@ func shape_height(x: float, z: float) -> float:
 	var around := smoothstep(1700.0, 6000.0, distance) * 0.45
 	var mountain := maxf(north, around)
 	if mountain > 0.0:
-		var ridge := _ridged.get_noise_2d(x, z) * 0.5 + 0.5
-		height += mountain * (130.0 + 1050.0 * ridge * ridge)
+		height += mountain * (40.0 + 980.0 * _mountain_shape(x, z))
 	return height
+
+
+## Rounded ridges that carry smaller ridges; valleys stay smooth. Range 0 to about 1.
+func _mountain_shape(x: float, z: float) -> float:
+	var sum := 0.0
+	var share := 0.55
+	var weight := 1.0
+	var zoom := 1.0
+	for octave in 5:
+		var noise := _ridged.get_noise_2d(x * zoom + 900.0 * octave, z * zoom)
+		var ridge := 1.0 - sqrt(noise * noise + 0.012)
+		sum += (ridge * ridge if octave > 0 else ridge) * share * weight
+		weight = clampf(ridge * ridge * 1.2, 0.0, 1.0)
+		share *= 0.42
+		zoom *= 2.1
+	return sum
 
 
 func height_at(x: float, z: float) -> float:
@@ -122,8 +149,14 @@ func obstacle_at(point: Vector3) -> String:
 
 
 func set_wind(wind: Vector3) -> void:
+	_grass.set_wind(Vector2(wind.x, wind.z))
 	for material in _vegetation_materials:
 		material.set_shader_parameter("wind", Vector2(wind.x, wind.z))
+
+
+func follow_camera(camera: Camera3D) -> void:
+	var eye := camera.global_position
+	_grass.follow(camera, eye.y - height_at(eye.x, eye.z))
 
 
 func update_windsock(wind: Vector3, delta: float) -> void:
@@ -172,8 +205,10 @@ func _build_terrain() -> void:
 	var material := ShaderMaterial.new()
 	material.shader = load("res://shaders/terrain.gdshader")
 	material.set_shader_parameter("runway_half_size", Vector2(RUNWAY_LENGTH, RUNWAY_WIDTH) / 2.0)
-	material.set_shader_parameter("noise_texture", _noise_texture())
+	material.set_shader_parameter("noise_texture", _noise)
+	material.set_shader_parameter("cloud_shadow", _cloud_shadow)
 	material.set_shader_parameter("village", VILLAGE)
+	material.set_shader_parameter("lawn_texture", _lawn)
 	var width := CELLS + 1
 	for chunk_row in range(0, CELLS, CHUNK_CELLS):
 		for chunk_column in range(0, CELLS, CHUNK_CELLS):
@@ -251,7 +286,7 @@ func _build_airfield() -> void:
 		for corner: Vector2 in [Vector2(-0.8, -1.3), Vector2(0.8, -1.3), Vector2(-0.8, 1.3), Vector2(0.8, 1.3)]:
 			builder.box(Vector3(x + corner.x, 0.3, 48 + corner.y), Vector3(0.22, 0.6, 0.6), 0.0, Color(0.03, 0.03, 0.03))
 		_add_box_obstacle(Vector3(x, 0, 48), Vector3(0.9, 0.75, 2.15), 0.0, 0.0, "Auto")
-	builder.add_to(self)
+	builder.add_to(self, _building_material)
 	_build_windsock(Vector3(26, 0, -14))
 
 
@@ -309,7 +344,7 @@ func _build_village() -> void:
 	for farm: Array in [[Vector2(-330, 210), 0.3], [Vector2(-380, 175), 1.4], [Vector2(330, -260), -0.4]]:
 		var spot: Vector2 = farm[0]
 		_house(builder, Vector3(spot.x, height_at(spot.x, spot.y), spot.y), farm[1], Vector3(6.5, 5.0, 12.0), 4.5, Color(0.5, 0.33, 0.22), roofs[0], "Scheune")
-	builder.add_to(self)
+	builder.add_to(self, _building_material)
 
 
 ## half_size: half width across the ridge, wall height, half length along the ridge.
@@ -375,11 +410,14 @@ func _add_obstacle(obstacle: Dictionary, reach: float) -> void:
 
 
 func _build_trees() -> void:
-	var near_meshes := [_leaf_tree_mesh(1), _conifer_mesh(9, 6)]
-	var far_meshes := [_leaf_tree_mesh(0), _conifer_mesh(5, 3)]
-	var material := ShaderMaterial.new()
-	material.shader = load("res://shaders/tree.gdshader")
-	_vegetation_materials.append(material)
+	var near_meshes := [Foliage.leaf_tree(190, 0.085, 1), Foliage.conifer(15, 7, 2)]
+	var far_meshes := [Foliage.leaf_tree(34, 0.17, 1), Foliage.conifer(7, 4, 2)]
+	for texture: ImageTexture in [Foliage.leaf_cluster(), Foliage.needle_branch()]:
+		var material := ShaderMaterial.new()
+		material.shader = load("res://shaders/tree.gdshader")
+		material.set_shader_parameter("foliage", texture)
+		material.set_shader_parameter("cloud_shadow", _cloud_shadow)
+		_vegetation_materials.append(material)
 	var chunks := {}  # [chunk, kind] -> Array of transforms
 	for i in 62000:
 		var x := _random.randf_range(-HALF + 5, HALF - 5)
@@ -421,7 +459,7 @@ func _build_trees() -> void:
 				multimesh.set_instance_custom_data(i, Color(fposmod(pose.origin.x * 0.731, 1.0), fposmod(pose.origin.z * 0.517, 1.0), 0, 0))
 			var instance := MultiMeshInstance3D.new()
 			instance.multimesh = multimesh
-			instance.material_override = material
+			instance.material_override = _vegetation_materials[key.z]
 			instance.position = origin
 			if level == 0:
 				instance.visibility_range_end = TREE_NEAR_DISTANCE + 180.0
@@ -429,26 +467,3 @@ func _build_trees() -> void:
 				instance.visibility_range_begin = TREE_NEAR_DISTANCE + 180.0
 				instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(instance)
-
-
-## Unit tree: height 1, foot at the origin.
-func _leaf_tree_mesh(detail: int) -> ArrayMesh:
-	var builder := MeshBuilder.new()
-	builder.tube(Vector3.ZERO, Vector3(0, 0.45, 0), 0.028, 0.016, 6, Color(0.3, 0.23, 0.17))
-	var random := RandomNumberGenerator.new()
-	random.seed = 5
-	var blobs := [[Vector3(0, 0.62, 0), 0.27], [Vector3(0.15, 0.5, 0.06), 0.2], [Vector3(-0.13, 0.52, 0.1), 0.2], [Vector3(-0.02, 0.5, -0.17), 0.2], [Vector3(0.03, 0.82, 0.02), 0.17]]
-	for blob: Array in blobs:
-		builder.blob(blob[0], blob[1], detail + 1 if detail > 0 else 0, 0.22, random, Color(0.2, 0.33, 0.09))
-	return builder.mesh()
-
-
-func _conifer_mesh(sides: int, layers: int) -> ArrayMesh:
-	var builder := MeshBuilder.new()
-	builder.tube(Vector3.ZERO, Vector3(0, 0.3, 0), 0.02, 0.014, 5, Color(0.28, 0.2, 0.14))
-	for i in layers:
-		var low := 0.1 + 0.88 * i / layers
-		var high := minf(1.0, low + 1.7 / layers)
-		var radius := 0.2 * (1.0 - low) + 0.015
-		builder.cone(Vector3(0, low, 0), Vector3(0, high, 0), radius, sides, i * 0.7, Color(0.07, 0.17, 0.08).lightened(0.05 * i / layers))
-	return builder.mesh()

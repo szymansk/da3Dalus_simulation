@@ -7,6 +7,7 @@ const RUDDER_SLOP := 0.01
 
 var data: Dictionary
 var span := 1.0
+var is_broken := false
 
 var _controls: Array[Dictionary] = []
 var _propeller: Node3D
@@ -14,6 +15,8 @@ var _blades: MeshInstance3D
 var _disc: MeshInstance3D
 var _disc_material: ShaderMaterial
 var _wheels: Array[Node3D] = []
+var _model: Node3D
+var _debris: Array[Debris] = []
 var _propeller_angle := 0.0
 
 
@@ -30,6 +33,8 @@ func load_from(folder: String) -> String:
 		return "model.glb ist nicht lesbar"
 	var model := document.generate_scene(state) as Node3D
 	add_child(model)
+	_model = model
+	_cover_with_film()
 	for control: Dictionary in data.controls:
 		var node := model.find_child(control.node, true, false) as Node3D
 		if node:
@@ -43,6 +48,8 @@ func load_from(folder: String) -> String:
 
 
 func update(simulator: FlightSimulator, delta: float) -> void:
+	for part in _debris:
+		part.advance(delta)
 	transform = simulator.get_transform()
 	var deflections := simulator.get_strip_deflections()
 	for control in _controls:
@@ -55,6 +62,59 @@ func update(simulator: FlightSimulator, delta: float) -> void:
 		_blades.visible = blur < 0.95 and not (data.propulsion.folding and speed < 20.0)
 		_disc.visible = blur > 0.02
 		_disc_material.set_shader_parameter("strength", blur)
+
+
+## Wings and tail break off in a hard impact; the fuselage keeps following the simulation.
+func break_apart(arena: Arena, velocity: Vector3) -> void:
+	if velocity.length() < 6.0:
+		return
+	for part: String in ["main_wing_right", "main_wing_left", "horizontal_tail_right", "horizontal_tail_left", "vertical_tail", "canopy", "spinner"]:
+		if velocity.length() > 11.0 or part.begins_with("main_wing"):
+			_break_off(part, arena, velocity * randf_range(0.2, 0.5) + Vector3(randfn(0, 1.5), randf_range(1.0, 3.5), randfn(0, 1.5)))
+	if _propeller:
+		_propeller.visible = false
+
+
+func lose_wing(arena: Arena, side: float, velocity: Vector3) -> void:
+	_break_off("main_wing_right" if side > 0 else "main_wing_left", arena, velocity + Vector3(0, 3, 0))
+
+
+func _exit_tree() -> void:
+	for part in _debris:
+		part.queue_free()
+
+
+func _break_off(prefix: String, arena: Arena, velocity: Vector3) -> void:
+	var parts := _model.get_children().filter(func(node: Node) -> bool: return node.name.begins_with(prefix))
+	if parts.is_empty():
+		return
+	is_broken = true
+	var center := Vector3.ZERO
+	for part: MeshInstance3D in parts:
+		center += (part.global_transform * part.get_aabb().get_center()) / parts.size()
+	var debris := Debris.new()
+	get_parent().add_child(debris)
+	debris.global_position = center
+	for part: Node3D in parts:
+		part.reparent(debris)
+	debris.setup(arena, velocity, Vector3(randfn(0, 6), randfn(0, 6), randfn(0, 6)))
+	_debris.append(debris)
+
+
+## Wings and tail get a covering that lets the ribs show through.
+func _cover_with_film() -> void:
+	for node: Node in _model.get_children():
+		var part := node as MeshInstance3D
+		if part == null or not (part.name.contains("wing") or part.name.contains("tail")):
+			continue
+		for surface in part.mesh.get_surface_count():
+			var plain := part.mesh.surface_get_material(surface) as BaseMaterial3D
+			var film := ShaderMaterial.new()
+			film.shader = load("res://shaders/covering_film.gdshader")
+			film.set_shader_parameter("base_color", plain.albedo_color)
+			film.set_shader_parameter("span_axis", Vector3.UP if part.name.contains("vertical") else Vector3.RIGHT)
+			film.set_shader_parameter("rib_spacing", clampf(span / 24.0, 0.035, 0.08))
+			part.set_surface_override_material(surface, film)
 
 
 ## Body axes (x forward, y right, z down) to model axes.

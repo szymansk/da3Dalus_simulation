@@ -26,12 +26,13 @@ var _sound := FlightSound.new()
 var _folder := ""
 var _start_mode := Start.RUNWAY
 var _is_paused := false
+var _speed_before := Vector3.ZERO
 
 
 func _ready() -> void:
 	add_child(weather)
 	add_child(arena)
-	arena.build()
+	arena.build(weather.cloud_shadow_texture())
 	add_child(pilot)
 	add_child(camera)
 	add_child(hud)
@@ -68,7 +69,7 @@ func _ready() -> void:
 
 func start_flight(folder: String, start_mode: int) -> void:
 	_finish_recording("Flug abgebrochen")
-	if folder != _folder or aircraft == null:
+	if folder != _folder or aircraft == null or aircraft.is_broken:
 		var next_simulator := FlightSimulator.new()
 		var problem := next_simulator.load_aircraft(FileAccess.get_file_as_string(folder.path_join("aircraft.json")))
 		var view := AircraftView.new()
@@ -151,14 +152,16 @@ func _process(delta: float) -> void:
 	aircraft.update(simulator, delta if is_running() else 0.0)
 	var velocity := simulator.get_velocity()
 	camera.follow(aircraft, velocity, arena, delta)
+	arena.follow_camera(camera)
 	weather.update(simulator, delta)
 	arena.update_windsock(simulator.wind_at(Vector3(26, 5, -14)), delta)
-	_sound.update(simulator.get_propeller_speed(), telemetry.thrust, telemetry.airspeed, not is_running())
+	_sound.update(simulator.get_propeller_speed(), telemetry.thrust, telemetry.airspeed, wind.length(), not is_running())
 	hud.show_flight(telemetry, wind, aircraft.global_position.distance_to(Arena.PILOT_POSITION), pilot, aircraft.data.strength)
 	hud.show_status(aircraft.data.name, FlightCamera.NAMES[camera.view], _control_name(), Engine.get_frames_per_second())
 
 
 func _fly(delta: float) -> void:
+	_speed_before = simulator.get_velocity()
 	simulator.step(delta, pilot.aileron, pilot.elevator, pilot.rudder, pilot.throttle, pilot.flap)
 	telemetry = simulator.get_telemetry()
 	if not telemetry.crashed:
@@ -169,11 +172,14 @@ func _fly(delta: float) -> void:
 	if outcome == "":
 		recorder.add(telemetry, simulator.get_transform().origin, pilot, delta)
 	if telemetry.crashed and outcome == "":
+		aircraft.break_apart(arena, _speed_before)
+		_sound.crash(_speed_before.length())
 		outcome = "Absturz, zuerst berührt: %s" % CRASH_REASONS.get(telemetry.crash_reason, telemetry.crash_reason)
 		if telemetry.wing_broken:
 			outcome = "Flügelbruch in der Luft, danach Absturz"
 		hud.show_warning("%s\nR startet neu, Esc zeigt den Bericht" % outcome)
 	elif telemetry.wing_broken and not telemetry.crashed:
+		aircraft.lose_wing(arena, telemetry.lost_wing_side, simulator.get_velocity())
 		hud.show_warning("Flügel gebrochen")
 	elif outcome == "":
 		if telemetry.stalled_share > 0.4 and not telemetry.on_ground:

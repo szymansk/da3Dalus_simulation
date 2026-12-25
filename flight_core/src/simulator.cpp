@@ -468,6 +468,7 @@ void Simulator::substep(double dt, const Commands &commands) {
         if (worst > aircraft_.ultimate_root_moment) {
             telemetry_.wing_broken = true;
             lost_wing_side_ = std::abs(telemetry_.root_moment_right) >= std::abs(telemetry_.root_moment_left) ? 1 : -1;
+            telemetry_.lost_wing_side = lost_wing_side_;
         }
     }
 

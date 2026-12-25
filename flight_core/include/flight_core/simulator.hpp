@@ -26,6 +26,7 @@ struct Telemetry {
     double root_moment_left = 0, root_moment_right = 0;  // N m, aerodynamic only
     double stalled_share = 0;                            // share of the main wing area past maximum lift
     bool on_ground = false, crashed = false, wing_broken = false;
+    double lost_wing_side = 0;  // +1 right, -1 left
     std::string crash_reason;
 };
 

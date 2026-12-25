@@ -18,9 +18,30 @@ var _sun := DirectionalLight3D.new()
 var _environment := Environment.new()
 var _sky_material := ShaderMaterial.new()
 var _drift := Vector2.ZERO
+var _shadow_material := ShaderMaterial.new()
+var _shadow_map := SubViewport.new()
+
+
+## Share of the sunlight that reaches the ground, 1 = no cloud, over 12 km around the field.
+func cloud_shadow_texture() -> Texture2D:
+	return _shadow_map.get_texture()
+
+
+func _set_cloud_parameter(parameter: StringName, value: Variant) -> void:
+	_sky_material.set_shader_parameter(parameter, value)
+	_shadow_material.set_shader_parameter(parameter, value)
 
 
 func _ready() -> void:
+	_shadow_map.size = Vector2i(256, 256)
+	_shadow_map.disable_3d = true
+	_shadow_map.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_shadow_material.shader = load("res://shaders/cloud_shadow_map.gdshader")
+	var canvas := ColorRect.new()
+	canvas.size = Vector2(256, 256)
+	canvas.material = _shadow_material
+	_shadow_map.add_child(canvas)
+	add_child(_shadow_map)
 	_sun.rotation = Vector3(deg_to_rad(-46), deg_to_rad(38), 0)
 	_sun.shadow_enabled = true
 	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
@@ -32,8 +53,8 @@ func _ready() -> void:
 	_sun.shadow_normal_bias = 2.5
 	add_child(_sun)
 	_sky_material.shader = load("res://shaders/sky.gdshader")
-	_sky_material.set_shader_parameter("cloud_noise", _cloud_noise())
-	_sky_material.set_shader_parameter("sun_direction", _sun.basis.z)
+	_set_cloud_parameter("cloud_noise", _cloud_noise())
+	_set_cloud_parameter("sun_direction", _sun.basis.z)
 	var sky := Sky.new()
 	sky.sky_material = _sky_material
 	sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
@@ -44,6 +65,10 @@ func _ready() -> void:
 	_environment.tonemap_mode = Environment.TONE_MAPPER_ACES
 	_environment.tonemap_exposure = 1.0
 	_environment.tonemap_white = 6.0
+	_environment.glow_enabled = true
+	_environment.glow_intensity = 0.35
+	_environment.glow_bloom = 0.02
+	_environment.glow_hdr_threshold = 1.2
 	_environment.fog_enabled = true
 	_environment.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 	_environment.fog_light_color = Color(0.62, 0.72, 0.85)
@@ -61,15 +86,18 @@ func apply() -> void:
 	_environment.fog_density = lerpf(0.00006, 0.00016, cover)
 	_environment.fog_light_color = Color(0.60, 0.71, 0.86).lerp(Color(0.6, 0.63, 0.68), cover)
 	_environment.ambient_light_energy = 0.75
-	_sky_material.set_shader_parameter("cloud_cover", cover)
-	_sky_material.set_shader_parameter("cloud_base", settings.mixing_height)
+	_set_cloud_parameter("cloud_cover", cover)
+	# Near the field every cumulus marks a simulated thermal. Farther out only the look counts.
+	var convection := clampf(settings.convective_velocity / 2.4, 0.0, 1.0)
+	_set_cloud_parameter("distant_cloud_cover", maxf(cover, 0.42 * convection))
+	_set_cloud_parameter("cloud_base", settings.mixing_height)
 
 
 func update(simulator: FlightSimulator, delta: float) -> void:
 	var base: float = settings.mixing_height
 	var wind := simulator.wind_at(Vector3(0, minf(base, 300.0), 0))
 	_drift += Vector2(wind.x, wind.z) * delta
-	_sky_material.set_shader_parameter("cloud_drift", _drift)
+	_set_cloud_parameter("cloud_drift", _drift)
 	var spots := PackedVector4Array()
 	spots.resize(MOST_CUMULUS)
 	var count := 0
@@ -81,8 +109,8 @@ func update(simulator: FlightSimulator, delta: float) -> void:
 				continue
 			spots[count] = Vector4(thermal.x, thermal.z, 170.0 + 0.16 * base, clampf(thermal.y, 0.0, 1.0))
 			count += 1
-	_sky_material.set_shader_parameter("cumulus", spots)
-	_sky_material.set_shader_parameter("cumulus_count", count)
+	_set_cloud_parameter("cumulus", spots)
+	_set_cloud_parameter("cumulus_count", count)
 
 
 func _cloud_noise() -> ImageTexture3D:

@@ -26,6 +26,10 @@ func _ready() -> void:
 	get_tree().quit(failures)
 
 
+func _exit_tree() -> void:
+	print("window: %s pixels" % DisplayServer.window_get_size())
+
+
 func _process(delta: float) -> void:
 	if delta > 0.05 and Engine.get_process_frames() > _last_shot_frame + 2:
 		print("slow frame: %.0f ms at %.1f s" % [delta * 1000.0, Time.get_ticks_msec() / 1000.0])
@@ -49,6 +53,12 @@ func _tour(folder: String) -> void:
 func _circuit(folder: String) -> void:
 	main.pilot.is_overridden = true
 	main.start_flight("res://aircraft/sonas_40", Main.Start.RUNWAY)
+	await _wait(3.0)
+	await _shoot(folder, "standing")
+	main.camera.view = FlightCamera.View.CHASE
+	await _wait(2.0)
+	await _shoot(folder, "standing_close")
+	main.camera.view = FlightCamera.View.PILOT
 	var heading := main.aircraft.rotation.y
 	var time := 0.0
 	var frames := 0
@@ -138,7 +148,7 @@ func _weather(folder: String) -> void:
 		main.start_flight("res://aircraft/dardo", Main.Start.AIR)
 		main.camera.view = FlightCamera.View.CHASE
 		var time := 0.0
-		while time < 1.5:
+		while time < 3.5:
 			time += get_process_delta_time()
 			_steer(main.aircraft.rotation.y, 80.0, 11.0)
 			await get_tree().process_frame
@@ -238,7 +248,11 @@ func _wait(seconds: float) -> void:
 
 
 func _shoot(folder: String, label: String) -> void:
+	var start := Time.get_ticks_usec()
+	for frame in 60:
+		await get_tree().process_frame
+	var measured := 60e6 / (Time.get_ticks_usec() - start)
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(folder.path_join(label + ".png"))
 	_last_shot_frame = Engine.get_process_frames()
-	print("%s: %.0f fps" % [label, Engine.get_frames_per_second()])
+	print("%s: %.0f fps" % [label, measured])

@@ -111,6 +111,7 @@ Dictionary FlightSimulator::get_telemetry() const {
     out["on_ground"] = t.on_ground;
     out["crashed"] = t.crashed;
     out["wing_broken"] = t.wing_broken;
+    out["lost_wing_side"] = t.lost_wing_side;
     out["crash_reason"] = String(t.crash_reason.c_str());
     out["climb_rate"] = -s.velocity.z;
     out["height_above_ground"] = -s.position.z - terrain_.height(s.position.x, s.position.y);
