@@ -24,6 +24,8 @@ Danach `Testflug starten.command` doppelklicken. Beim ersten Mal wird der Flugke
 | W / S | Gas |
 | F | Klappen |
 | C / Z | Kamera wechseln / Zoom der Pilotensicht |
+| J / L / I / K, H | FPV-Kamera drehen, wieder geradeaus |
+| T | mit Head-Tracking am Platz: frei umsehen oder automatisch dem Flugzeug folgen |
 | R / P / Esc | neu starten / Pause / Menü |
 
 Im Menü sind Flugzeug, Startart und Wetter einstellbar: Wind, Windrichtung, Böigkeit, Thermik, Wolkenbasis, Bewölkung, Temperatur. Die Quellwolken stehen über den Aufwinden, die der Flugkern rechnet. Südwind trägt am Hang nördlich des Platzes.
@@ -37,6 +39,20 @@ Nach einer Landung oder einem Absturz zeigt Esc den Flugbericht. Bericht (`.md`)
 3. Im Menü „Sender einrichten“ und den Anweisungen folgen. Reihenfolge und Richtung der Kanäle werden dabei erkannt, das Profil bleibt gespeichert.
 
 Funktionen müssen auf den Kanälen 1 bis 8 liegen. Die Kanäle ab 9 sendet EdgeTX als Tasten. Expo und Dual Rate aus dem Sender wirken unverändert.
+
+## FPV und Head-Tracking
+
+![FPV-Kamera](docs/images/fpv.jpg)
+
+Taste C wechselt bis zur FPV-Kamera. „FPV-Kamera einstellen“ im Menü legt je Flugzeug fest, wo der Drehpunkt sitzt, wie weit die Linse davor liegt, wie die Kamera eingebaut ist und wie groß ihr Bildwinkel ist. Für die Servos sind Tempo und Anschläge nach links, rechts, oben und unten einstellbar. Am Anschlag bleibt die Kamera stehen. Das Bild im Hintergrund zeigt jede Änderung sofort.
+
+Head-Tracking kommt über den Sender:
+
+1. Die Brille mit dem Trainer-Eingang des Senders verbinden.
+2. Im Mischer Schwenken und Neigen auf zwei freie Kanäle zwischen 1 und 8 legen, Quelle `TR1`, `TR2` und so weiter. EdgeTX sendet im klassischen USB-Modus nur diese Kanäle stufenlos ([Quelltext](https://github.com/EdgeTX/edgetx/blob/v2.12.6/radio/src/usb_joystick.cpp#L592-L622)).
+3. „Sender einrichten“ noch einmal durchlaufen. Die letzten beiden Schritte lernen die Kopfkanäle.
+
+„Drehung bei 100 % Kanal“ muss zu dem passen, was die Brille bei vollem Kanal meldet. Am Platz stehend lenkt der Kopf den Blick ohne Servogrenzen. Mit einer echten Brille ist das noch nicht erprobt.
 
 ## Flugzeuge einlesen
 
@@ -73,7 +89,7 @@ build/flight_core_tests && uv run pytest
 ./Testflug\ starten.command --windowed -- circuit /tmp
 ```
 
-Statt `circuit` (Platzrunde und Absturz) gehen auch `transmitter` (nachgeahmter Sender), `thermal` (Segler im Aufwind), `weather` und `tour`. Jeder Lauf fliegt selbstständig, prüft das Ergebnis und legt Bilder im angegebenen Ordner ab.
+Statt `circuit` (Platzrunde und Absturz) gehen auch `transmitter` (nachgeahmter Sender), `thermal` (Segler im Aufwind), `weather`, `fpv` und `tour`. Jeder Lauf fliegt selbstständig, prüft das Ergebnis und legt Bilder im angegebenen Ordner ab.
 
 Rechenmodell, Quellen, Vergleich mit da3Dalus und bekannte Grenzen: [docs/flugphysik.md](docs/flugphysik.md).
 

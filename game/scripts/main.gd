@@ -21,6 +21,8 @@ var outcome := ""
 var trim := {}
 
 var _setup := TransmitterSetup.new()
+var _fpv_setup := FpvSetup.new()
+var _view_before_setup := FlightCamera.View.PILOT
 var _setup_layer := CanvasLayer.new()
 var _sound := FlightSound.new()
 var _folder := ""
@@ -41,16 +43,22 @@ func _ready() -> void:
 	menu.start_requested.connect(func(folder: String, start_mode: int) -> void: start_flight(folder, start_mode))
 	menu.weather_changed.connect(func(_settings: Dictionary) -> void: _apply_weather())
 	menu.transmitter_requested.connect(_open_setup)
+	menu.fpv_setup_requested.connect(_open_fpv_setup)
 	menu.quit_requested.connect(func() -> void: get_tree().quit())
 	_setup_layer.layer = 10
 	add_child(_setup_layer)
 	_setup.pilot = pilot
 	_setup_layer.add_child(_setup)
-	_setup.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
-	_setup.position += Vector2(-60, 0)
-	_setup.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_setup.grow_vertical = Control.GROW_DIRECTION_BOTH
-	_setup.visible = false
+	_setup_layer.add_child(_fpv_setup)
+	for panel: PanelContainer in [_setup, _fpv_setup]:
+		panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+		panel.position += Vector2(-60, 0)
+		panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+		panel.visible = false
+	_fpv_setup.finished.connect(func() -> void:
+		_fpv_setup.visible = false
+		camera.view = _view_before_setup)
 	_setup.finished.connect(func() -> void: _setup.visible = false)
 	pilot.transmitter_changed.connect(func(_name: String) -> void: _show_controls())
 	_show_controls()
@@ -85,6 +93,7 @@ func start_flight(folder: String, start_mode: int) -> void:
 		simulator = next_simulator
 		aircraft = view
 		_folder = folder
+		camera.mount.load_for(aircraft.data)
 		add_child(aircraft)
 		if _sound.get_parent():
 			_sound.reparent(aircraft, false)
@@ -106,7 +115,7 @@ func start_flight(folder: String, start_mode: int) -> void:
 	menu.hide_report()
 	telemetry = simulator.get_telemetry()
 	aircraft.update(simulator, 0.0)
-	camera.follow(aircraft, simulator.get_velocity(), arena, 0.0)
+	camera.follow(aircraft, simulator.get_velocity(), arena, pilot, 0.0)
 	set_menu(false)
 
 
@@ -151,7 +160,8 @@ func _process(delta: float) -> void:
 		_fly(minf(delta, LONGEST_FRAME))
 	aircraft.update(simulator, delta if is_running() else 0.0)
 	var velocity := simulator.get_velocity()
-	camera.follow(aircraft, velocity, arena, delta)
+	pilot.update_head(delta)
+	camera.follow(aircraft, velocity, arena, pilot, delta)
 	arena.follow_camera(camera)
 	weather.update(simulator, delta)
 	arena.update_windsock(simulator.wind_at(Vector3(26, 5, -14)), delta)
@@ -205,7 +215,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	match key.physical_keycode:
 		KEY_ESCAPE:
-			if _setup.visible:
+			if _fpv_setup.visible:
+				_fpv_setup.cancel()
+			elif _setup.visible:
 				_setup.visible = false
 			elif menu.visible:
 				if outcome == "":
@@ -220,6 +232,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			camera.view = ((camera.view + 1) % FlightCamera.View.size()) as FlightCamera.View
 		KEY_Z:
 			camera.is_zooming = not camera.is_zooming
+		KEY_T:
+			camera.is_head_free = not camera.is_head_free
 		KEY_P:
 			_is_paused = not _is_paused
 		KEY_F:
@@ -244,8 +258,25 @@ func _apply_weather() -> void:
 
 
 func _open_setup() -> void:
+	if _fpv_setup.visible:
+		_fpv_setup.cancel()
 	_setup.visible = true
 	_setup.begin()
+
+
+## Shows the picture of the camera while it is being adjusted.
+func _open_fpv_setup(folder: String) -> void:
+	if folder != _folder:
+		start_flight(folder, _start_mode)
+		set_menu(true)
+	if aircraft == null or _fpv_setup.visible:
+		return
+	_setup.visible = false
+	menu.hide_report()
+	_view_before_setup = camera.view
+	camera.view = FlightCamera.View.FPV
+	_fpv_setup.visible = true
+	_fpv_setup.begin(camera.mount, aircraft.data)
 
 
 func _control_name() -> String:

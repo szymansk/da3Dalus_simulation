@@ -5,6 +5,7 @@ extends CanvasLayer
 signal start_requested(folder: String, start_mode: int)
 signal weather_changed(settings: Dictionary)
 signal transmitter_requested
+signal fpv_setup_requested(folder: String)
 signal quit_requested
 
 const STARTS := ["Bodenstart von der Piste", "Handstart am Platz", "In der Luft (80 m)"]
@@ -90,6 +91,7 @@ func setup(weather: Dictionary) -> void:
 	_controls.custom_minimum_size = Vector2(480, 0)
 	column.add_child(_controls)
 	_button(column, "Sender einrichten (EdgeTX)", func() -> void: transmitter_requested.emit())
+	_button(column, "FPV-Kamera einstellen", func() -> void: fpv_setup_requested.emit(folders[_aircraft.selected]))
 	var row := HBoxContainer.new()
 	column.add_child(row)
 	var start := _button(row, "Starten", func() -> void: start_requested.emit(folders[_aircraft.selected], _start_mode.selected))

@@ -6,6 +6,8 @@ signal transmitter_changed(name: String)
 
 const PROFILE_FILE := "user://transmitters.json"
 const FUNCTIONS := ["aileron", "elevator", "throttle", "rudder", "flap"]
+const HEAD_FUNCTIONS := ["head_pan", "head_tilt"]
+const KEY_HEAD_RATE := 0.9
 const KEY_RATE := 3.5
 const KEY_RETURN_RATE := 6.0
 const KEY_THROTTLE_RATE := 0.7
@@ -15,6 +17,8 @@ var elevator := 0.0  # +1 nose up
 var rudder := 0.0    # +1 nose right
 var throttle := 0.0  # 0..1
 var flap := 0.0      # 0..1
+var head_pan := 0.0   # +1 looks right
+var head_tilt := 0.0  # +1 looks up
 
 var device := -1
 var device_name := ""
@@ -91,6 +95,27 @@ func update(delta: float) -> void:
 	rudder = _key_stick(rudder, KEY_D, KEY_A, delta)
 	var throttle_keys := float(Input.is_physical_key_pressed(KEY_W)) - float(Input.is_physical_key_pressed(KEY_S))
 	throttle = clampf(throttle + throttle_keys * KEY_THROTTLE_RATE * delta, 0.0, 1.0)
+
+
+func has_head_tracking() -> bool:
+	return is_flown_by_transmitter() and profile.has("head_pan")
+
+
+## Separate from the sticks, because one can look around while the flight is paused.
+func update_head(delta: float) -> void:
+	if is_overridden:
+		return
+	if has_head_tracking():
+		head_pan = _stick("head_pan")
+		head_tilt = _stick("head_tilt")
+		return
+	var pan_keys := float(Input.is_physical_key_pressed(KEY_L)) - float(Input.is_physical_key_pressed(KEY_J))
+	var tilt_keys := float(Input.is_physical_key_pressed(KEY_I)) - float(Input.is_physical_key_pressed(KEY_K))
+	head_pan = clampf(head_pan + pan_keys * KEY_HEAD_RATE * delta, -1.0, 1.0)
+	head_tilt = clampf(head_tilt + tilt_keys * KEY_HEAD_RATE * delta, -1.0, 1.0)
+	if Input.is_physical_key_pressed(KEY_H):
+		head_pan = 0.0
+		head_tilt = 0.0
 
 
 func _stick(function: String) -> float:

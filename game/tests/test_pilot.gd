@@ -20,6 +20,8 @@ func _ready() -> void:
 			await _transmitter(arguments[1])
 		"weather":
 			await _weather(arguments[1])
+		"fpv":
+			await _fpv(arguments[1])
 		"thermal":
 			await _thermal(arguments[1])
 	print("%d failures" % failures)
@@ -44,7 +46,7 @@ func _tour(folder: String) -> void:
 		main.camera.view = FlightCamera.View.CHASE
 		await _wait(1.5)
 		await _shoot(folder, "chase_%s" % path.get_file())
-	main.camera.view = FlightCamera.View.ONBOARD
+	main.camera.view = FlightCamera.View.FPV
 	await _wait(1.0)
 	await _shoot(folder, "onboard")
 
@@ -116,6 +118,12 @@ func _transmitter(folder: String) -> void:
 	await _wait(0.1)
 	await _shoot(folder, "transmitter")
 	main._setup.advance()
+	_move_axis(6, 0.4)
+	await _wait(0.9)
+	_move_axis(6, 0.0)
+	_move_axis(7, -0.4)
+	await _wait(0.9)
+	_move_axis(7, 0.0)
 	main._setup.advance()
 	var profile := main.pilot.profile
 	_check(profile.get("throttle", {}).get("axis", -1) == 2 and profile.get("aileron", {}).get("axis", -1) == 0 and profile.get("elevator", {}).get("axis", -1) == 1 and profile.get("rudder", {}).get("axis", -1) == 3, "finds all four channels")
@@ -130,6 +138,17 @@ func _transmitter(folder: String) -> void:
 	_sticks(0.4, 0, 0, 0)
 	await _wait(0.4)
 	_check(main.aircraft.global_basis.x.y < -0.1, "the aircraft banks right", main.aircraft.global_basis.x.y)
+	_check(profile.get("head_pan", {}).get("axis", -1) == 6 and profile.get("head_tilt", {}).get("axis", -1) == 7, "finds both head tracking channels")
+	_move_axis(6, 0.5)
+	_move_axis(7, -0.25)
+	await _wait(0.6)
+	_check(absf(pilot.head_pan - 0.5) < 0.02 and absf(pilot.head_tilt - 0.25) < 0.02, "the head channels keep their scale", Vector2(pilot.head_pan, pilot.head_tilt))
+	main.camera.view = FlightCamera.View.PILOT
+	await _wait(0.1)
+	var looks := -main.camera.global_basis.z
+	_check(absf(rad_to_deg(atan2(looks.x, -looks.z)) - 45.0) < 3.0 and looks.y > 0.3, "the pilot on the ground looks right and up with the head", looks)
+	_move_axis(6, 0.0)
+	_move_axis(7, 0.0)
 	# Keyboard check on the same aircraft.
 	main.pilot.use_transmitter = false
 	main.start_flight("res://aircraft/extra_300_ep", Main.Start.AIR)
@@ -213,6 +232,52 @@ func _steer(heading: float, height: float, speed: float) -> void:
 	main.pilot.elevator = clampf((wanted_pitch - pitch) * 1.4 + absf(bank) * 0.18, -0.5, 0.6)
 	main.pilot.rudder = clampf(-heading_error * 1.5, -0.8, 0.8) if is_on_ground else 0.0
 	main.pilot.throttle = clampf(0.5 + (speed - main.telemetry.airspeed) * 0.12, 0.0, 1.0)
+
+
+## The FPV camera turns with the head, stops at its servo limits and stays fixed to the aircraft.
+func _fpv(folder: String) -> void:
+	main.pilot.is_overridden = true
+	main.start_flight("res://aircraft/sonas_40", Main.Start.AIR)
+	var mount := main.camera.mount
+	mount.values = FpvMount.defaults(main.aircraft.data)
+	main.camera.view = FlightCamera.View.FPV
+	await _wait(1.0)
+	await _shoot(folder, "fpv")
+	mount.values.right_limit_deg = 40.0
+	mount.values.down_limit_deg = 20.0
+	mount.values.servo_speed_deg_s = 100.0
+	main.pilot.head_pan = 1.0
+	main.pilot.head_tilt = -1.0
+	await _wait(0.2)
+	_check(mount.pan_deg > 10.0 and mount.pan_deg < 35.0, "the servo needs time to turn", mount.pan_deg)
+	await _wait(0.6)
+	_check(is_equal_approx(mount.pan_deg, 40.0) and is_equal_approx(mount.tilt_deg, -20.0), "the camera stops at its limits", Vector2(mount.pan_deg, mount.tilt_deg))
+	var looks := main.aircraft.global_basis.orthonormalized().inverse() * -main.camera.global_basis.z
+	_check(looks.x > 0.5 and looks.y < -0.3 and looks.z < -0.5, "it looks right, down and ahead", looks)
+	var distance := main.camera.global_position.distance_to(main.aircraft.global_position)
+	_check(absf(distance - Vector3(mount.values.right_mm, mount.values.up_mm, mount.values.forward_mm).length() / 1000.0) < 0.03, "it sits at its mounting place", distance)
+	await _shoot(folder, "fpv_limit")
+	main.pilot.head_pan = 0.0
+	main.pilot.head_tilt = 0.0
+	for path in main.menu.folders:
+		main.start_flight(path, Main.Start.AIR)
+		mount.values = FpvMount.defaults(main.aircraft.data)
+		main.camera.view = FlightCamera.View.FPV
+		await _wait(0.5)
+		await _shoot(folder, "fpv_%s" % path.get_file())
+	main.set_menu(true)
+	main._open_fpv_setup(main._folder)
+	await _wait(0.3)
+	await _shoot(folder, "fpv_setup")
+	main._fpv_setup.cancel()
+
+
+func _move_axis(axis: int, value: float) -> void:
+	var event := InputEventJoypadMotion.new()
+	event.device = FAKE_TRANSMITTER
+	event.axis = axis as JoyAxis
+	event.axis_value = value
+	Input.parse_input_event(event)
 
 
 func _sticks(aileron: float, elevator: float, throttle: float, rudder: float) -> void:
