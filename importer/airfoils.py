@@ -12,7 +12,8 @@ import numpy as np
 ALPHA_GRID_DEG = np.unique(
     np.concatenate([np.arange(-180, -30, 7.5), np.arange(-30, -14, 2.0), np.arange(-14, 18.01, 1.0), np.arange(20, 31, 2.0), np.arange(37.5, 180.1, 7.5)])
 )
-REYNOLDS_GRID = np.array([1.5e4, 3e4, 6e4, 1.2e5, 2.5e5, 5e5, 1.2e6])
+# Close together from 45000 to 180000, where laminar separation makes the maximum lift jump.
+REYNOLDS_GRID = np.array([1.5e4, 3e4, 4.5e4, 6e4, 7e4, 8e4, 1e5, 1.3e5, 1.8e5, 2.5e5, 5e5, 1.2e6])
 
 
 def airfoil_key(airfoil: Any) -> str:

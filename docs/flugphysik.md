@@ -5,7 +5,7 @@
 | Bereich | Modell |
 |---|---|
 | Flügel und Leitwerke | Streifen mit eigener Anströmung. Die Streifen beeinflussen sich über gebundene und freie Wirbel (Weissinger-Traglinie), damit auch Abwind am Leitwerk und Giermoment aus Querruder. |
-| Profile | NeuralFoil-Polaren je Profil über ±180° Anstellwinkel, sieben Reynoldszahlen und bis zu sieben Ruderausschläge. Jenseits des Abrisses gehen sie in die ebene Platte über. |
+| Profile | NeuralFoil-Polaren je Profil über ±180° Anstellwinkel, zwölf Reynoldszahlen und bis zu sieben Ruderausschläge. Jenseits des Abrisses gehen sie in die ebene Platte über. |
 | Abriss | Die Ablösung folgt dem Anstellwinkel um 4,5 Flügeltiefen verzögert. Schnelles Ziehen bringt kurz mehr Auftrieb, das Wiederanlegen dauert länger. |
 | Rumpf | Theorie schlanker Körper, dazu Querströmung und Reibung |
 | Antrieb | Propeller nach Blattelementtheorie, Motor mit Innenwiderstand und Leerlaufstrom, Akku mit Entladekurve, Drall im Propellerstrahl, Rückdrehmoment, Kreiselmoment, einseitiger Schub bei schräger Anströmung (P-Faktor) |
@@ -37,15 +37,31 @@ Eigene Schätzungen ohne Quelle: Abklinghöhe des Hangaufwinds (80 m), Massenver
 
 Beide Seiten sind Rechnungen, keine Flugmessungen. Erzeugt mit `uv run python -m importer.compare_with_da3dalus <flugzeug>`, Stand 25.12.2026, jeweils Simulation / da3Dalus.
 
-| Flugzeug | Abrissgeschwindigkeit m/s | Neutralpunkt m | Größtes Gleitverhältnis | Nullwiderstand | Richtungsstabilität 1/rad |
-|---|---|---|---|---|---|
-| EXTRA_300_EP | 7,9 / 7,5 | 0,265 / 0,259 bis 0,270 | 11,3 / 12,2 | 0,023 / 0,018 | 0,130 / 0,102 bis 0,105 |
-| FORCE_5 | 5,1 / 5,1 | 0,432 / 0,395 bis 0,414 | 19,3 / 20,2 | 0,023 / 0,015 | 0,002 / 0,010 bis 0,012 |
-| SONAS_40 | 9,4 / 8,9 | 0,386 / 0,373 bis 0,385 | 12,9 / 13,1 | 0,021 / 0,015 | 0,078 / 0,081 bis 0,083 |
-| ULTRA_MINI_STICK | 6,5 / 5,7 | 0,170 / 0,161 bis 0,173 | 11,7 / 10,7 | 0,023 / 0,019 | 0,048 / 0,045 bis 0,046 |
-| DARDO | 7,2 / 6,9 | 0,447 / 0,439 bis 0,457 | 22,1 / 20,4 | 0,016 / 0,012 | 0,036 / 0,039 bis 0,040 |
+| Flugzeug | Abrissgeschwindigkeit m/s | Neutralpunkt m | Größtes Gleitverhältnis | Richtungsstabilität 1/rad |
+|---|---|---|---|---|
+| EXTRA_300_EP | 8,0 / 7,5 | 0,266 / 0,259 bis 0,270 | 11,3 / 12,2 | 0,130 / 0,102 bis 0,105 |
+| FORCE_5 | 5,1 / 5,1 | 0,434 / 0,395 bis 0,414 | 19,6 / 20,2 | 0,005 / 0,010 bis 0,012 |
+| SONAS_40 | 9,4 / 8,9 | 0,386 / 0,373 bis 0,385 | 13,1 / 13,1 | 0,078 / 0,081 bis 0,083 |
+| ULTRA_MINI_STICK | 6,1 / 5,7 | 0,170 / 0,161 bis 0,173 | 11,8 / 10,7 | 0,047 / 0,045 bis 0,046 |
+| DARDO | 7,2 / 6,9 | 0,448 / 0,439 bis 0,457 | 22,5 / 20,4 | 0,037 / 0,039 bis 0,040 |
 
-Auffällig: Der Nullwiderstand liegt durchweg höher als in da3Dalus. STING_RAY steht nicht in der da3Dalus-Datenbank und ist unverglichen.
+STING_RAY steht nicht in der da3Dalus-Datenbank und ist unverglichen.
+
+## Auftrieb und Widerstand
+
+Höchstauftrieb aus demselben Lauf. Der Auftriebsanstieg ist auf beiden Seiten aus dem Auftrieb bei 0° und 4° gebildet, bei der Geschwindigkeit des geringsten Widerstands (`uv run python -m importer.compare_lift_with_da3dalus <flugzeug>`). Das Wirbelgitter von AeroSandbox rechnet reibungsfrei, ohne Rumpf und bei der Reisegeschwindigkeit.
+
+| Flugzeug | Höchstauftriebsbeiwert Simulation / da3Dalus | Auftriebsanstieg 1/rad Simulation / da3Dalus | Wirbelgitter |
+|---|---|---|---|
+| EXTRA_300_EP | 1,00 / 1,11 | 5,5 / 6,4 | 4,7 |
+| FORCE_5 | 1,32 / 1,30 | 5,1 / 5,3 | 5,4 |
+| SONAS_40 | 1,07 / 1,17 | 4,6 / 5,3 | 4,6 |
+| ULTRA_MINI_STICK | 1,03 / 1,13 | 4,1 / 4,5 | 4,2 |
+| DARDO | 1,16 / 1,23 | 5,2 / 5,4 | 5,4 |
+
+- da3Dalus rechnet den Auftrieb mit AeroBuildup. Laut dessen Dokumentation fehlt dort der Abwind des Flügels am Leitwerk; hier ist er enthalten. Das erklärt einen Teil des Unterschieds, der Rest ist offen.
+- Beim gleichen Auftrieb liegt der Widerstand bei EXTRA_300_EP, FORCE_5 und SONAS_40 im Reiseflug (Auftriebsbeiwert 0,4 bis 0,8) höchstens 11 % auseinander. ULTRA_MINI_STICK und DARDO haben hier bei hohem Auftrieb bis zu 19 % weniger Widerstand. Nahe null Auftrieb liegt die Simulation 8 bis 12 % höher (symmetrische Profile und SONAS_40).
+- Der Nullwiderstand von da3Dalus ist der Scheitel einer angepassten Parabel und nicht mit dem kleinsten Widerstand hier vergleichbar.
 
 ## Vergleich im Schiebeflug
 
