@@ -6,10 +6,11 @@
 |---|---|
 | Flügel und Leitwerke | Streifen mit eigener Anströmung. Die Streifen beeinflussen sich über gebundene und freie Wirbel (Weissinger-Traglinie), damit auch Abwind am Leitwerk und Giermoment aus Querruder. |
 | Profile | NeuralFoil-Polaren je Profil über ±180° Anstellwinkel, sieben Reynoldszahlen und bis zu sieben Ruderausschläge. Jenseits des Abrisses gehen sie in die ebene Platte über. |
+| Abriss | Die Ablösung folgt dem Anstellwinkel um 4,5 Flügeltiefen verzögert. Schnelles Ziehen bringt kurz mehr Auftrieb, das Wiederanlegen dauert länger. |
 | Rumpf | Theorie schlanker Körper, dazu Querströmung und Reibung |
-| Antrieb | Propeller nach Blattelementtheorie, Motor mit Innenwiderstand und Leerlaufstrom, Akku mit Entladekurve, Drall im Propellerstrahl, Rückdrehmoment, Kreiselmoment |
-| Boden | Federnde Räder und Rumpfpunkte mit Reibung, Bodeneffekt, Absturzerkennung |
-| Festigkeit | Biegemoment an der Flügelwurzel aus der Luftkraft. Bei bekanntem Bruchmoment bricht der Flügel. |
+| Antrieb | Propeller nach Blattelementtheorie, Motor mit Innenwiderstand und Leerlaufstrom, Akku mit Entladekurve, Drall im Propellerstrahl, Rückdrehmoment, Kreiselmoment, einseitiger Schub bei schräger Anströmung (P-Faktor) |
+| Boden | Federnde Räder und Rumpfpunkte mit Reibung, unebene Grasnarbe (auf der Piste glatter), Bodeneffekt, Absturzerkennung |
+| Festigkeit | Biegemoment an der Flügelwurzel aus der Luftkraft, abzüglich der Massenkraft des Flügels. Bei bekanntem Bruchmoment bricht der Flügel. |
 | Wind | Logarithmisches Profil über der Höhe, von-Karman-Turbulenz, Hangaufwind aus dem Gelände |
 | Thermik | Aufwindschläuche nach Allen |
 
@@ -28,8 +29,9 @@ Aus dem Gedächtnis umgesetzt und **nicht** im Original nachgeprüft:
 - Ablöselage am Rumpf nach Hopkins, NACA RM A51C14
 - Bodeneffekt nach McCormick
 - Entladekurve der LiPo-Zellen
+- Dynamischer Abriss nach der Idee von Goman und Khrabrov, Zeitkonstante 4,5 Tiefen
 
-Eigene Schätzungen ohne Quelle: Abklinghöhe des Hangaufwinds (80 m), Massenverteilung für die Trägheitsmomente, Motorleistung und Akkugröße, wenn das Dokument sie nicht nennt, Bremswirkung des Klapppropellers.
+Eigene Schätzungen ohne Quelle: Abklinghöhe des Hangaufwinds (80 m), Massenverteilung für die Trägheitsmomente, Motorleistung und Akkugröße, wenn das Dokument sie nicht nennt, Bremswirkung des Klapppropellers, Höhe der Bodenwellen (3 mm auf der Piste, 10 mm daneben).
 
 ## Vergleich mit da3Dalus
 
@@ -43,13 +45,28 @@ Beide Seiten sind Rechnungen, keine Flugmessungen. Erzeugt mit `uv run python -m
 | ULTRA_MINI_STICK | 6,5 / 5,7 | 0,170 / 0,161 bis 0,173 | 11,7 / 10,7 | 0,023 / 0,019 | 0,048 / 0,045 bis 0,046 |
 | DARDO | 7,2 / 6,9 | 0,447 / 0,439 bis 0,457 | 22,1 / 20,4 | 0,016 / 0,012 | 0,036 / 0,039 bis 0,040 |
 
-Auffällig: Der Nullwiderstand liegt durchweg höher als in da3Dalus. FORCE_5 ist in der Simulation deutlich weniger richtungsstabil und der Neutralpunkt liegt 18 mm weiter hinten. Die Ursache ist nicht geklärt. STING_RAY steht nicht in der da3Dalus-Datenbank und ist unverglichen.
+Auffällig: Der Nullwiderstand liegt durchweg höher als in da3Dalus. STING_RAY steht nicht in der da3Dalus-Datenbank und ist unverglichen.
+
+## Vergleich im Schiebeflug
+
+Gegen das Wirbelgitterverfahren von AeroSandbox, ohne Rumpf, jeweils Flugkern / Wirbelgitter in 1/rad. Erzeugt mit `uv run python -m importer.compare_with_vortex_lattice <dokument>`.
+
+| Flugzeug | Anstellwinkel | Gieren | Rollen |
+|---|---|---|---|
+| FORCE_5 | 0° | +0,017 / +0,012 | -0,211 / -0,207 |
+| FORCE_5 | 6° | -0,011 / -0,017 | -0,231 / -0,244 |
+| EXTRA_300_EP | 0° | +0,152 / +0,139 | -0,024 / -0,021 |
+| EXTRA_300_EP | 6° | +0,152 / +0,140 | -0,095 / -0,067 |
+| DARDO | 0° | +0,043 / +0,039 | -0,057 / -0,054 |
+| DARDO | 6° | +0,040 / +0,034 | -0,087 / -0,101 |
+
+Damit ist die schwache Richtungsstabilität von FORCE_5 erklärt: Das Seitenleitwerk wirkt wie erwartet, aber die starke V-Form des Flügels dreht die Nase mit steigendem Auftrieb aus dem Wind. Das unabhängige Verfahren zeigt dasselbe. da3Dalus nennt 0,010 bis 0,012, das passt zu kleinem Auftrieb.
 
 ## Bekannte Grenzen
 
 - Keine Messung an einem echten Flugzeug. Die Simulation zeigt Tendenzen, sie ersetzt keine Freigabe zum Erstflug.
-- Das Biegemoment zieht die Entlastung durch die Flügelmasse nicht ab und ist daher zu hoch.
+- Die Entlastung der Flügelwurzel rechnet mit geschätzter Flügelmasse (30 % der Flugmasse), wenn das Dokument keine nennt.
 - Nur die Biegung an der Flügelwurzel kann zum Bruch führen. Torsion, Leitwerke, Rumpf und Flattern fehlen.
-- Kein dynamischer Abriss mit Hysterese, kein P-Faktor. Trudeln ist nur grob wiedergegeben.
+- Der dynamische Abriss ist eine einfache Verzögerung, der Ablösewirbel an der Nase fehlt. Trudeln ist nur grob wiedergegeben.
 - Die Trägheitsmomente sind geschätzt, damit auch die Trägheit um alle Achsen im Kunstflug.
 - Bäume und Häuser bremsen den Wind nicht und erzeugen keine Wirbel.

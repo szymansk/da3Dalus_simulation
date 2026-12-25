@@ -90,6 +90,7 @@ func start_flight(folder: String, start_mode: int) -> void:
 		else:
 			aircraft.add_child(_sound)
 		simulator.set_terrain(arena.heights, Arena.CELLS + 1, Arena.CELLS + 1, Arena.CELL, -Arena.HALF, -Arena.HALF)
+		simulator.set_runway(Arena.RUNWAY_LENGTH / 2.0, Arena.RUNWAY_WIDTH / 2.0)
 		trim = simulator.trim_level_flight(aircraft.data.cruise_speed_m_s)
 		if trim.converged:
 			simulator.set_trim(trim.aileron, trim.elevator, 0.0)

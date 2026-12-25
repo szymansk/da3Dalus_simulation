@@ -14,11 +14,16 @@ public:
     void set(std::vector<float> heights, int rows, int columns, double cell_size, double origin_north, double origin_east);
     double height(double north, double east) const;
     Vec3 up_normal(double north, double east) const;  // NED, pointing up
+    // Half extent of the mown runway around the origin. Grass outside is rougher and rolls harder.
+    void set_runway(double half_north, double half_east) { runway_half_north_ = half_north; runway_half_east_ = half_east; }
+    bool is_mown(double north, double east) const;
+    double bump(double north, double east) const;     // unevenness a wheel feels, m
 
 private:
     std::vector<float> heights_;
     int rows_ = 0, columns_ = 0;
     double cell_size_ = 1, origin_north_ = 0, origin_east_ = 0;
+    double runway_half_north_ = 0, runway_half_east_ = 0;
 };
 
 struct Weather {

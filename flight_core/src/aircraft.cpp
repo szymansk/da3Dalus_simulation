@@ -57,6 +57,10 @@ Aircraft Aircraft::from_json(const std::string &text) {
     a.extra_drag_area = j.value("extra_drag_area_m2", 0.0);
     a.servo_rate_deg_per_s = j.value("servo_rate_deg_per_s", 400.0);
     a.cruise_speed = j.at("cruise_speed_m_s");
+    if (j.contains("half_wing")) {
+        a.half_wing_mass = j["half_wing"].at("mass_kg");
+        a.half_wing_center = j["half_wing"].at("center_y_m");
+    }
     if (j.contains("strength") && !j["strength"].is_null()) {
         a.limit_root_moment = j["strength"].value("limit_root_moment_nm", 0.0);
         a.ultimate_root_moment = j["strength"].value("ultimate_root_moment_nm", 0.0);

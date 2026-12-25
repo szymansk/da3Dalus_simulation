@@ -28,6 +28,13 @@ def surface_points(surface: Surface, count: int = 16) -> tuple[np.ndarray, np.nd
     return np.array(points), weights / weights.sum()
 
 
+def half_wing(document: dict[str, Any], wing: Surface, mass_kg: float) -> dict[str, float]:
+    """Mass of one wing half and its distance from the symmetry plane, for the relief of the wing root."""
+    known = sum(e["mass_kg"] for e in document.get("structure_mass") or [] if e["attached_to"] == wing.name)
+    points, weights = surface_points(wing)
+    return {"mass_kg": 0.5 * (known or WING_SHARE * mass_kg), "center_y_m": float(weights @ np.abs(points[:, 1]))}
+
+
 def inertia_tensor(points: np.ndarray, masses: np.ndarray, center: np.ndarray) -> np.ndarray:
     r = points - center
     return np.einsum("i,ijk->jk", masses, np.einsum("ij,ij->i", r, r)[:, None, None] * np.eye(3) - r[:, :, None] * r[:, None, :])

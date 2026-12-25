@@ -210,7 +210,7 @@ def build_package(document: dict[str, Any], strength_file: Path | None = None) -
             "inertia_kg_m2": {"ixx": tensor[0, 0], "iyy": tensor[1, 1], "izz": tensor[2, 2], "ixz": -tensor[0, 2]},
             "reference": {"area_m2": wing.area, "span_m": span, "chord_m": chord},
             "extra_drag_area_m2": gear_drag + 0.0015 * wing.area, "landing_gear_drag_area_m2": gear_drag, "servo_rate_deg_per_s": 400.0, "cruise_speed_m_s": cruise_speed,
-            "strength": read_strength(strength_file), "polars": polars, "strips": strips, "body_segments": body_segments, "contacts": contacts,
+            "half_wing": mass_model.half_wing(document, wing, mass_kg), "strength": read_strength(strength_file), "polars": polars, "strips": strips, "body_segments": body_segments, "contacts": contacts,
             "propulsion": {k: v for k, v in propulsion.items() if k not in ("position", "thrust_direction")}
             | {"position_m": to_body(propulsion["position"], center), "thrust_dir": to_body(propulsion["thrust_direction"])},
             "is_glider": is_glider, "center_of_gravity_document_m": center.tolist(),

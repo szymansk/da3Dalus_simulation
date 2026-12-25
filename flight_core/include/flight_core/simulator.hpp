@@ -42,6 +42,7 @@ public:
 
     void step(double dt, const Commands &commands);
     void reset(const State &state);
+    void set_state(const State &state) { state_ = state; }  // keeps the air flow, for tests and tools
     void launch(const Vec3 &position, double heading_rad, double speed);
     void place_on_ground(double north, double east, double heading_rad);
 
@@ -85,6 +86,7 @@ private:
     std::vector<double> relaxation_;  // [i * n + j], see build_influence_matrix
     std::vector<Vec3> gusts_;      // wind at each strip relative to the wind at the centre of gravity, body frame
     Vec3 gust_center_;             // wind at the centre of gravity, world frame
+    std::vector<double> lagged_alpha_deg_;                     // angle of attack the separation has followed so far
     int gust_countdown_ = 0;
     double lost_wing_side_ = 0;    // +1 right wing gone, -1 left wing gone
 };

@@ -17,6 +17,7 @@ public:
     // Returns an empty string, or what is wrong with the aircraft file.
     godot::String load_aircraft(const godot::String &aircraft_json);
     void set_terrain(const godot::PackedFloat32Array &heights, int rows, int columns, double cell_size, double origin_north, double origin_east);
+    void set_runway(double half_length_east, double half_width_north);
     void set_weather(const godot::Dictionary &weather);
 
     void launch(const godot::Vector3 &position, double heading_deg, double speed);

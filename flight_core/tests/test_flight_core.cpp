@@ -140,6 +140,70 @@ void test_trimmed_glide() {
     expect_near(s.telemetry().load_factor, 1, 0.05, "load factor one in steady glide");
 }
 
+void test_sideslip() {
+    Simulator s(test_aircraft());
+    const auto roll = [&](double alpha) {
+        return s.steady_loads(14, alpha * kDegToRad, 5 * kDegToRad, {}, {}).moment.x - s.steady_loads(14, alpha * kDegToRad, -5 * kDegToRad, {}, {}).moment.x;
+    };
+    expect(roll(6) < roll(0) - 1e-3, "lift makes a sideslip to the right roll the aircraft left", roll(6) - roll(0));
+}
+
+void test_dynamic_stall() {
+    // The wing is turned through the stall quickly and slowly, held at constant speed.
+    const auto highest_load = [](double rate_deg_per_s) {
+        Simulator s(test_aircraft());
+        double highest = 0;
+        for (double alpha = 0; alpha < 40; alpha += rate_deg_per_s * 0.001) {
+            State state = s.state();
+            state.attitude = Quat::from_euler(0, alpha * kDegToRad, 0);
+            state.position = {0, 0, -100};
+            state.velocity = {14, 0, 0};
+            state.angular_velocity = {0, 0, 0};
+            s.set_state(state);
+            s.step(0.001, {});
+            highest = std::max(highest, s.telemetry().load_factor);
+        }
+        return highest;
+    };
+    const double slow = highest_load(10), fast = highest_load(200);
+    expect(fast > 1.05 * slow && fast < 1.5 * slow, "a quick pull reaches more lift than a slow one", fast / slow);
+}
+
+void test_propeller_in_slanted_flow() {
+    Aircraft a = test_aircraft();
+    Propulsion &p = a.propulsion;
+    p.present = true;
+    p.diameter = 0.25;
+    p.inertia = 1e-4;
+    p.position = {0.3, 0, 0};
+    p.thrust_dir = {1, 0, 0};
+    p.spin_sign = 1;
+    p.advance_ratio = {0, 0.8};
+    p.thrust_coefficient = {0.1, 0};
+    p.power_coefficient = {0.04, 0.01};
+    p.motor_kv_rad_per_volt_second = 100;
+    p.circuit_resistance = 0.05;
+    p.max_current = 40;
+    p.battery_cells = 3;
+    p.battery_capacity_ah = 2;
+    const auto yaw_rate = [&](double spin_sign) {
+        a.propulsion.spin_sign = spin_sign;
+        a.strips.clear();
+        a.body_segments.clear();
+        Simulator s(a);
+        State state;
+        state.position = {0, 0, -100};
+        state.attitude = Quat::from_euler(0, 0.3, 0);
+        state.velocity = {10, 0, 0};
+        state.propeller_speed = 800;
+        s.reset(state);
+        s.step(0.01, {0, 0, 0, 1, 0});
+        return s.state().angular_velocity.z;
+    };
+    expect(yaw_rate(1) < 0, "a clockwise propeller pulls the nose left at high angle of attack", yaw_rate(1));
+    expect_near(yaw_rate(-1), -yaw_rate(1), 1e-6, "the other way round it pulls right");
+}
+
 void test_ground() {
     Simulator s(test_aircraft());
     s.place_on_ground(0, 0, 1.0);
@@ -212,6 +276,9 @@ int main() {
     test_finite_wing();
     test_control_directions();
     test_trimmed_glide();
+    test_sideslip();
+    test_dynamic_stall();
+    test_propeller_in_slanted_flow();
     test_ground();
     test_wing_failure();
     test_atmosphere();

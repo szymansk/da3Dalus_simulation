@@ -31,6 +31,18 @@ double Terrain::height(double north, double east) const {
     return (at(ri, ci) * (1 - fc) + at(ri, ci + 1) * fc) * (1 - fr) + (at(ri + 1, ci) * (1 - fc) + at(ri + 1, ci + 1) * fc) * fr;
 }
 
+bool Terrain::is_mown(double north, double east) const {
+    return std::abs(north) <= runway_half_north_ && std::abs(east) <= runway_half_east_;
+}
+
+double Terrain::bump(double north, double east) const {
+    if (runway_half_east_ <= 0) return 0;  // perfectly even ground without a runway
+    // Own estimate: about 3 mm on mown turf and 10 mm on a meadow, waves of 0.6 to 3 m.
+    const double wave = std::sin(2.1 * north + 0.7 * east) + std::sin(3.7 * east - 1.3 * north + 1.0) +
+                        0.6 * std::sin(8.3 * east + 2.9 * north + 2.0) + 0.4 * std::sin(10.1 * north - 5.3 * east);
+    return wave * (is_mown(north, east) ? 0.0015 : 0.005);
+}
+
 Vec3 Terrain::up_normal(double north, double east) const {
     const double d = std::max(0.5, cell_size_ * 0.5);
     const double slope_north = (height(north + d, east) - height(north - d, east)) / (2 * d);

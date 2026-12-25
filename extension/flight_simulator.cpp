@@ -30,6 +30,11 @@ void FlightSimulator::set_terrain(const PackedFloat32Array &heights, int rows, i
     if (simulator_) simulator_->atmosphere.terrain = terrain_;
 }
 
+void FlightSimulator::set_runway(double half_length_east, double half_width_north) {
+    terrain_.set_runway(half_width_north, half_length_east);
+    if (simulator_) simulator_->atmosphere.terrain = terrain_;
+}
+
 void FlightSimulator::set_weather(const Dictionary &w) {
     weather_.wind_speed = w.get("wind_speed", 0.0);
     weather_.wind_from_deg = w.get("wind_from_deg", 0.0);
@@ -141,6 +146,7 @@ PackedVector3Array FlightSimulator::get_thermals(double height) const {
 void FlightSimulator::_bind_methods() {
     ClassDB::bind_method(D_METHOD("load_aircraft", "aircraft_json"), &FlightSimulator::load_aircraft);
     ClassDB::bind_method(D_METHOD("set_terrain", "heights", "rows", "columns", "cell_size", "origin_north", "origin_east"), &FlightSimulator::set_terrain);
+    ClassDB::bind_method(D_METHOD("set_runway", "half_length_east", "half_width_north"), &FlightSimulator::set_runway);
     ClassDB::bind_method(D_METHOD("set_weather", "weather"), &FlightSimulator::set_weather);
     ClassDB::bind_method(D_METHOD("launch", "position", "heading_deg", "speed"), &FlightSimulator::launch);
     ClassDB::bind_method(D_METHOD("place_on_ground", "east", "south", "heading_deg"), &FlightSimulator::place_on_ground);

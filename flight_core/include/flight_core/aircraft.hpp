@@ -72,6 +72,7 @@ struct Aircraft {
     double servo_rate_deg_per_s = 400;
     double cruise_speed = 0;
     double limit_root_moment = 0, ultimate_root_moment = 0;  // 0: unknown
+    double half_wing_mass = 0, half_wing_center = 0;         // kg, distance from the symmetry plane in m
     std::vector<Polar> polars;
     std::vector<Strip> strips;
     std::vector<BodySegment> body_segments;

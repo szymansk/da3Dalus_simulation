@@ -10,6 +10,8 @@ constexpr int kGustInterval = 4;              // substeps between wind samples
 constexpr double kCrashSpeedBody = 4.0;       // m/s, normal speed of a point that is not a wheel
 constexpr double kCrashSpeedWheel = 5.0;      // m/s
 constexpr double kFoldingBrake = 300;         // rad/s^2, the motor brake stops a folding propeller
+constexpr double kStallLagChords = 4.5;       // travel in chords until separation follows the angle of attack
+constexpr double kAttachedSlope = 0.1;        // lift coefficient per degree while the flow is still attached
 constexpr double kStaticFrictionSpeed = 0.15; // m/s, regularisation of Coulomb friction
 
 // Induced velocity per unit circulation of a straight filament from a point to infinity.
@@ -37,6 +39,7 @@ Simulator::Simulator(Aircraft aircraft, uint32_t seed) : atmosphere(seed), aircr
     deflection_deg_.assign(n, 0);
     gusts_.assign(n, {});
     pull_.assign(n, 0);
+    lagged_alpha_deg_.assign(n, std::nan(""));
     build_influence_matrix();
 }
 
@@ -55,14 +58,17 @@ void Simulator::build_influence_matrix() {
             const bool same_surface = strips[i].surface == strips[j].surface;
             const double core = same_surface ? 1e-4 : 0.5 * strips[j].width;
             const Vec3 &a = strips[j].bound_left, &b = strips[j].bound_right;
-            Vec3 v = semi_infinite_filament(b, downstream, p, core) - semi_infinite_filament(a, downstream, p, core);
+            const auto trailing = [&](const Vec3 &at) {
+                return semi_infinite_filament(b, downstream, at, core) - semi_infinite_filament(a, downstream, at, core);
+            };
+            Vec3 v = trailing(p);
             v += finite_filament(a, b, p, core);
             if (i == j) v += strips[i].normal_dir * (1 / (kPi * strips[i].chord));
             // Body axes (x forward, z down) are a rotation of the geometry frame, so signs carry over.
             influence_[i * n + j] = v;
             // The force acts on the bound vortex, so its direction follows from the wash there.
             const Vec3 &q = strips[i].quarter_chord;
-            Vec3 at_bound = semi_infinite_filament(b, downstream, q, core) - semi_infinite_filament(a, downstream, q, core);
+            Vec3 at_bound = trailing(q);
             if (!same_surface) at_bound += finite_filament(a, b, q, core);
             force_influence_[i * n + j] = at_bound;
         }
@@ -101,6 +107,7 @@ void Simulator::reset(const State &state) {
     state_ = state;
     telemetry_ = {};
     std::fill(circulation_.begin(), circulation_.end(), 0.0);
+    std::fill(lagged_alpha_deg_.begin(), lagged_alpha_deg_.end(), std::nan(""));
     std::fill(deflection_deg_.begin(), deflection_deg_.end(), 0.0);
     lost_wing_side_ = 0;
     gust_countdown_ = 0;
@@ -203,7 +210,14 @@ Loads Simulator::strip_loads(const Vec3 &air_velocity, const Vec3 &angular_veloc
         const double speed = std::sqrt(along * along + up * up);
         if (speed < 0.05) { pull[i] = 0; circulation_[i] = 0; continue; }
         const double alpha_deg = std::atan2(up, along) / kDegToRad;
-        const auto c = aircraft_.polars[s.polar].lookup(alpha_deg, density * speed * s.chord / viscosity, polar_deflection);
+        // Dynamic stall after the idea of Goman and Khrabrov: separation follows the angle of attack late, while
+        // attached lift follows at once. A quick pull reaches more lift than the polar, recovery takes longer.
+        double &lagged = lagged_alpha_deg_[i];
+        if (to_steady_state || std::isnan(lagged)) lagged = alpha_deg;
+        const double ahead = std::remainder(alpha_deg - lagged, 360.0);
+        if (!to_steady_state) lagged = std::remainder(lagged + ahead * std::min(1.0, dt * speed / (kStallLagChords * s.chord)), 360.0);
+        auto c = aircraft_.polars[s.polar].lookup(lagged, density * speed * s.chord / viscosity, polar_deflection);
+        c.cl += kAttachedSlope * clamp(ahead, -8, 8) * clamp((35 - std::abs(alpha_deg)) / 15, 0, 1);
         const double steady = 0.5 * speed * s.chord * c.cl;
         // First order lag of the circulation, about two chords of travel (stands in for Wagner's function).
         const double share = to_steady_state ? 0.3 : std::min(0.3, dt * speed / (2 * s.chord));
@@ -220,12 +234,16 @@ Loads Simulator::strip_loads(const Vec3 &air_velocity, const Vec3 &angular_veloc
         const Vec3 span_axis = cross(normal_dir, chord_dir);
         total.force += force;
         total.moment += cross(s.quarter_chord, force) + span_axis * (q_area * s.chord * c.cm);
+        // The trailing vortices run along the rear three quarters of the chord. Air crossing them in a
+        // sideslip lifts one end of the strip and lowers the other.
+        const Vec3 lift_on_vortex = cross(flow, chord_dir * (0.75 * s.chord)) * (density * circulation_[i]);
+        total.moment += cross(s.bound_right - s.bound_left, lift_on_vortex);
 
         if (s.is_main_wing) {
             wing_area += area;
-            const bool past_maximum = std::abs(alpha_deg) > 8 &&
-                aircraft_.polars[s.polar].lookup(alpha_deg + (alpha_deg > 0 ? 1.0 : -1.0), density * speed * s.chord / viscosity, polar_deflection).cl * (alpha_deg > 0 ? 1 : -1) <
-                    c.cl * (alpha_deg > 0 ? 1 : -1);
+            const double side = lagged > 0 ? 1 : -1, reynolds = density * speed * s.chord / viscosity;
+            const auto lift_at = [&](double angle) { return side * aircraft_.polars[s.polar].lookup(angle, reynolds, polar_deflection).cl; };
+            const bool past_maximum = std::abs(lagged) > 8 && lift_at(lagged + side) < lift_at(lagged);
             if (past_maximum) stalled_area += area;
             const double bending = -force.z * std::abs(s.span_station);
             (s.span_station > 0 ? moment_right : moment_left) += bending;
@@ -334,6 +352,26 @@ Loads Simulator::propulsion_loads(double dt, double throttle, const Vec3 &air_ve
     const Vec3 spin = p.thrust_dir * (p.spin_sign * p.inertia * 0.5 * (before + state_.propeller_speed));
     out.moment += -cross(state_.angular_velocity, spin);
 
+    // In a slanted inflow the advancing blade meets faster air than the retreating one. The difference at 70 %
+    // of the radius moves the thrust sideways (P-factor) and leaves a net drag of the blades across the shaft.
+    const Vec3 hub_velocity = air_velocity + cross(state_.angular_velocity, p.position);
+    const Vec3 across = hub_velocity - p.thrust_dir * dot(hub_velocity, p.thrust_dir);
+    const double across_speed = length(across), radius = 0.35 * p.diameter;
+    if (!folded && turns > 5 && across_speed > 0.05) {
+        const double change = std::min(0.5, across_speed / (omega * radius));
+        const auto at_speed = [&](const std::vector<double> &table, double factor) {
+            const double local = turns * factor;
+            return propeller_coefficient(table, inflow / (local * p.diameter)) * density * local * local * std::pow(p.diameter, 4);
+        };
+        const double thrust_change = 0.5 * (at_speed(p.thrust_coefficient, 1 + change) - at_speed(p.thrust_coefficient, 1 - change));
+        const double torque_change = 0.5 * p.diameter / (2 * kPi) * (at_speed(p.power_coefficient, 1 + change) - at_speed(p.power_coefficient, 1 - change));
+        const Vec3 direction = across * (1 / across_speed);
+        const Vec3 advancing_side = cross(direction, p.thrust_dir) * p.spin_sign;
+        const Vec3 blade_drag = direction * (-0.5 * torque_change / radius);
+        out.force += blade_drag;
+        out.moment += cross(p.position, blade_drag) + cross(advancing_side, p.thrust_dir) * (0.5 * radius * thrust_change);
+    }
+
     if (thrust > 0) {
         const double disc = kPi * p.diameter * p.diameter / 4;
         const double axial = std::max(0.0, inflow);
@@ -356,7 +394,7 @@ Loads Simulator::contact_loads(double rudder) {
     for (const ContactPoint &c : aircraft_.contacts) {
         const Vec3 arm = state_.attitude.rotate(c.position);
         const Vec3 p = state_.position + arm;
-        const double depth = p.z + atmosphere.terrain.height(p.x, p.y);
+        const double depth = p.z + atmosphere.terrain.height(p.x, p.y) + atmosphere.terrain.bump(p.x, p.y);
         if (depth <= 0) continue;
         const Vec3 up = atmosphere.terrain.up_normal(p.x, p.y);
         const Vec3 v = state_.velocity + state_.attitude.rotate(cross(state_.angular_velocity, c.position));
@@ -371,7 +409,7 @@ Loads Simulator::contact_loads(double rudder) {
             forward = normalized(forward - up * dot(forward, up));
             const Vec3 side = cross(up, forward);
             const double vf = dot(slide, forward), vs = dot(slide, side);
-            friction = forward * (-c.rolling_friction * normal * std::tanh(vf / kStaticFrictionSpeed)) +
+            friction = forward * (-c.rolling_friction * (atmosphere.terrain.is_mown(p.x, p.y) ? 1.0 : 2.2) * normal * std::tanh(vf / kStaticFrictionSpeed)) +
                        side * (-c.sliding_friction * normal * std::tanh(vs / kStaticFrictionSpeed));
         } else {
             const double vs = length(slide);
@@ -420,6 +458,11 @@ void Simulator::substep(double dt, const Commands &commands) {
     const Vec3 contact_body = state_.attitude.inverse_rotate(contact.force);
     telemetry_.load_factor = -(loads.force.z + contact_body.z) / (aircraft_.mass * kGravity);
 
+    // The wing's own mass resists the acceleration and relieves its root.
+    const double relief = aircraft_.half_wing_mass * aircraft_.half_wing_center * telemetry_.load_factor * kGravity;
+    telemetry_.root_moment_left -= relief;
+    telemetry_.root_moment_right -= relief;
+
     if (aircraft_.ultimate_root_moment > 0 && !telemetry_.wing_broken) {
         const double worst = std::max(std::abs(telemetry_.root_moment_left), std::abs(telemetry_.root_moment_right));
         if (worst > aircraft_.ultimate_root_moment) {
@@ -453,6 +496,7 @@ void Simulator::step(double dt, const Commands &commands) {
 Loads Simulator::steady_loads(double airspeed, double alpha, double beta, const Vec3 &angular_velocity, const Commands &commands) {
     const auto saved_circulation = circulation_;
     const auto saved_deflection = deflection_deg_;
+    const auto saved_alpha = lagged_alpha_deg_;
     move_servos(1e3, commands);
     const Vec3 v{airspeed * std::cos(alpha) * std::cos(beta), airspeed * std::sin(beta), airspeed * std::sin(alpha) * std::cos(beta)};
     Loads loads;
@@ -462,6 +506,7 @@ Loads Simulator::steady_loads(double airspeed, double alpha, double beta, const 
     loads.moment += body.moment;
     circulation_ = saved_circulation;
     deflection_deg_ = saved_deflection;
+    lagged_alpha_deg_ = saved_alpha;
     return loads;
 }
 
