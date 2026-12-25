@@ -1,0 +1,244 @@
+extends Node
+## Flies the game without a person: godot --path game -- <scenario> <picture folder>
+## Every check prints "ok" or "FAIL"; the exit code is the number of failures.
+
+const FAKE_TRANSMITTER := 7
+
+var main: Main
+var arguments: PackedStringArray
+var failures := 0
+var _last_shot_frame := 0
+
+
+func _ready() -> void:
+	match arguments[0]:
+		"tour":
+			await _tour(arguments[1])
+		"circuit":
+			await _circuit(arguments[1])
+		"transmitter":
+			await _transmitter(arguments[1])
+		"weather":
+			await _weather(arguments[1])
+		"thermal":
+			await _thermal(arguments[1])
+	print("%d failures" % failures)
+	get_tree().quit(failures)
+
+
+func _process(delta: float) -> void:
+	if delta > 0.05 and Engine.get_process_frames() > _last_shot_frame + 2:
+		print("slow frame: %.0f ms at %.1f s" % [delta * 1000.0, Time.get_ticks_msec() / 1000.0])
+
+
+func _tour(folder: String) -> void:
+	main.pilot.is_overridden = true
+	await _wait(0.5)
+	await _shoot(folder, "menu")
+	for path in main.menu.folders:
+		main.start_flight(path, Main.Start.AIR)
+		main.camera.view = FlightCamera.View.CHASE
+		await _wait(1.5)
+		await _shoot(folder, "chase_%s" % path.get_file())
+	main.camera.view = FlightCamera.View.ONBOARD
+	await _wait(1.0)
+	await _shoot(folder, "onboard")
+
+
+## Take-off, a left-hand circuit and a crash into the ground, flown from the pilot's place.
+func _circuit(folder: String) -> void:
+	main.pilot.is_overridden = true
+	main.start_flight("res://aircraft/sonas_40", Main.Start.RUNWAY)
+	var heading := main.aircraft.rotation.y
+	var time := 0.0
+	var frames := 0
+	var slowest := 0.0
+	var shots := {2.5: "takeoff", 9.0: "circuit_1", 20.0: "circuit_2", 34.0: "circuit_3"}
+	while time < 36.0 and not main.telemetry.crashed:
+		var delta := get_process_delta_time()
+		time += delta
+		frames += 1
+		if frames > 5:
+			slowest = maxf(slowest, delta)
+		var wanted_heading := heading + (0.0 if time < 6.0 else (time - 6.0) * TAU / 26.0)
+		_steer(wanted_heading, 35.0, 16.0)
+		for at: float in shots.keys():
+			if time >= at:
+				await _shoot(folder, shots[at])
+				shots.erase(at)
+		await get_tree().process_frame
+	print("circuit: %.0f frames per second, longest frame %.0f ms" % [frames / time, slowest * 1000.0])
+	_check(not main.telemetry.crashed, "flies a circuit without crashing")
+	_check(absf(main.telemetry.height_above_ground - 35.0) < 15.0, "holds its height", main.telemetry.height_above_ground)
+	_check(main.recorder.highest.distance > 60.0, "leaves the runway", main.recorder.highest.distance)
+	main.pilot.throttle = 1.0
+	main.pilot.aileron = 0.0
+	main.pilot.elevator = -0.3
+	while not main.telemetry.crashed and time < 60.0:
+		time += get_process_delta_time()
+		await get_tree().process_frame
+	_check(main.telemetry.crashed, "a dive ends in a crash")
+	await _wait(0.5)
+	_press(KEY_ESCAPE)
+	await _wait(0.5)
+	_check(main.menu.visible and main.menu._report_folder != "", "the report is written")
+	await _shoot(folder, "report")
+
+
+## Teaches a made-up EdgeTX transmitter with channels in the order AETR, then flies with it.
+func _transmitter(folder: String) -> void:
+	main.pilot.use_device(FAKE_TRANSMITTER, "EdgeTX Test Joystick")
+	main.pilot.profile = {}
+	_sticks(0, 0, -1, 0)
+	main._open_setup()
+	await _wait(0.2)
+	main._setup.advance()
+	for value: float in [-1.0, 0.95]:
+		_sticks(value, value, value, value)
+		await _wait(0.15)
+	_sticks(0, 0, -1, 0)
+	await _wait(0.15)
+	main._setup.advance()
+	for sticks: Array in [[0, 0, 0.95, 0], [0.95, 0, -1, 0], [0, -1, -1, 0], [0, 0, -1, 0.95]]:
+		_sticks(sticks[0], sticks[1], sticks[2], sticks[3])
+		await _wait(0.9)
+	_sticks(0.5, 0, -1, 0)
+	await _wait(0.1)
+	await _shoot(folder, "transmitter")
+	main._setup.advance()
+	main._setup.advance()
+	var profile := main.pilot.profile
+	_check(profile.get("throttle", {}).get("axis", -1) == 2 and profile.get("aileron", {}).get("axis", -1) == 0 and profile.get("elevator", {}).get("axis", -1) == 1 and profile.get("rudder", {}).get("axis", -1) == 3, "finds all four channels")
+	main.start_flight("res://aircraft/extra_300_ep", Main.Start.AIR)
+	_sticks(0.95, 1.0, 0.95, -1.0)
+	await _wait(0.1)
+	var pilot := main.pilot
+	_check(absf(pilot.aileron - 1.0) < 0.02, "right stick rolls right", pilot.aileron)
+	_check(absf(pilot.elevator + 1.0) < 0.02, "forward stick pushes the nose down", pilot.elevator)
+	_check(absf(pilot.rudder + 1.0) < 0.02, "left stick yaws left", pilot.rudder)
+	_check(absf(pilot.throttle - 1.0) < 0.02, "full throttle", pilot.throttle)
+	_sticks(0.4, 0, 0, 0)
+	await _wait(0.4)
+	_check(main.aircraft.global_basis.x.y < -0.1, "the aircraft banks right", main.aircraft.global_basis.x.y)
+	# Keyboard check on the same aircraft.
+	main.pilot.use_transmitter = false
+	main.start_flight("res://aircraft/extra_300_ep", Main.Start.AIR)
+	_hold(KEY_LEFT, true)
+	await _wait(0.5)
+	_check(main.aircraft.global_basis.x.y > 0.1, "the left arrow key banks left", main.aircraft.global_basis.x.y)
+	_hold(KEY_LEFT, false)
+	main.pilot._profiles.erase("EdgeTX Test Joystick")
+	FileAccess.open(PilotInput.PROFILE_FILE, FileAccess.WRITE).store_string(JSON.stringify(main.pilot._profiles))
+
+
+func _weather(folder: String) -> void:
+	main.pilot.is_overridden = true
+	for preset: String in Weather.PRESETS:
+		main.weather.settings.merge(Weather.PRESETS[preset], true)
+		main.start_flight("res://aircraft/dardo", Main.Start.AIR)
+		main.camera.view = FlightCamera.View.CHASE
+		var time := 0.0
+		while time < 1.5:
+			time += get_process_delta_time()
+			_steer(main.aircraft.rotation.y, 80.0, 11.0)
+			await get_tree().process_frame
+		await _shoot(folder, "weather_%s" % preset.validate_filename().replace(" ", "_").replace("ö", "oe").replace("ü", "ue"))
+
+
+## A glider without motor sinks in calm air and climbs when it circles in a thermal.
+func _thermal(folder: String) -> void:
+	main.pilot.is_overridden = true
+	var climbs := {}
+	for preset: String in ["Ruhiger Morgen", "Thermiktag"]:
+		main.weather.settings.merge(Weather.PRESETS[preset], true)
+		main.start_flight("res://aircraft/dardo", Main.Start.AIR)
+		var spot := Vector3(0, 1, 0)
+		for thermal in main.simulator.get_thermals(250.0):
+			if thermal.y > 0.8 and Vector2(thermal.x, thermal.z).length() < 1500.0:
+				spot = thermal
+		print("%s: %d thermals, circling at %.0f, %.0f" % [preset, main.simulator.get_thermals(250.0).size(), spot.x, spot.z])
+		var radius := 28.0
+		main.simulator.launch(Vector3(spot.x + radius, main.arena.height_at(spot.x, spot.z) + 250.0, spot.z), 0.0, 9.5)
+		main.camera.view = FlightCamera.View.CHASE
+		var time := 0.0
+		var start_height := main.simulator.get_transform().origin.y
+		while time < 22.0:
+			var delta := get_process_delta_time()
+			time += delta
+			var offset := main.aircraft.global_position - Vector3(spot.x, 0, spot.z)
+			# Counter-clockwise seen from above; the wind is ignored within this short time.
+			var around := atan2(offset.x, offset.z)
+			var inward := clampf((Vector2(offset.x, offset.z).length() - radius) * 0.04, -0.6, 0.6)
+			_steer(around + PI / 2 + PI + inward, 0.0, 9.5)
+			main.pilot.throttle = 0.0
+			var pitch := asin(clampf(-main.aircraft.global_basis.z.y, -1, 1))
+			main.pilot.elevator = clampf((0.09 * (main.telemetry.airspeed - 9.0) - pitch) * 1.2 + 0.12, -0.4, 0.5)
+			await get_tree().process_frame
+		climbs[preset] = (main.simulator.get_transform().origin.y - start_height) / time
+		print("%s: mean climb %.2f m/s, height above ground %.0f" % [preset, climbs[preset], main.telemetry.height_above_ground])
+	await _shoot(folder, "thermal")
+	_check(climbs["Ruhiger Morgen"] < -0.2 and climbs["Ruhiger Morgen"] > -1.5, "a glider sinks in calm air", climbs["Ruhiger Morgen"])
+	_check(climbs["Thermiktag"] > 0.3, "a glider climbs in a thermal", climbs["Thermiktag"])
+	main.camera.view = FlightCamera.View.PILOT
+	main.camera.is_zooming = false
+	main.simulator.launch(Vector3(-20, 190, -400), 90.0, 11.0)
+	await _wait(1.0)
+	await _shoot(folder, "thermal_pilot")
+	main.simulator.launch(Vector3(480, main.arena.height_at(480, 330) + 45.0, 330), 90.0, 11.0)
+	main.camera.view = FlightCamera.View.CHASE
+	await _wait(1.5)
+	await _shoot(folder, "village")
+
+
+## Simple autopilot: heading by bank, height by pitch, speed by throttle.
+func _steer(heading: float, height: float, speed: float) -> void:
+	var pose := main.aircraft.global_basis
+	var pitch := asin(clampf(-pose.z.y, -1, 1))
+	var bank := atan2(-pose.x.y, pose.y.y)
+	var is_on_ground: bool = main.telemetry.on_ground
+	var heading_error := wrapf(heading - atan2(pose.z.x, pose.z.z), -PI, PI)
+	var wanted_bank := 0.0 if is_on_ground else clampf(-heading_error * 1.2, -0.7, 0.7)
+	var wanted_pitch := clampf((height - main.telemetry.height_above_ground) * 0.02, -0.15, 0.22)
+	main.pilot.aileron = clampf((wanted_bank - bank) * 0.9, -0.6, 0.6)
+	main.pilot.elevator = clampf((wanted_pitch - pitch) * 1.4 + absf(bank) * 0.18, -0.5, 0.6)
+	main.pilot.rudder = clampf(-heading_error * 1.5, -0.8, 0.8) if is_on_ground else 0.0
+	main.pilot.throttle = clampf(0.5 + (speed - main.telemetry.airspeed) * 0.12, 0.0, 1.0)
+
+
+func _sticks(aileron: float, elevator: float, throttle: float, rudder: float) -> void:
+	var values := [aileron, elevator, throttle, rudder]
+	for i in 4:
+		var event := InputEventJoypadMotion.new()
+		event.device = FAKE_TRANSMITTER
+		event.axis = i as JoyAxis
+		event.axis_value = values[i]
+		Input.parse_input_event(event)
+
+
+func _press(key: Key) -> void:
+	_hold(key, true)
+	_hold(key, false)
+
+
+func _hold(key: Key, is_pressed: bool) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = key
+	event.keycode = key
+	event.pressed = is_pressed
+	Input.parse_input_event(event)
+
+
+func _check(is_true: bool, label: String, value: Variant = "") -> void:
+	failures += int(not is_true)
+	print("%s  %s %s" % ["ok  " if is_true else "FAIL", label, value])
+
+
+func _wait(seconds: float) -> void:
+	await get_tree().create_timer(seconds).timeout
+
+
+func _shoot(folder: String, label: String) -> void:
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(folder.path_join(label + ".png"))
+	_last_shot_frame = Engine.get_process_frames()
+	print("%s: %.0f fps" % [label, Engine.get_frames_per_second()])

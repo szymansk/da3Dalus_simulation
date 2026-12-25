@@ -1,0 +1,454 @@
+class_name Arena
+extends Node3D
+## Flying site: grass runway, village, woods, a soaring ridge and mountains.
+## World axes: x east, y up, z south. The runway runs east-west through the origin at height 0.
+
+const CELL := 8.0
+const CELLS := 512
+const HALF := CELL * CELLS / 2.0
+const CHUNK_CELLS := 64
+const FAR_CELL := 80.0
+const FAR_CELLS := 240
+const RUNWAY_LENGTH := 160.0
+const RUNWAY_WIDTH := 14.0
+const PILOT_POSITION := Vector3(0, 0, 17)
+const OBSTACLE_CELL := 32.0
+const VILLAGE := Vector2(620, 330)
+const TREE_NEAR_DISTANCE := 260.0
+
+var heights := PackedFloat32Array()  # rows from south to north, columns from west to east
+var runway_heading_deg := 90.0
+
+var _rolling := FastNoiseLite.new()
+var _detail := FastNoiseLite.new()
+var _ridged := FastNoiseLite.new()
+var _forest := FastNoiseLite.new()
+var _random := RandomNumberGenerator.new()
+var _obstacles := {}  # Vector2i -> Array of obstacle dictionaries
+var _windsock: Node3D
+var _windsock_cloth: MeshInstance3D
+var _vegetation_materials: Array[ShaderMaterial] = []
+var _windsock_time := 0.0
+
+
+func _init() -> void:
+	_random.seed = 20
+	for setup: Array in [[_rolling, 11, 0.0011, 3], [_detail, 12, 0.006, 3], [_forest, 14, 0.0032, 2]]:
+		var noise: FastNoiseLite = setup[0]
+		noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		noise.seed = setup[1]
+		noise.frequency = setup[2]
+		noise.fractal_octaves = setup[3]
+	_ridged.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	_ridged.seed = 13
+	_ridged.frequency = 0.00042
+	_ridged.fractal_type = FastNoiseLite.FRACTAL_RIDGED
+	_ridged.fractal_octaves = 5
+
+
+func build() -> void:
+	_build_heights()
+	_build_terrain()
+	_build_far_terrain()
+	_build_airfield()
+	_build_village()
+	_build_trees()
+
+
+func shape_height(x: float, z: float) -> float:
+	var distance := sqrt(x * x + z * z)
+	var field_distance := sqrt(x * x / 2.6 + z * z)
+	var relief := smoothstep(110.0, 420.0, field_distance)
+	var height := (_rolling.get_noise_2d(x, z) * 34.0 + 6.0 + _detail.get_noise_2d(x, z) * 5.0) * relief
+	# Soaring ridge north of the field, across the common north and south winds.
+	var along := (x - 60.0) / 520.0
+	var across := (z + 540.0) / 135.0
+	height += 62.0 * exp(-across * across) * exp(-along * along * along * along) * (1.0 + 0.25 * _detail.get_noise_2d(x * 0.6, 77.0))
+	# Mountains: high in the north, lower elsewhere.
+	var north := smoothstep(1050.0, 3300.0, -z + absf(x) * 0.25)
+	var around := smoothstep(1700.0, 6000.0, distance) * 0.45
+	var mountain := maxf(north, around)
+	if mountain > 0.0:
+		var ridge := _ridged.get_noise_2d(x, z) * 0.5 + 0.5
+		height += mountain * (130.0 + 1050.0 * ridge * ridge)
+	return height
+
+
+func height_at(x: float, z: float) -> float:
+	var row := clampf((-z + HALF) / CELL, 0.0, CELLS - 0.001)
+	var column := clampf((x + HALF) / CELL, 0.0, CELLS - 0.001)
+	var r := int(row)
+	var c := int(column)
+	var fr := row - r
+	var fc := column - c
+	var width := CELLS + 1
+	var south := lerpf(heights[r * width + c], heights[r * width + c + 1], fc)
+	var north := lerpf(heights[(r + 1) * width + c], heights[(r + 1) * width + c + 1], fc)
+	return lerpf(south, north, fr)
+
+
+func slope_at(x: float, z: float) -> float:
+	return Vector2(height_at(x + 6, z) - height_at(x - 6, z), height_at(x, z + 6) - height_at(x, z - 6)).length() / 12.0
+
+
+## Name of the obstacle at a point, or an empty string.
+func obstacle_at(point: Vector3) -> String:
+	var key := Vector2i(floori(point.x / OBSTACLE_CELL), floori(point.z / OBSTACLE_CELL))
+	for obstacle: Dictionary in _obstacles.get(key, []):
+		var local: Vector3 = point - obstacle.position
+		if obstacle.kind == "tree":
+			var height: float = obstacle.height
+			if local.y < 0 or local.y > height:
+				continue
+			var share := local.y / height
+			var radius := 0.03 * height
+			if obstacle.conifer:
+				if share > 0.12:
+					radius = obstacle.radius * (1.0 - share) + 0.1
+			elif share > 0.3:
+				var bulge := (share - 0.65) / 0.36
+				radius = obstacle.radius * sqrt(maxf(0.0, 1.0 - bulge * bulge))
+			if Vector2(local.x, local.z).length() < radius:
+				return "Baum"
+		else:
+			var turned := local.rotated(Vector3.UP, -obstacle.yaw)
+			var half: Vector3 = obstacle.half
+			var top: float = 2.0 * half.y
+			if obstacle.roof > 0.0:
+				top += obstacle.roof * clampf(1.0 - absf(turned.x) / half.x, 0.0, 1.0)
+			if absf(turned.x) < half.x and absf(turned.z) < half.z and turned.y > -1.0 and turned.y < top:
+				return obstacle.label
+	return ""
+
+
+func set_wind(wind: Vector3) -> void:
+	for material in _vegetation_materials:
+		material.set_shader_parameter("wind", Vector2(wind.x, wind.z))
+
+
+func update_windsock(wind: Vector3, delta: float) -> void:
+	var speed := Vector2(wind.x, wind.z).length()
+	if speed > 0.05:
+		var target := atan2(wind.x, wind.z)
+		_windsock.rotation.y = lerp_angle(_windsock.rotation.y, target, 1.0 - exp(-delta * 2.0))
+	_windsock_time += delta * (1.0 + speed)
+	# A windsock hangs in calm air and stands straight at about 8 m/s.
+	var lift := clampf(speed / 8.0, 0.0, 1.0)
+	_windsock_cloth.rotation.x = (1.0 - lift) * deg_to_rad(78) + 0.05 * lift * sin(_windsock_time * 3.0)
+
+
+func _build_heights() -> void:
+	var width := CELLS + 1
+	heights.resize(width * width)
+	for row in width:
+		var z := HALF - row * CELL
+		for column in width:
+			heights[row * width + column] = shape_height(-HALF + column * CELL, z)
+
+
+func _grid_mesh(columns: int, rows: int, vertex_at: Callable, normal_at: Callable) -> ArrayMesh:
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var indices := PackedInt32Array()
+	for r in rows + 1:
+		for c in columns + 1:
+			vertices.append(vertex_at.call(c, r))
+			normals.append(normal_at.call(c, r))
+	for r in rows:
+		for c in columns:
+			var i := r * (columns + 1) + c
+			indices.append_array([i, i + columns + 1, i + 1, i + 1, i + columns + 1, i + columns + 2])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+
+func _build_terrain() -> void:
+	var material := ShaderMaterial.new()
+	material.shader = load("res://shaders/terrain.gdshader")
+	material.set_shader_parameter("runway_half_size", Vector2(RUNWAY_LENGTH, RUNWAY_WIDTH) / 2.0)
+	material.set_shader_parameter("noise_texture", _noise_texture())
+	material.set_shader_parameter("village", VILLAGE)
+	var width := CELLS + 1
+	for chunk_row in range(0, CELLS, CHUNK_CELLS):
+		for chunk_column in range(0, CELLS, CHUNK_CELLS):
+			var vertex := func(c: int, r: int) -> Vector3:
+				var column := chunk_column + c
+				var row := chunk_row + r
+				return Vector3(-HALF + column * CELL, heights[row * width + column], HALF - row * CELL)
+			var normal := func(c: int, r: int) -> Vector3:
+				var column := chunk_column + c
+				var row := chunk_row + r
+				var east := heights[row * width + mini(column + 1, CELLS)] - heights[row * width + maxi(column - 1, 0)]
+				var north := heights[mini(row + 1, CELLS) * width + column] - heights[maxi(row - 1, 0) * width + column]
+				return Vector3(-east, 2.0 * CELL, north).normalized()
+			var instance := MeshInstance3D.new()
+			instance.mesh = _grid_mesh(CHUNK_CELLS, CHUNK_CELLS, vertex, normal)
+			instance.material_override = material
+			add_child(instance)
+
+
+func _build_far_terrain() -> void:
+	var half := FAR_CELL * FAR_CELLS / 2.0
+	var far_height := func(x: float, z: float) -> float:
+		var height := shape_height(x, z)
+		return height - 90.0 if maxf(absf(x), absf(z)) < HALF - FAR_CELL else height - 3.0
+	var vertex := func(c: int, r: int) -> Vector3:
+		var x := -half + c * FAR_CELL
+		var z := half - r * FAR_CELL
+		return Vector3(x, far_height.call(x, z), z)
+	var normal := func(c: int, r: int) -> Vector3:
+		var x := -half + c * FAR_CELL
+		var z := half - r * FAR_CELL
+		var step := FAR_CELL * 0.6
+		return Vector3(shape_height(x - step, z) - shape_height(x + step, z), 2.0 * step, shape_height(x, z - step) - shape_height(x, z + step)).normalized()
+	var instance := MeshInstance3D.new()
+	instance.mesh = _grid_mesh(FAR_CELLS, FAR_CELLS, vertex, normal)
+	var material: ShaderMaterial = (get_child(0) as MeshInstance3D).material_override.duplicate()
+	material.set_shader_parameter("far_woods", 1.0)
+	instance.material_override = material
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(instance)
+
+
+func _noise_texture() -> ImageTexture:
+	var noise := FastNoiseLite.new()
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	noise.frequency = 0.02
+	noise.fractal_octaves = 5
+	var image := noise.get_seamless_image(512, 512)
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
+
+
+func _build_airfield() -> void:
+	var builder := MeshBuilder.new()
+	var wood := Color(0.42, 0.29, 0.18)
+	# Club hut, bench, safety fence and model stands south of the runway.
+	_house(builder, Vector3(-34, 0, 42), 0.0, Vector3(4.0, 2.6, 7.0), 1.7, Color(0.45, 0.3, 0.18), Color(0.25, 0.27, 0.3), "Vereinsheim")
+	for i in 21:
+		var x := -40.0 + i * 4.0
+		builder.box(Vector3(x, 0.5, 12.5), Vector3(0.08, 1.0, 0.08), 0.0, wood)
+		if i < 20:
+			builder.box(Vector3(x + 2.0, 0.85, 12.5), Vector3(4.0, 0.06, 0.04), 0.0, wood)
+	for x: float in [-14.0, 12.0]:
+		builder.box(Vector3(x, 0.45, 24), Vector3(2.0, 0.06, 0.45), 0.0, wood)
+		builder.box(Vector3(x - 0.8, 0.21, 24), Vector3(0.08, 0.42, 0.4), 0.0, wood)
+		builder.box(Vector3(x + 0.8, 0.21, 24), Vector3(0.08, 0.42, 0.4), 0.0, wood)
+	for x: float in [-RUNWAY_LENGTH / 2, -40.0, 0.0, 40.0, RUNWAY_LENGTH / 2]:
+		for z: float in [-RUNWAY_WIDTH / 2, RUNWAY_WIDTH / 2]:
+			builder.box(Vector3(x, 0.02, z), Vector3(1.2, 0.05, 0.25), 0.0, Color(0.92, 0.92, 0.9))
+	# Cars of the club members.
+	for car: Array in [[-24.0, Color(0.6, 0.08, 0.07)], [-19.5, Color(0.75, 0.77, 0.8)], [-15.0, Color(0.1, 0.2, 0.42)]]:
+		var x: float = car[0]
+		builder.box(Vector3(x, 0.62, 48), Vector3(1.8, 0.75, 4.3), 0.0, car[1])
+		builder.box(Vector3(x, 1.22, 48.2), Vector3(1.55, 0.55, 2.3), 0.0, Color(0.08, 0.1, 0.13))
+		for corner: Vector2 in [Vector2(-0.8, -1.3), Vector2(0.8, -1.3), Vector2(-0.8, 1.3), Vector2(0.8, 1.3)]:
+			builder.box(Vector3(x + corner.x, 0.3, 48 + corner.y), Vector3(0.22, 0.6, 0.6), 0.0, Color(0.03, 0.03, 0.03))
+		_add_box_obstacle(Vector3(x, 0, 48), Vector3(0.9, 0.75, 2.15), 0.0, 0.0, "Auto")
+	builder.add_to(self)
+	_build_windsock(Vector3(26, 0, -14))
+
+
+func _build_windsock(at: Vector3) -> void:
+	var pole := MeshInstance3D.new()
+	var cylinder := CylinderMesh.new()
+	cylinder.top_radius = 0.03
+	cylinder.bottom_radius = 0.05
+	cylinder.height = 5.0
+	pole.mesh = cylinder
+	pole.position = at + Vector3(0, 2.5, 0)
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = Color(0.8, 0.8, 0.82)
+	pole.material_override = steel
+	add_child(pole)
+	_add_box_obstacle(at, Vector3(0.08, 2.5, 0.08), 0.0, 0.0, "Windsackmast")
+	_windsock = Node3D.new()
+	_windsock.position = at + Vector3(0, 4.95, 0)
+	add_child(_windsock)
+	_windsock_cloth = MeshInstance3D.new()
+	var builder := MeshBuilder.new()
+	var segments := 5
+	var length := 2.0
+	for i in segments:
+		var color := Color(0.95, 0.3, 0.05) if i % 2 == 0 else Color(0.95, 0.95, 0.95)
+		builder.tube(Vector3(0, 0, length * i / segments), Vector3(0, 0, length * (i + 1) / segments),
+				lerpf(0.24, 0.12, float(i) / segments), lerpf(0.24, 0.12, float(i + 1) / segments), 12, color)
+	_windsock_cloth.mesh = builder.mesh()
+	_windsock_cloth.material_override = MeshBuilder.vertex_color_material(true)
+	_windsock.add_child(_windsock_cloth)
+
+
+func _build_village() -> void:
+	var builder := MeshBuilder.new()
+	var walls := [Color(0.93, 0.9, 0.82), Color(0.9, 0.82, 0.66), Color(0.84, 0.86, 0.86), Color(0.82, 0.66, 0.55)]
+	var roofs := [Color(0.5, 0.19, 0.12), Color(0.42, 0.17, 0.12), Color(0.24, 0.22, 0.23)]
+	var placed: Array[Vector2] = []
+	_church(builder, VILLAGE)
+	placed.append(VILLAGE)
+	var attempts := 0
+	while placed.size() < 46 and attempts < 2000:
+		attempts += 1
+		var spot := VILLAGE + Vector2(_random.randfn(0, 95), _random.randfn(0, 70))
+		var is_free := absf(spot.y - VILLAGE.y - 14.0 * sin(spot.x * 0.02)) > 11.0
+		for other in placed:
+			is_free = is_free and other.distance_to(spot) > (30.0 if other == VILLAGE else 21.0)
+		if not is_free or slope_at(spot.x, spot.y) > 0.16:
+			continue
+		placed.append(spot)
+		var size := Vector3(_random.randf_range(4.0, 5.5), _random.randf_range(3.0, 5.6), _random.randf_range(5.0, 8.0))
+		var yaw := _random.randf_range(-0.2, 0.2) + (PI / 2 if _random.randf() < 0.5 else 0.0)
+		_house(builder, Vector3(spot.x, height_at(spot.x, spot.y), spot.y), yaw, size, size.x * _random.randf_range(0.7, 1.0),
+				walls[_random.randi() % walls.size()], roofs[_random.randi() % roofs.size()], "Haus")
+	# Farms closer to the field.
+	for farm: Array in [[Vector2(-330, 210), 0.3], [Vector2(-380, 175), 1.4], [Vector2(330, -260), -0.4]]:
+		var spot: Vector2 = farm[0]
+		_house(builder, Vector3(spot.x, height_at(spot.x, spot.y), spot.y), farm[1], Vector3(6.5, 5.0, 12.0), 4.5, Color(0.5, 0.33, 0.22), roofs[0], "Scheune")
+	builder.add_to(self)
+
+
+## half_size: half width across the ridge, wall height, half length along the ridge.
+func _house(builder: MeshBuilder, base: Vector3, yaw: float, half_size: Vector3, roof_height: float, wall: Color, roof: Color, label: String) -> void:
+	var turn := Basis(Vector3.UP, yaw)
+	var w := half_size.x
+	var h := half_size.y
+	var l := half_size.z
+	builder.box(base + Vector3(0, h / 2 - 0.75, 0), Vector3(2 * w, h + 1.5, 2 * l), yaw, wall)
+	var over := 0.5
+	var drop := roof_height * over / w
+	for side: float in [-1.0, 1.0]:
+		var eave := side * (w + over)
+		var a := base + turn * Vector3(eave, h - drop, -l - over)
+		var b := base + turn * Vector3(eave, h - drop, l + over)
+		var c := base + turn * Vector3(0, h + roof_height, l + over)
+		var d := base + turn * Vector3(0, h + roof_height, -l - over)
+		var lift := Vector3(0, 0.18, 0)
+		builder.quad(a + lift, b + lift, c + lift, d + lift, roof, side < 0)
+		builder.quad(a, b, c, d, roof.darkened(0.5), side > 0)
+		builder.quad(a, b, b + lift, a + lift, roof.darkened(0.3), side < 0)
+		builder.triangle(base + turn * Vector3(-w, h, side * l), base + turn * Vector3(w, h, side * l), base + turn * Vector3(0, h + roof_height, side * l), wall, side > 0)
+	var glass := Color(0.12, 0.16, 0.2)
+	var frame := Color(0.95, 0.95, 0.93)
+	var floors := maxi(1, int(h / 2.6))
+	for floor_index in floors:
+		var y := 1.5 + floor_index * 2.7
+		var count := int(l / 1.7)
+		for i in count:
+			var along := (i + 0.5) / count * 2.0 * l - l
+			for side: float in [-1.0, 1.0]:
+				builder.box(base + turn * Vector3(side * w, y, along), Vector3(0.1, 1.35, 1.15), yaw, frame)
+				builder.box(base + turn * Vector3(side * (w + 0.02), y, along), Vector3(0.12, 1.15, 0.95), yaw, glass)
+	for side: float in [-1.0, 1.0]:
+		builder.box(base + turn * Vector3(0, 1.0, side * l), Vector3(1.0, 2.0, 0.12), yaw, Color(0.3, 0.2, 0.13))
+	builder.box(base + turn * Vector3(w * 0.4, h + roof_height * 0.85, l * 0.4), Vector3(0.6, 1.7, 0.6), yaw, Color(0.45, 0.25, 0.2))
+	_add_box_obstacle(base, Vector3(w, h / 2, l), yaw, roof_height, label)
+
+
+func _church(builder: MeshBuilder, spot: Vector2) -> void:
+	var base := Vector3(spot.x, height_at(spot.x, spot.y), spot.y)
+	var plaster := Color(0.95, 0.94, 0.9)
+	_house(builder, base, PI / 2, Vector3(5, 7, 11), 5.5, plaster, Color(0.36, 0.17, 0.13), "Kirche")
+	var tower := base + Vector3(-13, 0, 0)
+	builder.box(tower + Vector3(0, 9, 0), Vector3(5, 20, 5), 0, plaster)
+	var tip := tower + Vector3(0, 31, 0)
+	for i in 4:
+		var a := tower + Vector3(0, 19, 0) + Vector3(3, 0, 3).rotated(Vector3.UP, i * PI / 2)
+		var b := tower + Vector3(0, 19, 0) + Vector3(3, 0, 3).rotated(Vector3.UP, (i + 1) * PI / 2)
+		builder.triangle(a, b, tip, Color(0.2, 0.32, 0.29), true)
+	_add_box_obstacle(tower, Vector3(2.5, 9.5, 2.5), 0.0, 12.0, "Kirchturm")
+
+
+func _add_box_obstacle(at: Vector3, half: Vector3, yaw: float, roof: float, label: String) -> void:
+	_add_obstacle({"kind": "box", "position": at, "half": half, "yaw": yaw, "roof": roof, "label": label}, maxf(half.x, half.z) * 1.5)
+
+
+func _add_obstacle(obstacle: Dictionary, reach: float) -> void:
+	var at: Vector3 = obstacle.position
+	for i in range(floori((at.x - reach) / OBSTACLE_CELL), floori((at.x + reach) / OBSTACLE_CELL) + 1):
+		for j in range(floori((at.z - reach) / OBSTACLE_CELL), floori((at.z + reach) / OBSTACLE_CELL) + 1):
+			_obstacles.get_or_add(Vector2i(i, j), []).append(obstacle)
+
+
+func _build_trees() -> void:
+	var near_meshes := [_leaf_tree_mesh(1), _conifer_mesh(9, 6)]
+	var far_meshes := [_leaf_tree_mesh(0), _conifer_mesh(5, 3)]
+	var material := ShaderMaterial.new()
+	material.shader = load("res://shaders/tree.gdshader")
+	_vegetation_materials.append(material)
+	var chunks := {}  # [chunk, kind] -> Array of transforms
+	for i in 62000:
+		var x := _random.randf_range(-HALF + 5, HALF - 5)
+		var z := _random.randf_range(-HALF + 5, HALF - 5)
+		var chance := _random.randf()
+		var field_distance := sqrt(x * x / 2.2 + z * z)
+		var wood := _forest.get_noise_2d(x, z)
+		var is_hedge := absf(fposmod(x + 0.3 * z, 310.0) - 155.0) < 3.0 and wood > -0.25
+		if field_distance < 125.0:
+			continue
+		var keep := chance < 0.9 if wood > 0.16 and field_distance > 190.0 else (is_hedge and chance < 0.9) or chance < 0.012
+		if VILLAGE.distance_to(Vector2(x, z)) < 190.0:
+			keep = chance < 0.035
+		var height := height_at(x, z)
+		var slope := slope_at(x, z)
+		if not keep or slope > 0.85 or height > 420.0 or obstacle_at(Vector3(x, height + 1.0, z)) != "":
+			continue
+		var is_conifer := _random.randf() < clampf(0.25 + height / 260.0 + _detail.get_noise_2d(x * 0.4, z * 0.4), 0.05, 1.0)
+		var size := _random.randf_range(9.0, 19.0) if is_conifer else _random.randf_range(7.0, 15.0)
+		var spread := size * _random.randf_range(0.9, 1.15)
+		var at := Vector3(x, height - 0.2, z)
+		var pose := Transform3D(Basis(Vector3.UP, _random.randf() * TAU).scaled(Vector3(spread, size, spread)), at)
+		var key := Vector3i(floori(x / 256.0), floori(z / 256.0), int(is_conifer))
+		chunks.get_or_add(key, []).append(pose)
+		_add_obstacle({"kind": "tree", "position": at, "height": size, "radius": spread * (0.2 if is_conifer else 0.36), "conifer": is_conifer}, spread * 0.4)
+	for key: Vector3i in chunks:
+		var origin := Vector3((key.x + 0.5) * 256.0, 0, (key.y + 0.5) * 256.0)
+		for level in 2:
+			var multimesh := MultiMesh.new()
+			multimesh.transform_format = MultiMesh.TRANSFORM_3D
+			multimesh.use_custom_data = true
+			multimesh.mesh = (near_meshes if level == 0 else far_meshes)[key.z]
+			var poses: Array = chunks[key]
+			multimesh.instance_count = poses.size()
+			for i in poses.size():
+				var pose: Transform3D = poses[i]
+				pose.origin -= origin
+				multimesh.set_instance_transform(i, pose)
+				multimesh.set_instance_custom_data(i, Color(fposmod(pose.origin.x * 0.731, 1.0), fposmod(pose.origin.z * 0.517, 1.0), 0, 0))
+			var instance := MultiMeshInstance3D.new()
+			instance.multimesh = multimesh
+			instance.material_override = material
+			instance.position = origin
+			if level == 0:
+				instance.visibility_range_end = TREE_NEAR_DISTANCE + 180.0
+			else:
+				instance.visibility_range_begin = TREE_NEAR_DISTANCE + 180.0
+				instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(instance)
+
+
+## Unit tree: height 1, foot at the origin.
+func _leaf_tree_mesh(detail: int) -> ArrayMesh:
+	var builder := MeshBuilder.new()
+	builder.tube(Vector3.ZERO, Vector3(0, 0.45, 0), 0.028, 0.016, 6, Color(0.3, 0.23, 0.17))
+	var random := RandomNumberGenerator.new()
+	random.seed = 5
+	var blobs := [[Vector3(0, 0.62, 0), 0.27], [Vector3(0.15, 0.5, 0.06), 0.2], [Vector3(-0.13, 0.52, 0.1), 0.2], [Vector3(-0.02, 0.5, -0.17), 0.2], [Vector3(0.03, 0.82, 0.02), 0.17]]
+	for blob: Array in blobs:
+		builder.blob(blob[0], blob[1], detail + 1 if detail > 0 else 0, 0.22, random, Color(0.2, 0.33, 0.09))
+	return builder.mesh()
+
+
+func _conifer_mesh(sides: int, layers: int) -> ArrayMesh:
+	var builder := MeshBuilder.new()
+	builder.tube(Vector3.ZERO, Vector3(0, 0.3, 0), 0.02, 0.014, 5, Color(0.28, 0.2, 0.14))
+	for i in layers:
+		var low := 0.1 + 0.88 * i / layers
+		var high := minf(1.0, low + 1.7 / layers)
+		var radius := 0.2 * (1.0 - low) + 0.015
+		builder.cone(Vector3(0, low, 0), Vector3(0, high, 0), radius, sides, i * 0.7, Color(0.07, 0.17, 0.08).lightened(0.05 * i / layers))
+	return builder.mesh()

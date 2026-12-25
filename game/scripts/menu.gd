@@ -1,0 +1,214 @@
+class_name Menu
+extends CanvasLayer
+## Aircraft, start, weather and transmitter settings.
+
+signal start_requested(folder: String, start_mode: int)
+signal weather_changed(settings: Dictionary)
+signal transmitter_requested
+signal quit_requested
+
+const STARTS := ["Bodenstart von der Piste", "Handstart am Platz", "In der Luft (80 m)"]
+const SLIDERS := [
+	["wind_speed", "Wind", "m/s", 0.0, 15.0, 0.5],
+	["wind_from_deg", "Wind aus", "°", 0.0, 350.0, 10.0],
+	["gustiness", "Böigkeit", "", 0.0, 2.5, 0.1],
+	["convective_velocity", "Thermik", "m/s", 0.0, 4.0, 0.1],
+	["mixing_height", "Wolkenbasis", "m", 400.0, 2500.0, 50.0],
+	["cloud_cover", "Bewölkung", "", 0.0, 1.0, 0.05],
+	["temperature_c", "Temperatur", "°C", -10.0, 38.0, 1.0],
+]
+
+var folders: PackedStringArray = []
+
+var _aircraft := OptionButton.new()
+var _details := Label.new()
+var _start_mode := OptionButton.new()
+var _preset := OptionButton.new()
+var _controls := Label.new()
+var _sliders := {}
+var _slider_labels := {}
+var _weather := {}
+var _is_updating := false
+var _report_panel := PanelContainer.new()
+var _report := Label.new()
+var _report_folder := ""
+var _panel := PanelContainer.new()
+
+
+func setup(weather: Dictionary) -> void:
+	layer = 5
+	_weather = weather
+	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
+	_panel.position = Vector2(40, 0)
+	_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_panel.custom_minimum_size = Vector2(500, 0)
+	add_child(_panel)
+	for panel: PanelContainer in [_panel, _report_panel]:
+		panel.add_theme_stylebox_override("panel", panel_style())
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 7)
+	_panel.add_child(column)
+	_heading(column, "da3Dalus Testflug", 28)
+	_heading(column, "Flugzeug", 18)
+	column.add_child(_aircraft)
+	_aircraft.item_selected.connect(func(_index: int) -> void: _show_details())
+	_details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_details.custom_minimum_size = Vector2(480, 0)
+	_details.add_theme_font_size_override("font_size", 13)
+	_details.modulate = Color(1, 1, 1, 0.8)
+	column.add_child(_details)
+	for text: String in STARTS:
+		_start_mode.add_item(text)
+	column.add_child(_start_mode)
+	_heading(column, "Wetter", 18)
+	for text: String in Weather.PRESETS:
+		_preset.add_item(text)
+	_preset.add_item("Eigene Einstellung")
+	_preset.item_selected.connect(_use_preset)
+	column.add_child(_preset)
+	var grid := GridContainer.new()
+	grid.columns = 3
+	column.add_child(grid)
+	for entry: Array in SLIDERS:
+		var label := Label.new()
+		label.text = entry[1]
+		grid.add_child(label)
+		var slider := HSlider.new()
+		slider.min_value = entry[3]
+		slider.max_value = entry[4]
+		slider.step = entry[5]
+		slider.custom_minimum_size = Vector2(260, 24)
+		slider.value_changed.connect(func(value: float) -> void: _change(entry, value))
+		grid.add_child(slider)
+		var value_label := Label.new()
+		value_label.custom_minimum_size = Vector2(90, 0)
+		grid.add_child(value_label)
+		_sliders[entry[0]] = slider
+		_slider_labels[entry[0]] = value_label
+	_heading(column, "Steuerung", 18)
+	_controls.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_controls.custom_minimum_size = Vector2(480, 0)
+	column.add_child(_controls)
+	_button(column, "Sender einrichten (EdgeTX)", func() -> void: transmitter_requested.emit())
+	var row := HBoxContainer.new()
+	column.add_child(row)
+	var start := _button(row, "Starten", func() -> void: start_requested.emit(folders[_aircraft.selected], _start_mode.selected))
+	start.custom_minimum_size = Vector2(240, 44)
+	_button(row, "Beenden", func() -> void: quit_requested.emit())
+	_build_report()
+	_show_weather()
+	_preset.select(Weather.PRESETS.keys().find("Leichter Wind"))
+	find_aircraft()
+
+
+## German decimal commas for text on screen and in reports.
+static func with_commas(text: String) -> String:
+	var decimal_point := RegEx.create_from_string("(\\d)\\.(\\d)")
+	return decimal_point.sub(text, "$1,$2", true)
+
+
+static func panel_style() -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.09, 0.11, 0.14, 0.88)
+	style.set_corner_radius_all(8)
+	style.set_content_margin_all(18)
+	return style
+
+
+func find_aircraft() -> void:
+	folders.clear()
+	_aircraft.clear()
+	for root: String in ["user://aircraft", "res://aircraft"]:
+		for folder in DirAccess.get_directories_at(root) if DirAccess.dir_exists_absolute(root) else PackedStringArray():
+			var path := root.path_join(folder)
+			if FileAccess.file_exists(path.path_join("aircraft.json")):
+				folders.append(path)
+				_aircraft.add_item(folder.to_upper().replace("_", " "))
+	if not folders.is_empty():
+		_aircraft.select(0)
+		_show_details()
+
+
+func select(folder: String, start_mode: int) -> void:
+	_aircraft.select(maxi(0, folders.find(folder)))
+	_start_mode.select(start_mode)
+	_show_details()
+
+
+func show_controls(text: String) -> void:
+	_controls.text = text
+
+
+func show_report(text: String, folder: String) -> void:
+	_report.text = text
+	_report_folder = folder
+	_report_panel.visible = true
+
+
+func hide_report() -> void:
+	_report_panel.visible = false
+
+
+func _build_report() -> void:
+	_report_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	_report_panel.position = Vector2(-40, 0)
+	_report_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_report_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_report_panel.visible = false
+	add_child(_report_panel)
+	var column := VBoxContainer.new()
+	_report_panel.add_child(column)
+	_report.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_report.custom_minimum_size = Vector2(560, 0)
+	_report.add_theme_font_size_override("font_size", 14)
+	column.add_child(_report)
+	_button(column, "Ordner mit Bericht und Messwerten öffnen", func() -> void: OS.shell_open(_report_folder))
+
+
+func _show_details() -> void:
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(folders[_aircraft.selected].path_join("aircraft.json")))
+	if not data is Dictionary:
+		_details.text = "Flugzeugdatei nicht lesbar"
+		return
+	_details.text = with_commas("Spannweite %.2f m, Masse %.2f kg, Flächenbelastung %.0f g/dm²\n%s" % [data.reference.span_m, data.mass_kg, data.mass_kg * 10.0 / data.reference.area_m2, "\n".join((data.assumptions as Array).map(func(line: String) -> String: return "• " + line))])
+	if not (data.contacts as Array).any(func(contact: Dictionary) -> bool: return contact.is_wheel) and _start_mode.selected == 0:
+		_start_mode.select(1)
+
+
+func _use_preset(index: int) -> void:
+	if index < Weather.PRESETS.size():
+		_weather.merge(Weather.PRESETS.values()[index], true)
+		_show_weather()
+		weather_changed.emit(_weather)
+
+
+func _show_weather() -> void:
+	_is_updating = true
+	for entry: Array in SLIDERS:
+		_sliders[entry[0]].value = _weather[entry[0]]
+		_change(entry, _weather[entry[0]])
+	_is_updating = false
+
+
+func _change(entry: Array, value: float) -> void:
+	var digits := 0 if entry[5] >= 1.0 else (1 if entry[5] >= 0.1 else 2)
+	_slider_labels[entry[0]].text = with_commas("%.*f %s" % [digits, value, entry[2]])
+	if not _is_updating:
+		_weather[entry[0]] = value
+		_preset.select(Weather.PRESETS.size())
+		weather_changed.emit(_weather)
+
+
+func _heading(parent: Control, text: String, size: int) -> void:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_font_size_override("font_size", size)
+	parent.add_child(label)
+
+
+func _button(parent: Control, text: String, action: Callable) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.pressed.connect(action)
+	parent.add_child(button)
+	return button
