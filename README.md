@@ -122,7 +122,7 @@ Rechenmodell, Quellen, Vergleich mit da3Dalus und bekannte Grenzen: [docs/flugph
 
 ## Herkunft der Modelldaten
 
-Die sechs mitgelieferten Flugzeuge sind aus den Referenzdokumenten in [da3Dalus](https://github.com/szymansk/da3Dalus) (`aero_kernel/reference`, Apache License 2.0) abgeleitet. Gelände, Bäume, Häuser, Himmel und Klänge entstehen beim Start im Programm.
+Sechs der sieben mitgelieferten Flugzeuge sind aus den Referenzdokumenten in [da3Dalus](https://github.com/szymansk/da3Dalus) (`aero_kernel/reference`, Apache License 2.0) abgeleitet. BRYAN stammt aus einem digitalisierten Bauplan, seine Massen sind je Baugruppe aus der Konstruktion gerechnet. Für BRYAN ist keine Lizenz festgelegt. Gelände, Bäume, Häuser, Himmel und Klänge entstehen beim Start im Programm.
 
 Die Oberflächen in `game/textures` sind mit Blender selbst erzeugt, fremde Bilder sind nicht enthalten. Neu berechnen (Blender 5.3):
 
