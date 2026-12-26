@@ -15,7 +15,7 @@
    "method": "linear",
    "estimated_inputs": [],
    "confidence": "ok",
-   "core_version": "v0.14.2-3-gfded1e3",
+   "core_version": "v0.14.2-6-ge6cb3a0",
    "sensitivity": {
     "inertia_minus_30_percent": 6.66,
     "inertia_plus_30_percent": 6.683
@@ -34,7 +34,7 @@
    "method": "linear",
    "estimated_inputs": [],
    "confidence": "ok",
-   "core_version": "v0.14.2-3-gfded1e3",
+   "core_version": "v0.14.2-6-ge6cb3a0",
    "sensitivity": {
     "inertia_minus_30_percent": 0.02151,
     "inertia_plus_30_percent": 0.002628
@@ -55,7 +55,7 @@
     "inertia"
    ],
    "confidence": "ok",
-   "core_version": "v0.14.2-3-gfded1e3",
+   "core_version": "v0.14.2-6-ge6cb3a0",
    "sensitivity": {
     "inertia_minus_30_percent": 14.52,
     "inertia_plus_30_percent": 10.69
@@ -76,7 +76,7 @@
     "inertia"
    ],
    "confidence": "ok",
-   "core_version": "v0.14.2-3-gfded1e3",
+   "core_version": "v0.14.2-6-ge6cb3a0",
    "sensitivity": {
     "inertia_minus_30_percent": 0.7155,
     "inertia_plus_30_percent": 0.7408
@@ -97,7 +97,7 @@
     "inertia"
    ],
    "confidence": "ok",
-   "core_version": "v0.14.2-3-gfded1e3",
+   "core_version": "v0.14.2-6-ge6cb3a0",
    "sensitivity": {
     "inertia_minus_30_percent": 0.02159,
     "inertia_plus_30_percent": 0.03981
@@ -116,7 +116,7 @@
    "method": "linear",
    "estimated_inputs": [],
    "confidence": "ok",
-   "core_version": "v0.14.2-3-gfded1e3",
+   "core_version": "v0.14.2-6-ge6cb3a0",
    "sensitivity": {
     "inertia_minus_30_percent": 42.49,
     "inertia_plus_30_percent": 44.84
@@ -137,7 +137,7 @@
     "inertia"
    ],
    "confidence": "ok",
-   "core_version": "v0.14.2-3-gfded1e3",
+   "core_version": "v0.14.2-6-ge6cb3a0",
    "sensitivity": {
     "inertia_minus_30_percent": 1.211,
     "inertia_plus_30_percent": 1.588
@@ -158,7 +158,7 @@
     "inertia"
    ],
    "confidence": "not_confirmed",
-   "core_version": "v0.14.2-3-gfded1e3",
+   "core_version": "v0.14.2-6-ge6cb3a0",
    "sensitivity": {
     "inertia_minus_30_percent": 0.2543,
     "inertia_plus_30_percent": 0.1888
@@ -179,7 +179,7 @@
     "inertia"
    ],
    "confidence": "ok",
-   "core_version": "v0.14.2-3-gfded1e3"
+   "core_version": "v0.14.2-6-ge6cb3a0"
   },
   {
    "name": "dive_recovery_time",
@@ -194,7 +194,7 @@
    "method": "flown",
    "estimated_inputs": [],
    "confidence": "ok",
-   "core_version": "v0.14.2-3-gfded1e3"
+   "core_version": "v0.14.2-6-ge6cb3a0"
   },
   {
    "name": "dive_recovery_height_loss",
@@ -209,7 +209,7 @@
    "method": "flown",
    "estimated_inputs": [],
    "confidence": "ok",
-   "core_version": "v0.14.2-3-gfded1e3"
+   "core_version": "v0.14.2-6-ge6cb3a0"
   },
   {
    "name": "stall_height_loss",
@@ -226,7 +226,7 @@
     "inertia"
    ],
    "confidence": "ok",
-   "core_version": "v0.14.2-3-gfded1e3"
+   "core_version": "v0.14.2-6-ge6cb3a0"
   },
   {
    "name": "stall_bank_after_1_s",
@@ -243,7 +243,7 @@
     "inertia"
    ],
    "confidence": "not_confirmed",
-   "core_version": "v0.14.2-3-gfded1e3"
+   "core_version": "v0.14.2-6-ge6cb3a0"
   },
   {
    "name": "trim_elevator_share",
@@ -260,7 +260,7 @@
     "control_effectiveness"
    ],
    "confidence": "ok",
-   "core_version": "v0.14.2-3-gfded1e3"
+   "core_version": "v0.14.2-6-ge6cb3a0"
   },
   {
    "name": "flare_elevator_reserve",
@@ -277,7 +277,7 @@
     "control_effectiveness"
    ],
    "confidence": "ok",
-   "core_version": "v0.14.2-3-gfded1e3"
+   "core_version": "v0.14.2-6-ge6cb3a0"
   },
   {
    "name": "loop_entry_speed",
@@ -294,7 +294,7 @@
     "propulsion"
    ],
    "confidence": "not_confirmed",
-   "core_version": "v0.14.2-3-gfded1e3"
+   "core_version": "v0.14.2-6-ge6cb3a0"
   },
   {
    "name": "gust_bank_scatter",
@@ -311,7 +311,7 @@
     "inertia"
    ],
    "confidence": "ok",
-   "core_version": "v0.14.2-3-gfded1e3"
+   "core_version": "v0.14.2-6-ge6cb3a0"
   },
   {
    "name": "gust_yaw_rate_scatter",
@@ -328,7 +328,7 @@
     "inertia"
    ],
    "confidence": "not_confirmed",
-   "core_version": "v0.14.2-3-gfded1e3"
+   "core_version": "v0.14.2-6-ge6cb3a0"
   }
  ]
 }

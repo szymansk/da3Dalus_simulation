@@ -8,9 +8,9 @@ One record per aircraft in the format agreed with da3Dalus, made by
 | aircraft | mass kg | span m | mean chord m | wing area m2 | speed m/s | estimated inputs | figures | document SHA-256 |
 |---|---|---|---|---|---|---|---|---|
 | [A6M2_ZERO](a6m2_zero.json) | 0.36 | 0.746 | 0.1341 | 0.09479 | 11.15 | control_effectiveness, inertia, propulsion | 19 | `c6380c96857de22995d547d34bb1f1f8da0b6fa7474bc1c1b3aaf447d96a3aac` |
-| [ALBATROS_4](albatros_4.json) | 5 | 4.063 | 0.2942 | 1.131 | 12.03 | control_effectiveness, inertia, propulsion | 20 | `4a8a96f5eda83430cca2995abbd189b28100a310a091dae69e195646fc73319a` |
+| [ALBATROS_4](albatros_4.json) | 5 | 4.063 | 0.2942 | 1.131 | 12.03 | control_effectiveness, inertia, propulsion | 20 | `070c6e4ace48a35b6b3ecb635029bd685d96dba5fe58daedcad455eb3e9cfd5e` |
 | [AVISTAR_ELITE](avistar_elite.json) | 3.7 | 1.587 | 0.2371 | 0.3764 | 17.94 | control_effectiveness, inertia, landing_gear | 23 | `caf84a6423b14a7d614b4458b91e093d26bb61ad966839945a6dbb8f2f04952e` |
-| [BARRACUDA](barracuda.json) | 1.54 | 2.445 | 0.1642 | 0.4022 | 11.2 | control_effectiveness, inertia, propulsion | 18 | `814ba9753983e6f65ed67d14e71c959d200e6e66cbb94906ab16780734215cfc` |
+| [BARRACUDA](barracuda.json) | 1.54 | 2.445 | 0.1642 | 0.4022 | 11.2 | control_effectiveness, inertia, propulsion | 18 | `51c203ce2edc4ac9da08962d35909b82dc441fa6d80da2f4538749e7f2a061f0` |
 | [BF109_E](bf109_e.json) | 0.36 | 0.7477 | 0.1341 | 0.09572 | 11.1 | control_effectiveness, inertia, landing_gear, propulsion | 20 | `eec109275e1b52c75614673211020079d17cc091856dffa0cbde9025f6b10306` |
 | [CLOUD_NINER](cloud_niner.json) | 2.95 | 1.797 | 0.3262 | 0.5834 | 12.87 | control_effectiveness, inertia, landing_gear, mass, propulsion | 21 | `c79c84b3e3af551076439a55331d6469bc237cc42a732eb5fb7bcc71f40885b7` |
 | [D520_DEWOITINE](d520_dewoitine.json) | 0.36 | 0.746 | 0.134 | 0.09476 | 11.15 | control_effectiveness, inertia, propulsion | 20 | `42d4b578b21e99f4b875f31e363a87666e7528864614e96f32fc3440f823cf0c` |
