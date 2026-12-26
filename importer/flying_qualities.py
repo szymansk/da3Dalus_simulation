@@ -411,6 +411,8 @@ def core_version() -> str:
 
 # Key figure -> place in the result of evaluate, unit, scenario, inputs it hangs on, whether it is confirmed.
 MASS_INPUTS = ("inertia", "missing_mass")
+# At Reynolds numbers around 50000 the methods differ by a factor of two and none is checked against a measurement.
+CONTROL_EFFECTIVENESS = "control_effectiveness"
 KEY_FIGURES = {
     "phugoid_period": ("linear.phugoid.period_s", "s", "S1", (), True),
     "phugoid_damping_ratio": ("linear.phugoid.damping_ratio", "1", "S1", (), True),
@@ -422,8 +424,8 @@ KEY_FIGURES = {
     "dutch_roll_period": ("linear.dutch_roll.period_s", "s", "S5", MASS_INPUTS, True),
     "dutch_roll_damping_ratio": ("linear.dutch_roll.damping_ratio", "1", "S5", MASS_INPUTS, False),
     "load_factor_per_degree": ("elevator_step.load_factor_per_degree_of_angle_of_attack", "g/deg", "S2", MASS_INPUTS, True),
-    "time_to_60_deg_bank": ("aileron_steps.1.time_to_60_deg_bank_s", "s", "S4", MASS_INPUTS, True),
-    "steady_roll_rate": ("steady_roll.roll_rate_deg_s", "deg/s", "S4", (), True),
+    "time_to_60_deg_bank": ("aileron_steps.1.time_to_60_deg_bank_s", "s", "S4", (*MASS_INPUTS, CONTROL_EFFECTIVENESS), False),
+    "steady_roll_rate": ("steady_roll.roll_rate_deg_s", "deg/s", "S4", (CONTROL_EFFECTIVENESS,), False),
     "dive_recovery_time": ("dive_test.time_to_level_s", "s", "S7", (), True),
     "dive_recovery_height_loss": ("dive_test.height_loss_m", "m", "S7", (), True),
     "stall_height_loss": ("stall.height_loss_m.1", "m", "S3", MASS_INPUTS, True),
@@ -461,7 +463,7 @@ def key_figures(package: dict[str, Any], result: dict[str, Any], geometry_sha256
             continue
         figure = {
             "name": name, "value": value, "unit": unit, "scenario": scenario, "conditions": {"speed_m_s": speeds.get(scenario, speed)} | conditions,
-            "method": "linear" if path.startswith(("linear", "steady_roll", "flare")) else "flown", "estimated_inputs": [i for i in inputs if i in estimated],
+            "method": "linear" if path.startswith(("linear", "steady_roll", "flare")) else "flown", "estimated_inputs": [i for i in inputs if i in estimated or i == CONTROL_EFFECTIVENESS],
             "confidence": "ok" if is_confirmed else "not_confirmed", "core_version": version,
         }
         sensitivity = {label: look_up(tree, path) for label, tree in varied.items()}
