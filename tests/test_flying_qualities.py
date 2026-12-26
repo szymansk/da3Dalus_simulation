@@ -1,0 +1,32 @@
+"""Natural motions about level flight, linearised and flown."""
+
+import copy
+from pathlib import Path
+
+import pytest
+
+from importer.document import load_document_file
+from importer.flying_qualities import evaluate, with_inertia
+from importer.package import build_package
+
+DOCUMENT = Path(__file__).resolve().parent / "data" / "ultra_mini_stick.airplane.json"
+
+
+@pytest.fixture(scope="module")
+def package():
+    return build_package(copy.deepcopy(load_document_file(DOCUMENT)))[0]
+
+
+def test_linear_and_flown_dutch_roll_agree(package):
+    result = evaluate(package)
+    linear, flown = result["linear"]["dutch_roll"], result["rudder_doublet"]
+    assert flown["period_s"] == pytest.approx(linear["period_s"], rel=0.12)
+    assert flown["damping_ratio"] == pytest.approx(linear["damping_ratio"], abs=0.06)
+    assert flown["fit_error"] < 0.05
+
+
+def test_yaw_inertia_lengthens_the_dutch_roll(package):
+    inertia = package["inertia_kg_m2"]
+    heavy = with_inertia(package, inertia["ixx"], inertia["iyy"], 1.3 * inertia["izz"], -inertia["ixz"])
+    ratio = evaluate(heavy)["linear"]["dutch_roll"]["period_s"] / evaluate(package)["linear"]["dutch_roll"]["period_s"]
+    assert 1.05 < ratio < 1.3**0.5 + 0.02
