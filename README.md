@@ -27,7 +27,12 @@ Danach `Testflug starten.command` doppelklicken. Beim ersten Mal wird der Flugke
 | J / L / I / K, H | FPV-Kamera drehen, wieder geradeaus |
 | T | mit Head-Tracking am Platz: frei umsehen oder automatisch dem Flugzeug folgen |
 | 1 bis 6 | mit INAV: Manuell, Acro, Angle, Höhe halten, Position halten, Rückkehr |
+| O | mit INAV: INAV-Display im FPV-Bild ein und aus |
 | R / P / Esc | neu starten / Pause / Menü |
+
+Oben links steht, was gerade aktiv ist: INAV-Modus, Kamera, Steuerung, Klappen und Wetter. Blau heißt aktiv. Orange heißt: gewählt, aber von INAV noch nicht bestätigt.
+
+![INAV-Display im FPV-Bild](docs/images/inav_display.jpg)
 
 Im Menü sind Flugzeug, Ort, Startart und Wetter einstellbar: Wind, Windrichtung, Böigkeit, Thermik, Wolkenbasis, Bewölkung, Temperatur. Die Quellwolken stehen über den Aufwinden, die der Flugkern rechnet. Südwind trägt am Hang nördlich des Platzes.
 
@@ -73,11 +78,12 @@ Je Flugzeug lässt sich im Menü „Mit INAV fliegen“ einschalten. Dann steuer
 - Grundlage ist die Voreinstellung „Airplane with a Tail“ des Configurators. Fluggeschwindigkeit und Reisegas kommen aus dem Flugzeug.
 - **Echtes Flugzeug vergleichen:** In der INAV-Kommandozeile des echten Flugzeugs `diff all` als Textdatei speichern und mit „Einstellungen laden“ übernehmen. Übernommen werden Regler, Raten und Navigation aus dem ersten Profil. Mischer, Schalter und Sensoren bleiben die der Simulation.
 - Der INAV Configurator kann sich während des Flugs über TCP mit `127.0.0.1:5760` verbinden. Dort gespeicherte Änderungen bleiben für dieses Flugzeug erhalten.
+- **INAV-Display:** Im FPV-Bild erscheint das Display (OSD), das INAV selbst zeichnet, mit der klassischen Schrift aus dem installierten Configurator. Taste O schaltet es ab. Die Anordnung lässt sich im Configurator unter „OSD“ ändern. Spannung, Strom und Verbrauch setzt die Simulation ein. Die Höhe zählt INAV ab dem Scharfschalten, beim Start in der Luft also ab der Starthöhe.
 - Die Messwerte (`.csv`) enthalten Knüppel, Ruderausschläge nach INAV und den Modus.
 
 Die Einstellungen und das Protokoll liegen im Unterordner `inav` neben den Flugberichten. INAV steht unter GPL 3, läuft als eigenes Programm und ist hier nicht enthalten.
 
-Grenzen: Die Lage bekommt INAV direkt, nicht aus verrauschten Sensoren. Sensorrauschen, Vibrationen und Einbaufehler fehlen also. Der Austausch läuft einmal je Bild. Die Akkuspannung ist in INAV 8.0.1 fest 16,8 V. Klappen steuert weiter der Pilot, nicht INAV. Mit einem echten INAV-Flugzeug ist noch nichts verglichen.
+Grenzen: Die Lage bekommt INAV direkt, nicht aus verrauschten Sensoren. Sensorrauschen, Vibrationen und Einbaufehler fehlen also. Der Austausch läuft einmal je Bild. Die Akkuspannung ist in INAV 8.0.1 fest 16,8 V und der Strom null, Warnungen und Restlaufzeiten von INAV zum Akku stimmen also nicht. Klappen steuert weiter der Pilot, nicht INAV. Mit einem echten INAV-Flugzeug ist noch nichts verglichen.
 
 ## Flugzeuge einlesen
 
@@ -116,7 +122,7 @@ build/flight_core_tests && uv run pytest
 
 Eigenbewegungen und Taumelschwingung eines Flugzeugs rechnet `uv run python -m importer.flying_qualities <dokument.airplane.json>` ohne Bild und gibt JSON aus.
 
-Statt `circuit` (Platzrunde und Absturz) gehen auch `transmitter` (nachgeahmter Sender), `thermal` (Segler im Aufwind), `weather`, `fpv`, `inav` (Modi und Rückkehr), `inav_takeoff`, `inav_fleet` (alle Flugzeuge mit INAV), `dune` (Soaren an der Düne), `dune_views`, `surfaces` (Nahaufnahmen) und `tour`. Jeder Lauf fliegt selbstständig, prüft das Ergebnis und legt Bilder im angegebenen Ordner ab.
+Statt `circuit` (Platzrunde und Absturz) gehen auch `transmitter` (nachgeahmter Sender), `thermal` (Segler im Aufwind), `weather`, `fpv`, `inav` (Modi und Rückkehr), `inav_display` (INAV-Display und Einstellungen), `inav_takeoff`, `inav_fleet` (alle Flugzeuge mit INAV), `dune` (Soaren an der Düne), `dune_views`, `surfaces` (Nahaufnahmen) und `tour`. Jeder Lauf fliegt selbstständig, prüft das Ergebnis und legt Bilder im angegebenen Ordner ab.
 
 Rechenmodell, Quellen, Vergleich mit da3Dalus und bekannte Grenzen: [docs/flugphysik.md](docs/flugphysik.md).
 

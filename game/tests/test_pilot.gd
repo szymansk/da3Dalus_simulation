@@ -26,6 +26,8 @@ func _ready() -> void:
 			await _fpv(arguments[1])
 		"inav":
 			await _inav(arguments[1])
+		"inav_display":
+			await _inav_display(arguments[1])
 		"inav_takeoff":
 			await _inav_takeoff(arguments[1])
 		"inav_fleet":
@@ -526,6 +528,57 @@ func _inav(folder: String) -> void:
 	InavFlightController.choose_for("SONAS_40", false)
 	main.start_flight("res://aircraft/sonas_40", Main.Start.AIR)
 	_check(not controller.is_active(), "flies without INAV when it is switched off")
+
+
+## INAV's own display in the FPV picture, and the settings panel outside of it.
+func _inav_display(folder: String) -> void:
+	main.pilot.is_overridden = true
+	main.weather.settings.merge(Weather.PRESETS["Leichter Wind"], true)
+	main.start_flight("res://aircraft/sonas_40", Main.Start.AIR)
+	await _wait(0.3)
+	await _shoot(folder, "settings_without_inav")
+	InavFlightController.choose_for("SONAS_40", true)
+	main.start_flight("res://aircraft/sonas_40", Main.Start.AIR)
+	var controller := main.controller
+	main.camera.view = FlightCamera.View.FPV
+	while controller.is_holding():
+		await get_tree().process_frame
+	_check(controller.state == InavFlightController.State.ARMED and controller._rejected.is_empty(), "INAV accepts the settings of its display", controller.message + "; ".join(controller._rejected))
+	await _wait(4.0)
+	print(_screen_text())
+	_check(main.hud.inav_display.visible, "INAV's display is in the FPV picture")
+	for shown: Array in [[0, "MANU"], [1, "ACRO"], [2, "ANGL"], [3, "ALTH", "AH"], [4, "LOTR", "PH"], [5, "RTH"]]:
+		controller.mode = shown[0]
+		await _wait(1.5)
+		_check(controller.is_mode_active(), "INAV confirms mode %s" % InavFlightController.MODES[shown[0]].name, controller.active_boxes.keys())
+		_check(shown.slice(1).any(func(part: String) -> bool: return _screen_text().contains(part)), "its display names the mode", _screen_text().split("\n")[15])
+	controller.mode = 3
+	main.pilot.aileron = 0.4
+	await _wait(1.5)
+	await _shoot(folder, "inav_display")
+	main.pilot.aileron = 0.0
+	var volts := main.hud.inav_display._drawn.slice(13 * InavScreen.COLUMNS + 1, 13 * InavScreen.COLUMNS + 9)
+	_check(volts.has(InavScreen.VOLT), "the battery is shown", volts)
+	_press(KEY_O)
+	await _wait(0.2)
+	_check(not main.hud.inav_display.visible, "O switches it off")
+	await _shoot(folder, "settings_fpv")
+	_press(KEY_O)
+	main.camera.view = FlightCamera.View.CHASE
+	await _wait(0.2)
+	_check(not main.hud.inav_display.visible, "only in the FPV picture")
+	await _shoot(folder, "settings_chase")
+	InavFlightController.choose_for("SONAS_40", false)
+
+
+func _screen_text() -> String:
+	var text := ""
+	for cell in main.controller.screen.characters.size():
+		var character := main.controller.screen.characters[cell]
+		text += String.chr(character) if character >= 0x20 and character < 0x60 else "~"
+		if cell % InavScreen.COLUMNS == InavScreen.COLUMNS - 1:
+			text += "\n"
+	return text
 
 
 ## Take-off from the runway in the levelled mode, right after the first start of the firmware.

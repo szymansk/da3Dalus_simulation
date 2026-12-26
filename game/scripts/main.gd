@@ -226,7 +226,10 @@ func _process(delta: float) -> void:
 	_sound.has_surf = arena.has_sea
 	_sound.update(simulator.get_propeller_speed(), telemetry, wind.length(), aircraft, camera.global_position, not is_running())
 	hud.show_flight(telemetry, wind, aircraft.global_position.y - _pilot_ground().y, aircraft.global_position.distance_to(_pilot_ground()), controls.throttle, aircraft.data.strength)
-	hud.show_status(aircraft.data.name, FlightCamera.NAMES[camera.view], _control_name(), Engine.get_frames_per_second())
+	hud.show_status(aircraft.data.name, Engine.get_frames_per_second())
+	hud.show_settings(_active_settings())
+	hud.inav_display.screen = controller.screen
+	hud.show_inav_display(camera.view == FlightCamera.View.FPV, telemetry, aircraft.data.propulsion.battery_capacity_ah if aircraft.data.get("propulsion") else 0.0)
 
 
 func _fly(delta: float) -> void:
@@ -303,6 +306,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			camera.is_zooming = not camera.is_zooming
 		KEY_T:
 			camera.is_head_free = not camera.is_head_free
+		KEY_O:
+			hud.wants_inav_display = not hud.wants_inav_display
+			_announce_display()
 		KEY_P:
 			_is_paused = not _is_paused
 		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6:
@@ -350,11 +356,46 @@ func _open_fpv_setup(folder: String) -> void:
 	_fpv_setup.begin(camera.mount, aircraft.data)
 
 
-func _control_name() -> String:
-	var name_shown := pilot.device_name if pilot.is_flown_by_transmitter() else "Tastatur"
-	if pilot.is_overridden:
-		name_shown = "Testpilot"
-	return name_shown + ("  ·  INAV %s" % controller.mode_name() if controller.mode_name() != "" else "")
+func _announce_display() -> void:
+	if camera.view != FlightCamera.View.FPV:
+		hud.show_notice("INAV-Display %s (nur im FPV-Bild)" % ("an" if hud.wants_inav_display else "aus"))
+	elif not controller.is_active() or controller.state == InavFlightController.State.FAILED:
+		hud.show_notice("INAV-Display braucht „Mit INAV fliegen“ im Menü")
+	else:
+		hud.show_notice("INAV-Display %s" % ("an" if hud.wants_inav_display else "aus"))
+
+
+## Lines for SettingsPanel.
+func _active_settings() -> Array:
+	var lines := []
+	if controller.is_active() and controller.state != InavFlightController.State.FAILED:
+		var modes := []
+		for i in InavFlightController.MODES.size():
+			modes.append(["%d %s" % [i + 1, InavFlightController.NAMES_ON_SCREEN[i]], i == controller.mode])
+		lines.append({"title": "INAV", "choices": modes, "is_pending": not controller.is_mode_active(), "announce": "INAV"})
+	else:
+		lines.append({"title": "INAV", "choices": [["aus, im Menü einschaltbar" if controller.state == InavFlightController.State.OFF else "gestört", false]]})
+	var views := []
+	for i in FlightCamera.NAMES.size():
+		views.append([FlightCamera.NAMES[i], i == camera.view])
+	lines.append({"title": "Kamera (C)", "choices": views})
+	match camera.view:
+		FlightCamera.View.PILOT:
+			var options := [["Z Zoom", camera.is_zooming]]
+			if pilot.has_head_tracking():
+				options.append(["T Kopf frei", camera.is_head_free])
+			lines.append({"title": "Blick", "choices": options, "announce": "Blick"})
+		FlightCamera.View.FPV:
+			lines.append({"title": "Blick", "choices": [["Brille" if pilot.has_head_tracking() else "Tasten J L I K", true], ["O INAV-Display", hud.wants_inav_display]]})
+	var control := [["Testpilot" if pilot.is_overridden else (pilot.device_name if pilot.is_flown_by_transmitter() else "Tastatur"), true]]
+	if not pilot.is_overridden and not pilot.is_flown_by_transmitter():
+		control.append(["Umschalt volle Ausschläge", Input.is_physical_key_pressed(KEY_SHIFT)])
+	lines.append({"title": "Steuerung", "choices": control})
+	if (aircraft.data.strips as Array).any(func(strip: Dictionary) -> bool: return strip.mix.get("flap", 0.0) != 0.0):
+		lines.append({"title": "Klappen (F)", "choices": [["ausgefahren", pilot.flap > 0.5]], "announce": "Klappen"})
+	lines.append({"title": "Wetter", "choices": [[Weather.preset_name(weather.settings), true], ["Böen", weather.settings.gustiness > 0.0], ["Thermik", weather.settings.convective_velocity > 0.0]]})
+	lines.append({"title": "Flug (P)", "choices": [["Pause", _is_paused]], "announce": "Flug"})
+	return lines
 
 
 func _choose_controller(aircraft_name: String, is_chosen: bool) -> void:

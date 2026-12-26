@@ -13,6 +13,14 @@ const PRESETS := {
 }
 const MOST_CUMULUS := 24
 
+
+static func preset_name(values: Dictionary) -> String:
+	for title: String in PRESETS:
+		if PRESETS[title] == values:
+			return title
+	return "Eigene Einstellung"
+
+
 var settings: Dictionary = PRESETS["Leichter Wind"].duplicate()
 
 var _sun := DirectionalLight3D.new()

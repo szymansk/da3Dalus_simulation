@@ -1,14 +1,29 @@
 class_name Hud
 extends CanvasLayer
-## Flight data on screen.
+## Flight data and active settings on screen. In the FPV picture INAV's own display can take their place.
+
+const NOTICE_TIME := 1.8
+
+var inav_display := InavDisplay.new()
+var wants_inav_display := true
 
 var _values := Label.new()
 var _status := Label.new()
 var _warning := Label.new()
 var _hint := Label.new()
+var _settings := SettingsPanel.new()
+var _notice := Label.new()
+var _notice_left := 0.0
 
 
 func _ready() -> void:
+	add_child(inav_display)
+	add_child(_settings)
+	_settings.position = Vector2(16, 42)
+	_settings.changed.connect(show_notice)
+	_place(_notice, Control.PRESET_CENTER_BOTTOM, Vector2(0, -150), 26)
+	_notice.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_notice.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_place(_values, Control.PRESET_BOTTOM_LEFT, Vector2(18, -18), 19)
 	_place(_status, Control.PRESET_TOP_LEFT, Vector2(18, 14), 16)
 	_place(_hint, Control.PRESET_BOTTOM_RIGHT, Vector2(-18, -18), 14)
@@ -19,7 +34,7 @@ func _ready() -> void:
 	_warning.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_warning.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
-	_hint.text = "Esc Menü · R neu starten · C Kamera · Z Zoom · P Pause · F Klappen\nPfeile Quer/Höhe · A/D Seite · W/S Gas · Umschalt volle Ausschläge\nMit INAV: 1 Manuell · 2 Acro · 3 Angle · 4 Höhe · 5 Position · 6 Rückkehr\nJ/L/I/K FPV-Kamera drehen · H gerade · T Kopf oder automatisch folgen"
+	_hint.text = "Esc Menü · R neu starten · C Kamera · Z Zoom · P Pause · F Klappen\nPfeile Quer/Höhe · A/D Seite · W/S Gas · Umschalt volle Ausschläge\nMit INAV: 1 Manuell · 2 Acro · 3 Angle · 4 Höhe · 5 Position · 6 Rückkehr\nJ/L/I/K FPV-Kamera drehen · H gerade · T Kopf oder automatisch folgen · O INAV-Display"
 
 
 func show_flight(telemetry: Dictionary, wind: Vector3, height: float, distance: float, throttle: float, strength: Variant) -> void:
@@ -39,8 +54,35 @@ func show_flight(telemetry: Dictionary, wind: Vector3, height: float, distance: 
 	]))
 
 
-func show_status(aircraft_name: String, camera_name: String, control_name: String, frames_per_second: float) -> void:
-	_status.text = "%s  ·  %s  ·  %s  ·  %.0f Bilder/s" % [aircraft_name, camera_name, control_name, frames_per_second]
+func show_status(aircraft_name: String, frames_per_second: float) -> void:
+	_status.text = "%s  ·  %.0f Bilder/s" % [aircraft_name, frames_per_second]
+
+
+## Lines of SettingsPanel. A change is also announced for a moment, because the panel is hidden in the FPV picture.
+func show_settings(lines: Array) -> void:
+	_settings.show_lines(lines)
+
+
+func show_notice(text: String) -> void:
+	_notice.text = text
+	_notice_left = NOTICE_TIME
+
+
+func _process(delta: float) -> void:
+	_notice_left -= delta
+	_notice.visible = _notice_left > 0.0
+
+
+## INAV's display replaces everything else in the FPV picture, as in real goggles.
+func show_inav_display(is_fpv: bool, telemetry: Dictionary, battery_capacity_ah: float) -> void:
+	inav_display.visible = is_fpv and wants_inav_display and inav_display.is_available()
+	for part: Control in [_values, _status, _hint, _settings]:
+		part.visible = not inav_display.visible
+	_warning.position.y = 170.0 if inav_display.visible else 90.0
+	if inav_display.visible:
+		inav_display.telemetry = telemetry
+		inav_display.battery_capacity_ah = battery_capacity_ah
+		inav_display.refresh()
 
 
 func show_warning(text: String) -> void:

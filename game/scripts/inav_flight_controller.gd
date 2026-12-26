@@ -17,6 +17,7 @@ const LONGEST_START := 40.0
 const DISARM_TIME := 0.7
 const STATUS_INTERVAL := 0.1
 const MSP2_INAV_STATUS := 0x2000
+const MSP_BOXIDS := 119
 const ARMED_FLAG := 1 << 2
 ## Position of the switch on channel 6 -> INAV's box number (fc_msp_box.c, permanentId). Acro has no box.
 const MODES := [
@@ -28,6 +29,19 @@ const MODES := [
 	{"name": "Rückkehr (RTH)", "boxes": [10]},
 ]
 const DEFAULT_MODE := 2
+const NAMES_ON_SCREEN := ["Manuell", "Acro", "Angle", "Höhe", "Position", "Rückkehr"]
+## INAV's number of each field of its display (osd_items_e in io/osd.h) -> column and row. All others stay hidden.
+const DISPLAY_FIELDS := {
+	8: [1, 1], 34: [20, 1], 14: [44, 1], 24: [22, 2],  # name, compass band, satellites, heading
+	2: [24, 8], 3: [8, 8], 4: [8, 8],  # crosshairs, horizon, side bars: INAV centers them itself
+	27: [9, 8], 13: [9, 9], 15: [36, 8], 26: [36, 9], 25: [34, 6],  # airspeed, GPS speed, altitude, climb rate, its arrows
+	22: [24, 13], 23: [22, 14],  # direction and distance home
+	7: [22, 15], 30: [11, 16],  # flight mode, messages
+	1: [1, 13], 11: [1, 14], 12: [1, 15], 9: [1, 16],  # battery voltage, current, used charge, throttle
+	100: [43, 14], 6: [43, 15],  # load factor, flight time
+}
+## Shown by INAV unless switched off: signal strength, on time with flight time.
+const HIDDEN_FIELDS := [0, 28]
 ## Modes of a switch with three positions on the transmitter.
 const SWITCH_MODES := [0, 2, 5]
 const BLOCKERS := {8: "Fluglage", 9: "Sensoren werden kalibriert", 10: "überlastet", 11: "wartet auf GPS", 12: "Kompass nicht kalibriert", 13: "Beschleunigungssensor nicht kalibriert", 14: "Schalter", 15: "Sensorfehler", 18: "kein Empfänger", 19: "Gas nicht unten", 20: "Kommandozeile offen", 26: "ungültige Einstellung"}
@@ -41,6 +55,8 @@ var state := State.OFF
 var message := ""
 var mode := DEFAULT_MODE
 var link := InavLink.new()
+var screen := InavScreen.new()
+var active_boxes := {}  # INAV's box number -> true
 
 var _aircraft_name := ""
 var _process_id := -1
@@ -57,6 +73,7 @@ var _until_status := 0.0
 var _wants_to_arm := false
 var _held := 0.0
 var _last_switch := -1
+var _box_order := PackedByteArray()  # which box each bit of the status stands for
 
 
 static func program() -> String:
@@ -127,6 +144,17 @@ func mode_name() -> String:
 	return MODES[mode].name if is_active() and state != State.FAILED else ""
 
 
+## INAV itself reports the chosen mode as active. It refuses a mode when, for example, the position is unknown.
+func is_mode_active() -> bool:
+	if state != State.ARMED:
+		return false
+	for position in MODES.size():
+		for box: int in MODES[position].boxes:
+			if active_boxes.has(box) != MODES[mode].boxes.has(box) and (MODES[mode].boxes.has(box) or MODES[mode].boxes.is_empty()):
+				return false
+	return true
+
+
 func is_holding() -> bool:
 	return state in [State.STARTING, State.CONFIGURING, State.READY]
 
@@ -169,6 +197,8 @@ func start(data: Dictionary, trim: Dictionary) -> void:
 func stop() -> void:
 	_stream.disconnect_from_host()
 	link.close()
+	screen.close()
+	active_boxes.clear()
 	if _process_id > 0 and OS.is_process_running(_process_id):
 		OS.kill(_process_id)
 	_process_id = -1
@@ -209,6 +239,8 @@ func _talk(delta: float) -> void:
 	if is_holding() and _waited > LONGEST_START:
 		_fail("INAV wird nicht startklar: %s" % (message if message != "" else "keine Verbindung"))
 		return
+	if state in [State.READY, State.ARMED]:
+		screen.update(delta)
 	_stream.poll()
 	match _stream.get_status():
 		StreamPeerTCP.STATUS_CONNECTED:
@@ -238,6 +270,8 @@ func _talk(delta: float) -> void:
 			if _until_status <= 0.0:
 				_until_status = STATUS_INTERVAL
 				_stream.put_data(_request(MSP2_INAV_STATUS))
+				if _box_order.is_empty():
+					_stream.put_data(_request(MSP_BOXIDS))
 			if state == State.READY:
 				_held += delta
 				# The switch has to be off once before INAV accepts it.
@@ -249,6 +283,7 @@ func _rearm() -> void:
 	_held = 0.0
 	_waited = 0.0
 	message = "wird startklar"
+	_box_order.clear()
 	state = State.READY
 
 
@@ -323,6 +358,12 @@ func _configuration(data: Dictionary, trim: Dictionary) -> PackedStringArray:
 		lines.append_array(tuning_lines(FileAccess.get_file_as_string(tuning_path(_aircraft_name))))
 	for setting: String in ["receiver_type = SIM (SITL)", "gps_provider = FAKE", "pitot_hardware = FAKE", "inav_auto_mag_decl = OFF", "mag_declination = 0", "failsafe_procedure = NONE", "inav_reset_home = EACH_ARM", "inav_reset_altitude = EACH_ARM", "nav_extra_arming_safety = ALLOW_BYPASS", "fixed_wing_auto_arm = OFF"]:
 		lines.append("set " + setting)
+	# UART3 (number 2) sends the display, function MSP_OSD of io/serial.h.
+	lines.append_array(["feature OSD", "serial 2 33554432 115200 115200 0 115200", "set osd_video_system = HDZERO", "set osd_units = METRIC", "set name = %s" % _aircraft_name.left(16)])
+	for field: int in DISPLAY_FIELDS:
+		lines.append("osd_layout 0 %d %d %d V" % [field, DISPLAY_FIELDS[field][0], DISPLAY_FIELDS[field][1]])
+	for field: int in HIDDEN_FIELDS:
+		lines.append("osd_layout 0 %d 0 0 H" % field)
 	lines.append_array(["feature GPS", "map AETR", "mmix reset", "mmix 0 1.0 0.0 0.0 0.0", "smix reset"])
 	# Roll, pitch and yaw as INAV wants them. How they reach the control surfaces is up to the simulated aircraft.
 	for axis in 3:
@@ -390,7 +431,13 @@ func _read_status() -> void:
 			return
 		var is_valid := _checksum(_received.slice(3, 8 + length)) == _received[8 + length]
 		if is_valid and _received.decode_u16(4) == MSP2_INAV_STATUS and length >= 13:
+			active_boxes.clear()
+			for bit in _box_order.size():
+				if 8 + 13 + bit / 8 < 8 + length and _received[8 + 13 + bit / 8] & (1 << bit % 8):
+					active_boxes[_box_order[bit]] = true
 			_take_status(_received.decode_u32(8 + 9))
+		elif is_valid and _received.decode_u16(4) == MSP_BOXIDS:
+			_box_order = _received.slice(8, 8 + length)
 		_received = _received.slice(length + 9)
 
 
