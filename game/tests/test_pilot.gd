@@ -542,7 +542,7 @@ func _fleet(folder: String) -> void:
 		main.set_menu(false)
 		main.camera.view = FlightCamera.View.CHASE
 		var has_ailerons: bool = main.aircraft.data.strips.any(func(strip: Dictionary) -> bool: return strip.mix.has("aileron"))
-		var throttle := 0.0 if main.aircraft.data.is_glider else 0.7 if path.get_file() == "little_plank_iii" else 0.55  # the plank stalls in turns with less
+		var throttle := 0.0 if main.aircraft.data.is_glider else 0.55
 		var reached: Array[float] = []
 		for wanted: float in [0.0, 0.6, -0.6]:
 			var time := 0.0
@@ -561,7 +561,7 @@ func _fleet(folder: String) -> void:
 			reached.append(mean / maxi(samples, 1))
 			if wanted == 0.0:
 				await _shoot(folder, "fleet_" + path.get_file())
-		var is_fine: bool = main.trim.converged and not main.telemetry.crashed and absf(reached[0]) < 25.0 and reached[1] - reached[0] > 12.0 and reached[2] - reached[0] < -12.0
+		var is_fine: bool = main.trim.converged and not main.telemetry.crashed and absf(reached[0]) < 25.0 and reached[1] > 12.0 and reached[2] < -12.0
 		_check(is_fine, "%s flies and turns" % path.get_file(), "bank %.0f, %.0f, %.0f°, %.1f m/s, trim %s" % [reached[0], reached[1], reached[2], main.telemetry.airspeed, main.trim.converged])
 
 

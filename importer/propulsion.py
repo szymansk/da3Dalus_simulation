@@ -8,6 +8,8 @@ import aerosandbox as asb
 import numpy as np
 
 INCH = 0.0254
+FASTEST_TIP_M_S = 190.0
+ASSUMED_SIDE_THRUST_DEG = 2.0
 ADVANCE_RATIO_GRID = np.round(np.arange(0.0, 1.61, 0.05), 3)
 
 
@@ -72,12 +74,12 @@ def installed(document: dict[str, Any], kind: str) -> dict[str, Any] | None:
     return parts[0] if len(parts) == 1 else None
 
 
-def build_propulsion(document: dict[str, Any], mass_kg: float, nose_m: np.ndarray, is_glider: bool, cruise_speed: float, assumptions: list[str]) -> dict[str, Any]:
+def build_propulsion(document: dict[str, Any], mass_kg: float, nose_m: np.ndarray, is_glider: bool, cruise_speed: float, assumptions: list[str], known_propulsion: dict[str, Any], has_tail: bool) -> dict[str, Any]:
     """Physics data of the powertrain in the document frame. Missing parts are estimated and declared."""
     motor, battery, propeller = (installed(document, kind) for kind in ("motor", "battery", "propeller"))
     motor_specs = (motor or {}).get("specs") or {}
-    battery_specs = (battery or {}).get("specs") or {}
-    propeller_specs = (propeller or {}).get("specs") or {}
+    battery_specs = (battery or {}).get("specs") or known_propulsion.get("battery") or {}
+    propeller_specs = (propeller or {}).get("specs") or known_propulsion.get("propeller") or {}
 
     power_w = motor_specs.get("max_power_w") or (150.0 if is_glider else 260.0) * mass_kg  # electrical input power
     cells = battery_specs.get("cells") or int(np.clip(round(1.9 + 1.0 * np.sqrt(mass_kg)), 2, 12))
@@ -86,15 +88,20 @@ def build_propulsion(document: dict[str, Any], mass_kg: float, nose_m: np.ndarra
         diameter = propeller_specs["diameter_in"] * INCH
         pitch = (propeller_specs.get("pitch_in") or 0.6 * propeller_specs["diameter_in"]) * INCH
     else:
-        # Own rule of thumb: 0.27 m at 250 W of input power, growing with the power.
-        diameter = float(np.clip(0.27 * (power_w / 250) ** 0.42, 0.11, 0.75))
-        pitch = 0.6 * diameter
+        # Own rule through the known propellers of model aircraft: 6 in at 0.15 kg, 7 in at 1.2 kg, 13 in at 3.7 kg, 14 in at 8.95 kg.
+        diameter = float(np.clip(8.5 * mass_kg ** 0.33, 4.5, 24)) * INCH
+        pitch = 0.65 * diameter
     if propeller_specs.get("table"):
         curves = curves_from_table(propeller_specs["table"])
     else:
         curves = propeller_curves(diameter, pitch, propeller_specs.get("blades") or 2)
     # Shaft power at full throttle fixes the propeller speed, the voltage then the motor constant.
     shaft_power = 0.75 * power_w
+    # Small propellers on heavy aircraft would have to turn too fast for the estimated power.
+    if not motor_specs.get("max_power_w"):
+        fastest_turns = FASTEST_TIP_M_S / (np.pi * diameter)
+        shaft_power = min(shaft_power, 1.225 * curves["power_coefficient"][0] * fastest_turns**3 * diameter**5)
+        power_w = shaft_power / 0.75
     static_turns = (shaft_power / (1.225 * curves["power_coefficient"][0] * diameter**5)) ** (1 / 3)
     kv = motor_specs.get("kv_rpm_per_volt") or static_turns * 60 / (0.8 * volts)
     current = power_w / volts
@@ -109,6 +116,11 @@ def build_propulsion(document: dict[str, Any], mass_kg: float, nose_m: np.ndarra
             f"Propeller {diameter / INCH:.1f}x{pitch / INCH:.1f} Zoll, {kv:.0f} U/min je V"
         )
     thrust_direction = np.array([-1.0, 0.0, 0.0])
+    if not motor and not is_glider and has_tail:
+        # Common practice against the pull to the left of a right turning propeller. Flying wings lack the lever arm.
+        side = np.radians(ASSUMED_SIDE_THRUST_DEG)
+        thrust_direction = np.array([-np.cos(side), np.sin(side), 0.0])
+        assumptions.append(f"Motor {ASSUMED_SIDE_THRUST_DEG:.0f}° nach rechts gezogen, wie bei Modellen üblich")
     if motor and motor.get("rotation_deg"):
         rx, ry, rz = np.radians(motor["rotation_deg"])
         rot_y = np.array([[np.cos(ry), 0, np.sin(ry)], [0, 1, 0], [-np.sin(ry), 0, np.cos(ry)]])

@@ -1,6 +1,7 @@
 """Import of a geometry document and flight of the result in the flight core."""
 
 import json
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -55,3 +56,12 @@ def test_every_aircraft_trims_and_is_stable(name):
     assert high["Cm"] < low["Cm"], "pitch stable"
     # The dihedral of rudder controlled gliders (SUPER_TRIDENT, FORCE_5) takes away nearly all yaw stability.
     assert core.coefficients(speed, 2, 3)["Cn"] - core.coefficients(speed, 2, -3)["Cn"] > -0.001, "yaw stable or nearly so"
+
+
+def test_every_bundled_aircraft_can_be_flown():
+    from importer.flyability import check
+
+    folders = sorted(path.parent for path in (REPOSITORY / "game" / "aircraft").glob("*/aircraft.json"))
+    with ProcessPoolExecutor(6) as pool:
+        found = {name: [line for line in lines if not line.startswith(("hands off", "take-off"))] for name, lines, _ in pool.map(check, folders)}
+    assert {name: lines for name, lines in found.items() if lines} == {}

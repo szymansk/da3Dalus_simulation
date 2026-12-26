@@ -18,7 +18,7 @@ from .surfaces import Surface, control_mix, read_surface, section_frame, strip_e
 GRAVITY = 9.80665
 SEA_LEVEL_DENSITY = 1.225
 ASSUMED_WING_LOADING_KG_M2 = 4.0
-KNOWN_MASSES = json.loads((Path(__file__).parent / "known_masses.json").read_text(encoding="utf-8"))  # for documents without a mass
+KNOWN_DATA = json.loads((Path(__file__).parent / "known_data.json").read_text(encoding="utf-8"))  # what other sources say about aircraft whose document is silent
 GLIDER_ASPECT_RATIO = 8.5
 ALL_MOVING_HINGE = 0.03
 FIN_IMAGE_SHARE = 0.75  # reaches the yaw stability of the Ultra Stick 120 in the wind tunnel, 0.053 per rad
@@ -219,8 +219,8 @@ def build_package(document: dict[str, Any], strength_file: Path | None = None) -
 
     documented = mass_model.from_document(document, surfaces, bodies, reference_center(document, []), assumptions)
     mass_kg = documented[0] if documented else document.get("total_mass_kg")
-    known = KNOWN_MASSES.get(document["name"], {}) if not mass_kg else {}
-    if known:
+    known = KNOWN_DATA.get(document["name"], {})
+    if not mass_kg and "mass_kg" in known:
         mass_kg = known["mass_kg"]
         assumptions.append(f"Fluggewicht nicht im Dokument, {'geschätzt vom da3Dalus-Agenten' if known.get('is_estimated') else 'aus Messung oder Bauplanangabe'}: {mass_kg:.2f} kg")
     if not mass_kg:
@@ -234,7 +234,7 @@ def build_package(document: dict[str, Any], strength_file: Path | None = None) -
     nose = foremost.centers[0] if foremost is not None else wing.leading_edge[0]
     has_spinner = any(b.role == "spinner" for b in bodies)
     is_glider = aspect_ratio > GLIDER_ASPECT_RATIO and not has_spinner and installed(document, "motor") is None
-    propulsion = build_propulsion(document, mass_kg, np.array(nose, dtype=float), is_glider, cruise_speed, assumptions)
+    propulsion = build_propulsion(document, mass_kg, np.array(nose, dtype=float), is_glider, cruise_speed, assumptions, known.get("propulsion", {}), any(s.role in ("horizontal_tail", "v_tail") for s in surfaces))
     if is_glider:
         assumptions.append("Als Segler erkannt (große Streckung, kein Spinner): Klapppropeller, kein Fahrwerk")
 
@@ -242,6 +242,8 @@ def build_package(document: dict[str, Any], strength_file: Path | None = None) -
     center_known = center is not None
     if center is None:
         center = np.array([chord_leading_edge + 0.25 * chord, 0.0, float(wing.leading_edge[0, 2])])
+
+    has_landing_gear = not is_glider and known.get("has_landing_gear", True)
 
     def assemble(center: np.ndarray) -> dict[str, Any]:
         polars: list[dict] = []
@@ -253,7 +255,7 @@ def build_package(document: dict[str, Any], strength_file: Path | None = None) -
             tensor = np.array([[measured["ixx"], 0.0, measured["ixz"]], [0.0, measured["iyy"], 0.0], [measured["ixz"], 0.0, measured["izz"]]])
         else:
             tensor = documented[2] if documented else mass_model.estimate_inertia(mass_kg, center, surfaces, bodies, np.array(nose), [])
-        contacts, gear_drag = build_contacts(surfaces, bodies, center, mass_kg, propulsion, has_wheels=not is_glider)
+        contacts, gear_drag = build_contacts(surfaces, bodies, center, mass_kg, propulsion, has_wheels=has_landing_gear)
         body_segments = []
         for body in bodies:
             if body.role in ("canopy", "spinner"):
@@ -282,8 +284,10 @@ def build_package(document: dict[str, Any], strength_file: Path | None = None) -
         assumptions.append("Trägheit aus Messung am echten Flugzeug, Kopplung zwischen Rollen und Gieren als 0 angenommen")
     elif not documented:
         mass_model.estimate_inertia(mass_kg, center, surfaces, bodies, np.array(nose), assumptions)
-    if not is_glider:
+    if has_landing_gear:
         assumptions.append("Spornradfahrwerk ergänzt, im Dokument steht keines")
+    elif not is_glider:
+        assumptions.append("Kein Fahrwerk: Start aus der Hand")
     if package["strength"] is None:
         assumptions.append("Festigkeit unbekannt: Der Flügel kann in der Simulation nicht brechen")
 

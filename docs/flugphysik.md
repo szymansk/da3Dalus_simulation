@@ -34,7 +34,7 @@ Aus dem Gedächtnis umgesetzt und **nicht** im Original nachgeprüft:
 - Entladekurve der LiPo-Zellen
 - Dynamischer Abriss nach der Idee von Goman und Khrabrov, Zeitkonstante 4,5 Tiefen
 
-Eigene Schätzungen ohne Quelle: Rückströmung (20 %) und Turbulenz (15 % des Windes) in der Ablöseblase, Rauigkeitslänge für Wind vom Meer (0,5 mm), Massenverteilung für die Trägheitsmomente, Motorleistung und Akkugröße, wenn das Dokument sie nicht nennt, Bremswirkung des Klapppropellers, Höhe der Bodenwellen (3 mm auf der Piste, 10 mm daneben).
+Eigene Schätzungen ohne Quelle: Propellerdurchmesser aus der Masse (an vier bekannten Propellern ausgerichtet), 2° Seitenzug des Motors bei Modellen mit Leitwerk, Rückströmung (20 %) und Turbulenz (15 % des Windes) in der Ablöseblase, Rauigkeitslänge für Wind vom Meer (0,5 mm), Massenverteilung für die Trägheitsmomente, Motorleistung und Akkugröße, wenn das Dokument sie nicht nennt, Bremswirkung des Klapppropellers, Höhe der Bodenwellen (3 mm auf der Piste, 10 mm daneben).
 
 ## Vergleich mit da3Dalus
 
