@@ -48,6 +48,8 @@ func _ready() -> void:
 			await _loading(arguments[1])
 		"loading_often":
 			await _loading_often()
+		"places":
+			await _places(arguments[1])
 		"map":
 			await _map(arguments[1])
 		"region_views":
@@ -522,6 +524,78 @@ func _loading_often() -> void:
 	_check(count > 10, "built the region without getting stuck", count)
 
 
+## Own start and markers, chosen with the mouse on the large map.
+func _places(folder: String) -> void:
+	main.pilot.is_overridden = true
+	main.start_flight("res://aircraft/dardo", Main.Start.HAND)
+	main.set_menu(true)
+	var planner := main.planner
+	for index in main._sites.size():
+		main.set_site(index)
+		planner.open(main.arena)
+		await _wait(0.6)
+		var land := main.arena.map_size()
+		var wanted := Vector2(land.x * 0.11, land.y * 0.13)
+		await _shoot(folder, "planner_%d_whole" % index)
+		await _click_sheet(planner.sheet.to_sheet(wanted))
+		var pilot := Vector2(main.arena.pilot_position.x, main.arena.pilot_position.z)
+		_check(main.arena.is_at_own_start and pilot.distance_to(wanted) < 82.0 + land.x / 900.0, "start chosen on the map of %s" % main.arena.title, planner._hint.text)
+		_check(main.arena.is_free(pilot) and main._start_mode == Main.Start.HAND, "room for the pilot")
+		planner.choose_tool(PlacePlanner.Tool.MARKER)
+		var before := main.arena.markers.size()
+		planner.sheet.middle = pilot
+		planner.sheet.width = 2500.0
+		await _wait(0.1)
+		await _click_sheet(planner.sheet.to_sheet(pilot + Vector2(-300, -120)))
+		planner._name.text = "Kirche"
+		planner._rename("Kirche")
+		await _click_sheet(planner.sheet.to_sheet(pilot + Vector2(-420, 150)))
+		await _click_sheet(planner.sheet.to_sheet(pilot + Vector2(-100, 200)))
+		_check(main.arena.markers.size() == before + 3 and main.arena.markers[before].name == "Kirche", "three markers", main.arena.markers)
+		await _shoot(folder, "planner_%d_markers" % index)
+		planner.delete_marker()
+		_check(main.arena.markers.size() == before + 2, "a marker is deleted")
+		main.set_menu(false)
+		main.start_flight("res://aircraft/dardo", Main.Start.HAND)
+		main.camera.view = FlightCamera.View.CHASE
+		var time := 0.0
+		while time < 5.0 and not main.telemetry.crashed:
+			_hold_attitude(0.0, 0.4, 1.0)
+			await get_tree().process_frame
+			time += get_process_delta_time()
+		_check(not main.telemetry.crashed, "takes off from there", main.outcome)
+		await _shoot(folder, "markers_%d" % index)
+		main.set_menu(true)
+		var fresh := Arena.new()
+		fresh.title = main.arena.title
+		PlacePlanner.load_for(fresh)
+		_check(fresh.markers.size() == before + 2 and fresh.own_start.distance_to(main.arena.own_start) < 0.1, "start and markers are kept")
+		fresh.free()
+		main.set_place(0)
+		_check(not main.arena.is_at_own_start and pilot.distance_to(Vector2(main.arena.pilot_position.x, main.arena.pilot_position.z)) > 100.0, "back at the usual start")
+	main.set_site(1)
+	planner.open(main.arena)
+	planner.choose_tool(PlacePlanner.Tool.START)
+	await _wait(0.2)
+	var old := main.arena.pilot_position
+	await _click_sheet(planner.sheet.to_sheet(Vector2(-500, 0)))
+	_check(main.arena.pilot_position == old and "Wasser" in planner._hint.text, "no start on the water", planner._hint.text)
+
+
+## A real click, so that the way through the user interface is checked too.
+func _click_sheet(point: Vector2) -> void:
+	var sheet := main.planner.sheet
+	for is_pressed: bool in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = is_pressed
+		event.position = sheet.get_viewport().get_screen_transform() * sheet.get_global_transform_with_canvas() * point
+		event.global_position = event.position
+		Input.parse_input_event(event)
+		await get_tree().process_frame
+	await _wait(0.1)
+
+
 ## Overview map at every site: position, heading, scale, keys and what is kept for the next start.
 func _map(folder: String) -> void:
 	main.pilot.is_overridden = true
@@ -536,33 +610,33 @@ func _map(folder: String) -> void:
 			await get_tree().process_frame
 			time += get_process_delta_time()
 		var place := main.simulator.get_transform().origin
-		_check(map._aircraft.distance_to(Vector2(place.x, place.z)) < 1.0 and map._track.size() > 5, "the map follows the aircraft at %s" % main.arena.title)
+		_check(map.sheet.aircraft.distance_to(Vector2(place.x, place.z)) < 1.0 and map.sheet.track.size() > 5, "the map follows the aircraft at %s" % main.arena.title)
 		var velocity := main.simulator.get_velocity()
-		_check(absf(angle_difference(map._heading, atan2(velocity.x, -velocity.z))) < 0.5, "the arrow points where the aircraft flies", rad_to_deg(map._heading))
-		var widths := map._widths()
+		_check(absf(angle_difference(map.sheet.heading, atan2(velocity.x, -velocity.z))) < 0.5, "the arrow points where the aircraft flies", rad_to_deg(map.sheet.heading))
+		var widths := map.sheet.widths()
 		for i in widths.size():
-			map.width = widths[i]
+			map.sheet.width = widths[i]
 			await _wait(0.1)
 			await _shoot(folder, "map_%d_%d" % [index, i])
-		map.width = 2500.0
+		map.sheet.width = 2500.0
 		_press(KEY_PLUS)
 		await _wait(0.1)
-		_check(map.width == 1000.0, "plus shows more detail", map.width)
+		_check(map.sheet.width == 1000.0, "plus shows more detail", map.sheet.width)
 		_press(KEY_MINUS)
 		_press(KEY_MINUS)
 		await _wait(0.1)
-		_check(map.width > 2500.0 or map.width == widths[-1], "minus shows more land", map.width)
+		_check(map.sheet.width > 2500.0 or map.sheet.width == widths[-1], "minus shows more land", map.sheet.width)
 	_press(KEY_M)
 	await _wait(0.2)
-	_check(not map._sheet.visible and map.covered_area() == Rect2(), "M hides the map")
+	_check(not map.sheet.visible and map.covered_area() == Rect2(), "M hides the map")
 	await _shoot(folder, "map_off")
 	var next := OverviewMap.new()
 	main.hud.add_child(next)
-	_check(not next.is_shown and next.width == map.width, "the choice is kept")
+	_check(not next.is_shown and next.sheet.width == map.sheet.width, "the choice is kept")
 	next.queue_free()
 	_press(KEY_M)
 	await _wait(0.2)
-	_check(map._sheet.visible, "M shows the map again")
+	_check(map.sheet.visible, "M shows the map again")
 
 
 ## Real flights in the region: hand launch at every place, water, a building, a tree and a turn over the city.

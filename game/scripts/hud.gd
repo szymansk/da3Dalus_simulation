@@ -7,6 +7,7 @@ const CHOICES_FILE := "display.json"
 
 var inav_display := InavDisplay.new()
 var overview_map := OverviewMap.new()
+var marker_view := MarkerView.new()
 ## Chosen separately for the FPV picture and for the views from outside, and kept for the next start.
 var wants_inav_display := {"fpv": true, "outside": false}
 
@@ -23,6 +24,7 @@ func _ready() -> void:
 	var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(UserFiles.path(CHOICES_FILE))) if FileAccess.file_exists(UserFiles.path(CHOICES_FILE)) else null
 	if saved is Dictionary:
 		wants_inav_display.merge(saved, true)
+	add_child(marker_view)
 	add_child(inav_display)
 	add_child(_settings)
 	add_child(overview_map)
@@ -44,7 +46,7 @@ func _ready() -> void:
 	_warning.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_warning.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
-	_hint.text = "Esc Menü · R neu starten · C Kamera · Z Zoom · P Pause · F Klappen\nPfeile Quer/Höhe · A/D Seite · W/S Gas · Umschalt volle Ausschläge\nMit INAV: 1 Manuell · 2 Acro · 3 Angle · 4 Höhe · 5 Position · 6 Rückkehr · 7 Autotrim\nJ/L/I/K FPV-Kamera drehen · H gerade · T Kopf oder automatisch folgen · O INAV-Display\nM Karte · + und − Kartenmaßstab"
+	_hint.text = "Esc Menü · R neu starten · C Kamera · Z Zoom · P Pause · F Klappen\nPfeile Quer/Höhe · A/D Seite · W/S Gas · Umschalt volle Ausschläge\nMit INAV: 1 Manuell · 2 Acro · 3 Angle · 4 Höhe · 5 Position · 6 Rückkehr · 7 Autotrim\nJ/L/I/K FPV-Kamera drehen · H gerade · T Kopf oder automatisch folgen · O INAV-Display\nM Karte · + und − Kartenmaßstab · N Markierungen"
 
 
 func show_flight(telemetry: Dictionary, wind: Vector3, height: float, distance: float, throttle: float, strength: Variant) -> void:

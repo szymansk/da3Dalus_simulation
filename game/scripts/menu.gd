@@ -4,6 +4,7 @@ extends CanvasLayer
 
 signal start_requested(folder: String, start_mode: int)
 signal site_chosen(index: int)
+signal map_requested
 signal place_chosen(index: int)
 signal weather_changed(settings: Dictionary)
 signal transmitter_requested
@@ -59,7 +60,7 @@ func setup(weather: Dictionary, sites: Array) -> void:
 	for panel: PanelContainer in [_panel, _report_panel]:
 		panel.add_theme_stylebox_override("panel", panel_style())
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 7)
+	column.add_theme_constant_override("separation", 5)
 	_panel.add_child(column)
 	_heading(column, "da3Dalus Testflug", 28)
 	_heading(column, "Flugzeug", 18)
@@ -93,7 +94,11 @@ func setup(weather: Dictionary, sites: Array) -> void:
 	_source.add_theme_constant_override("outline_size", 4)
 	for text: String in STARTS:
 		_start_mode.add_item(text)
-	column.add_child(_start_mode)
+	var start_row := HBoxContainer.new()
+	column.add_child(start_row)
+	_start_mode.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	start_row.add_child(_start_mode)
+	_button(start_row, "Karte und Markierungen", func() -> void: map_requested.emit())
 	_heading(column, "Wetter", 18)
 	for text: String in Weather.PRESETS:
 		_preset.add_item(text)
@@ -179,18 +184,25 @@ func show_region_state(text: String) -> void:
 	_region_state.visible = text != ""
 
 
-func show_site(index: int, preset: String, has_runway: bool, places: Array, source: String) -> void:
+func show_site(index: int, preset: String, has_runway: bool, source: String) -> void:
 	_source.text = "Daten: %s" % source
 	_source.visible = source != ""
-	_place.clear()
-	for place: Dictionary in places:
-		_place.add_item("Start: %s" % place.title)
-	_place.visible = not places.is_empty()
 	_has_runway = has_runway
 	_site.select(index)
 	_start_mode.set_item_disabled(0, not has_runway)
 	_show_weather()
 	_preset.select(Weather.PRESETS.keys().find(preset))
+
+
+## The start the user chose on the map is the last entry.
+func show_places(arena: Arena, selected: int) -> void:
+	_place.clear()
+	for title: String in arena.place_titles():
+		_place.add_item("Start: %s" % title)
+	if arena.own_start.is_finite():
+		_place.add_item("Start: eigener Punkt")
+	_place.visible = _place.item_count > 1
+	_place.select(selected if selected >= 0 else _place.item_count - 1)
 
 
 func show_controls(text: String) -> void:

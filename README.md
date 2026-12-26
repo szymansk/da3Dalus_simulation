@@ -30,6 +30,7 @@ Danach `Testflug starten.command` doppelklicken. Beim ersten Mal wird der Flugke
 | 7 | mit INAV: Autotrim ein und aus |
 | O | mit INAV: INAV-Display ein und aus, getrennt für FPV-Bild und Außenansichten |
 | M, + / − | Übersichtskarte ein und aus, Maßstab ändern (auch mit dem Mausrad) |
+| N | Markierungen in der Landschaft ein und aus |
 | R / P / Esc | neu starten / Pause / Menü |
 
 Oben links steht, was gerade aktiv ist: INAV-Modus, Kamera, Steuerung, Klappen und Wetter. Blau heißt aktiv. Orange heißt: gewählt, aber von INAV noch nicht bestätigt.
@@ -39,6 +40,12 @@ Oben links steht, was gerade aktiv ist: INAV-Modus, Kamera, Steuerung, Klappen u
 Oben rechts zeigt die Übersichtskarte (Norden oben) das Flugzeug als roten Pfeil mit seiner Spur, den Piloten als blauen Punkt und die wichtigsten Orte. Liegt der Pilot außerhalb des Ausschnitts, zeigt ein blauer Pfeil am Rand zu ihm. Ganz herausgezoomt zeigt sie das ganze Gebiet.
 
 ![Übersichtskarte](docs/images/karte.jpg)
+
+### Eigener Startpunkt und Markierungen
+
+Im Menü öffnet „Karte und Markierungen“ eine große Karte des gewählten Orts. Mit „Startpunkt wählen“ setzt ein Klick den Start; stehen dort Bäume oder Häuser, rückt er auf den nächsten freien Fleck im Umkreis von 80 m. Mit „Markierung setzen“ entsteht bei jedem Klick eine Markierung, die sich umbenennen und löschen lässt. Ziehen verschiebt die Karte, das Mausrad zoomt. Im Flug stehen die Markierungen mit Name und Entfernung in der Landschaft und auf der Übersichtskarte. Startpunkt und Markierungen bleiben für jeden Ort gespeichert.
+
+![Startpunkt und Markierungen](docs/images/markierungen.jpg)
 
 ![INAV-Display im FPV-Bild](docs/images/inav_display.jpg)
 
@@ -137,7 +144,7 @@ build/flight_core_tests && uv run pytest
 
 Eigenbewegungen und Taumelschwingung eines Flugzeugs rechnet `uv run python -m importer.flying_qualities <dokument.airplane.json>` ohne Bild und gibt JSON aus. Dazu kommen Abriss, Abfangen, Rollen, Start, Looping und Böen. Mit `--key-figures` entsteht der mit da3Dalus vereinbarte Datensatz mit Einheit, Bedingungen und Kennzeichnung geschätzter Eingaben.
 
-Statt `circuit` (Platzrunde und Absturz) gehen auch `transmitter` (nachgeahmter Sender), `thermal` (Segler im Aufwind), `weather`, `fpv`, `inav` (Modi und Rückkehr), `inav_display` (INAV-Display und Einstellungen), `inav_autotrim` (Autotrim lernen und speichern), `inav_stall` (INAV nach einem hängenden Bild), `inav_takeoff`, `inav_fleet` (alle Flugzeuge mit INAV), `dune` (Soaren an der Düne), `dune_views`, `surfaces` (Nahaufnahmen), `region_views` und `region_flight` (Karlsruhe), `region_download`, `map` (Übersichtskarte), `loading` (Ladebalken), `loading_often` (viele Ortswechsel hintereinander) und `tour`. Jeder Lauf fliegt selbstständig, prüft das Ergebnis und legt Bilder im angegebenen Ordner ab.
+Statt `circuit` (Platzrunde und Absturz) gehen auch `transmitter` (nachgeahmter Sender), `thermal` (Segler im Aufwind), `weather`, `fpv`, `inav` (Modi und Rückkehr), `inav_display` (INAV-Display und Einstellungen), `inav_autotrim` (Autotrim lernen und speichern), `inav_stall` (INAV nach einem hängenden Bild), `inav_takeoff`, `inav_fleet` (alle Flugzeuge mit INAV), `dune` (Soaren an der Düne), `dune_views`, `surfaces` (Nahaufnahmen), `region_views` und `region_flight` (Karlsruhe), `region_download`, `map` (Übersichtskarte), `places` (eigener Startpunkt und Markierungen), `loading` (Ladebalken), `loading_often` (viele Ortswechsel hintereinander) und `tour`. Jeder Lauf fliegt selbstständig, prüft das Ergebnis und legt Bilder im angegebenen Ordner ab.
 
 Rechenmodell, Quellen, Vergleich mit da3Dalus und bekannte Grenzen: [docs/flugphysik.md](docs/flugphysik.md).
 

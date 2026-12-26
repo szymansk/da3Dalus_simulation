@@ -90,6 +90,7 @@ func _exit_tree() -> void:
 
 
 func choose_place(index: int) -> void:
+	is_at_own_start = false
 	var place: Dictionary = places[index]
 	pilot_position = Vector3(place.pilot[0], 0, place.pilot[1])
 	var look := Vector3(place.look[0] - place.pilot[0], 0, place.look[1] - place.pilot[1]).normalized()
@@ -99,6 +100,13 @@ func choose_place(index: int) -> void:
 	if _windsock:
 		_place_windsock()
 		await finish_loading(Vector2(pilot_position.x, pilot_position.z), 1500.0)
+
+
+func use_own_start() -> void:
+	await finish_loading(own_start, 1500.0)
+	super()
+	windsock_position = pilot_position + Vector3(9, 0, 9)
+	_place_windsock()
 
 
 func hand_over(simulator: FlightSimulator) -> void:

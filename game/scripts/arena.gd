@@ -28,6 +28,9 @@ var windsock_position := Vector3(26, 0, -14)
 var has_sea := false  # at height 0
 var water_name := "Meer"
 var places := []  # start places to choose from
+var markers := []  # set by the user: name, at [x, z]
+var own_start := Vector2.INF  # chosen by the user on the map, x and z
+var is_at_own_start := false
 var map_names := []  # name, at [x, z], is_landmark; the important ones first
 var cloud_shadow_size := 12000.0
 var roughness_length := 0.05  # m, open grassland
@@ -46,6 +49,7 @@ var _detail := FastNoiseLite.new()
 var _ridged := FastNoiseLite.new()
 var _forest := FastNoiseLite.new()
 var _random := RandomNumberGenerator.new()
+var _own_places := {}  # what the site had before the user chose a start
 var _obstacles := {}  # Vector2i -> Array of obstacle dictionaries
 var _windsock_pole: MeshInstance3D
 var _windsock: Node3D
@@ -182,7 +186,45 @@ func is_in_water(at: Vector3) -> bool:
 
 
 func choose_place(_index: int) -> void:
-	pass
+	if is_at_own_start:
+		is_at_own_start = false
+		for property: String in _own_places:
+			set(property, _own_places[property])
+
+
+## Start at the place the user chose, or at the nearest one with room for the pilot.
+func use_own_start() -> void:
+	if not is_at_own_start:
+		_own_places = {"pilot_position": pilot_position, "hand_start": hand_start, "air_start": air_start}
+	is_at_own_start = true
+	var at := free_spot(own_start)
+	pilot_position = Vector3(at.x, 0, at.y)
+	hand_start = Vector3(-1.5, 0, 0)
+	air_start = pilot_position + Vector3(0, 90.0, 0)
+
+
+## Nearest place within 80 m without trees, buildings or water; the place itself if there is none.
+func free_spot(at: Vector2) -> Vector2:
+	for ring in range(0, 81, 4):
+		for i in maxi(1, ring):
+			var spot := at + Vector2(ring, 0).rotated(i * TAU / maxi(1, ring))
+			if is_free(spot):
+				return spot
+	return at
+
+
+func is_free(spot: Vector2) -> bool:
+	for i in 9:
+		var x := spot.x + (3.0 * cos(i * TAU / 8) if i < 8 else 0.0)
+		var z := spot.y + (3.0 * sin(i * TAU / 8) if i < 8 else 0.0)
+		for height: float in [1.0, 4.0, 8.0]:
+			if is_water(x, z) or obstacle_at(Vector3(x, height_at(x, z) + height, z)) != "":
+				return false
+	return true
+
+
+func place_titles() -> Array:
+	return places.map(func(place: Dictionary) -> String: return place.title) if not places.is_empty() else [title]
 
 
 ## East-west and north-south, around the origin.

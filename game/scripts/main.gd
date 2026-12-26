@@ -22,6 +22,7 @@ var trim := {}
 var controller := InavFlightController.new()
 var region_download := RegionDownload.new()
 var loading := LoadingScreen.new()
+var planner := PlacePlanner.new()
 var wants_loading_bar := OS.get_cmdline_user_args().is_empty()  # the test pilot changes places at once
 var controls := {"aileron": 0.0, "elevator": 0.0, "rudder": 0.0, "throttle": 0.0}  # what reaches the aircraft
 
@@ -33,6 +34,8 @@ var _sound := FlightSound.new()
 var _folder := ""
 var _sites: Array[Arena] = [Arena.new(), DuneCoast.new()]  # and the regions on this computer
 var _start_mode := Start.RUNWAY
+var _places_of_sites := {}  # index of a site -> _place
+var _place := 0  # start place, -1 for the one chosen on the map
 var _is_paused := false
 var _handing_over := -1  # task id
 var _speed_before := Vector3.ZERO
@@ -59,6 +62,10 @@ func _ready() -> void:
 	region_download.finished.connect(_add_region)
 	if OS.get_cmdline_user_args().is_empty():
 		region_download.fetch_missing()
+	add_child(planner)
+	planner.start_chosen.connect(set_own_start)
+	menu.map_requested.connect(func() -> void: planner.open(arena))
+	menu.show_places(arena, 0)
 	menu.place_chosen.connect(set_place)
 	menu.start_requested.connect(func(folder: String, start_mode: int) -> void: start_flight(folder, start_mode))
 	menu.weather_changed.connect(func(_settings: Dictionary) -> void: _apply_weather())
@@ -134,7 +141,7 @@ func start_flight(folder: String, start_mode: int) -> void:
 			simulator.set_trim(trim.aileron, trim.elevator, 0.0)
 	_apply_weather()
 	var has_wheels: bool = (aircraft.data.contacts as Array).any(func(contact: Dictionary) -> bool: return contact.is_wheel)
-	has_wheels = has_wheels and arena.runway_size.x > 0.0
+	has_wheels = has_wheels and arena.runway_size.x > 0.0 and not arena.is_at_own_start
 	_start_mode = (Start.HAND if start_mode == Start.RUNWAY and not has_wheels else start_mode) as Start
 	_launch()
 	if InavFlightController.is_chosen_for(aircraft.data.name):
@@ -163,6 +170,7 @@ func _show_site(index: int) -> void:
 			next.progressed.connect(loading.advance)
 		add_child(next)
 		await next.build(weather.cloud_shadow_texture())
+		PlacePlanner.load_for(next)
 	if arena:
 		arena.visible = false
 	arena = next
@@ -176,8 +184,11 @@ func set_site(index: int) -> void:
 	_finish_recording("Flug abgebrochen")
 	await _begin_loading(_sites[index].title)
 	await _show_site(index)
+	_place = -1 if arena.is_at_own_start else maxi(0, _places_of_sites.get(index, 0))
 	weather.settings.merge(Weather.PRESETS[arena.weather_preset], true)
-	menu.show_site(index, arena.weather_preset, arena.runway_size.x > 0.0, arena.places, arena.get("source") if arena is RegionArena else "")
+	menu.show_site(index, arena.weather_preset, arena.runway_size.x > 0.0, arena.get("source") if arena is RegionArena else "")
+	menu.show_places(arena, _place)
+	planner.show_arena(arena)
 	if simulator:
 		await _hand_over_site_in_background()
 		start_flight(_folder, _start_mode)
@@ -211,12 +222,34 @@ func set_place(index: int) -> void:
 	if loading.visible:
 		return
 	_finish_recording("Flug abgebrochen")
-	await _begin_loading(arena.places[index].title)
+	var titles := arena.place_titles()
+	_place = index if index < titles.size() else -1
+	await _begin_loading(titles[index] if _place >= 0 else "Eigener Startpunkt")
 	arena.shows_progress = loading.visible
-	await arena.choose_place(index)
+	if _place >= 0:
+		await arena.choose_place(index)
+	else:
+		await arena.use_own_start()
+	menu.show_places(arena, _place)
+	_places_of_sites[_sites.find(arena)] = _place
 	start_flight(_folder, _start_mode)
 	set_menu(true)
 	await _end_loading()
+
+
+## at: chosen on the map.
+func set_own_start(at: Vector2) -> void:
+	arena.own_start = at
+	PlacePlanner.save(arena)
+	await set_place(arena.place_titles().size())
+	planner.visible = true  # a new start closes it
+	var moved := at.distance_to(Vector2(arena.pilot_position.x, arena.pilot_position.z))
+	if not arena.is_free(Vector2(arena.pilot_position.x, arena.pilot_position.z)):
+		planner.show_hint("Hier ist es eng. Starte besser in der Luft oder wähle einen freien Platz.")
+	elif moved > 5.0:
+		planner.show_hint("Startpunkt gesetzt, %.0f m daneben, weil dort Platz ist" % moved)
+	else:
+		planner.show_hint("Startpunkt gesetzt")
 
 
 func _hand_over_site() -> void:
@@ -229,6 +262,8 @@ func _pilot_ground() -> Vector3:
 
 func set_menu(is_open: bool) -> void:
 	menu.visible = is_open
+	if not is_open:
+		planner.close()
 	hud.visible = not is_open
 	if is_open:
 		_show_controls()
@@ -294,6 +329,8 @@ func _process(delta: float) -> void:
 	hud.show_flight(telemetry, wind, aircraft.global_position.y - _pilot_ground().y, aircraft.global_position.distance_to(_pilot_ground()), controls.throttle, aircraft.data.strength)
 	hud.show_status(aircraft.data.name, Engine.get_frames_per_second())
 	hud.show_settings(_active_settings())
+	hud.marker_view.visible = hud.overview_map.shows_markers
+	hud.marker_view.show_markers(camera, arena, aircraft.global_position)
 	hud.overview_map.show_position(arena, simulator.get_transform(), arena.pilot_position)
 	hud.inav_display.screen = controller.screen
 	hud.show_inav_display(_view_kind(), telemetry, aircraft.data.propulsion.battery_capacity_ah if aircraft.data.get("propulsion") else 0.0)
@@ -360,7 +397,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			hud.overview_map.change_scale(1)
 	match key.physical_keycode:
 		KEY_ESCAPE:
-			if _fpv_setup.visible:
+			if planner.visible:
+				planner.close()
+			elif _fpv_setup.visible:
 				_fpv_setup.cancel()
 			elif _setup.visible:
 				_setup.visible = false
@@ -382,6 +421,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_O:
 			hud.toggle_inav_display(_view_kind())
 			_announce_display()
+		KEY_N:
+			hud.overview_map.toggle_markers()
+			hud.show_notice("Markierungen %s" % ("an" if hud.overview_map.shows_markers else "aus"))
 		KEY_M:
 			hud.overview_map.toggle()
 		KEY_P:
