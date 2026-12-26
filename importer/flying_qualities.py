@@ -420,8 +420,8 @@ KEY_FIGURES = {
     "ground_run_heading_change": ("take_off.ground.heading_change_after_2_s_deg", "deg", "S9", (*MASS_INPUTS, "propulsion", "landing_gear"), False),
     "hand_launch_height_loss": ("take_off.hand_launch.height_loss_m", "m", "S9", ("propulsion",), True),
     "flare_elevator_reserve": ("flare.elevator_reserve_share", "1", "S10", (), True),
-    "climb_angle": ("climb.climb_angle_deg", "deg", "S11", ("propulsion",), True),
-    "loop_entry_speed": ("loop.entry_speed_m_s", "m/s", "S11", ("propulsion",), True),
+    "climb_angle": ("climb.climb_angle_deg", "deg", "S11", ("propulsion",), False),
+    "loop_entry_speed": ("loop.entry_speed_m_s", "m/s", "S11", ("propulsion",), False),
     "gust_bank_scatter": ("gusts.1.bank_deg", "deg", "S12", MASS_INPUTS, True),
     "gust_yaw_rate_scatter": ("gusts.1.yaw_rate_deg_s", "deg/s", "S12", MASS_INPUTS, False),
 }
