@@ -44,7 +44,7 @@ static func folders() -> Array[String]:
 	var found: Array[String] = []
 	var root := OS.get_environment("DA3DALUS_REGIONS") if OS.has_environment("DA3DALUS_REGIONS") else "user://regions"
 	for name in DirAccess.get_directories_at(root) if DirAccess.dir_exists_absolute(root) else PackedStringArray():
-		if FileAccess.file_exists(root.path_join(name).path_join("region.json")):
+		if not name.ends_with(".part") and FileAccess.file_exists(root.path_join(name).path_join("region.json")):
 			found.append(root.path_join(name))
 	return found
 
@@ -71,7 +71,11 @@ func _init(folder := "") -> void:
 
 func _exit_tree() -> void:
 	for job: Array in _jobs.keys():
-		_finish_job(job)
+		WorkerThreadPool.wait_for_task_completion(_jobs[job])
+		var node: Node = _chunks[job[0]].nodes.get(job[1])
+		if node and not node.is_inside_tree():
+			node.free()
+	_jobs.clear()
 
 
 func choose_place(index: int) -> void:

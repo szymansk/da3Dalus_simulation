@@ -24,6 +24,7 @@ func _ready() -> void:
 	_grid.add_theme_constant_override("h_separation", 12)
 	_grid.add_theme_constant_override("v_separation", 5)
 	add_child(_grid)
+	visibility_changed.connect(func() -> void: reset_size.call_deferred())  # nothing is laid out while hidden
 
 
 ## Each line: {title, choices: [[text, is_on]], is_pending, announce}. "announce" names the setting when it changes.

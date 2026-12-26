@@ -2,6 +2,7 @@ shader_type spatial;
 
 // Real ground: heights from a survey, colours from aerial photos. Far away the woods are part of the surface.
 #include "res://shaders/sunlight.gdshaderinc"
+#include "res://shaders/aerial_photo.gdshaderinc"
 
 uniform sampler2D height_map : filter_nearest, repeat_disable;
 uniform sampler2D slope_map : filter_linear, repeat_disable;  // slope to the east and south, 0.5 = level
@@ -54,8 +55,7 @@ void fragment() {
 	if (has_chunk_photo > 0.0) {
 		color = mix(color, texture(chunk_photo, (place - chunk_corner) / 1000.0).rgb, has_chunk_photo);
 	}
-	// The photo already holds the light of its day, so it is taken back a little.
-	color = pow(color, vec3(0.95)) * 1.05;
+	color = photo_surface(color);
 	float near = 1.0 - smoothstep(40.0, 160.0, distance_to_eye);
 	if (near > 0.0) {
 		float green = smoothstep(0.0, 0.06, (color.g - max(color.r, color.b) * 0.97) / max(color.g, 0.02));

@@ -3,6 +3,7 @@ render_mode cull_disabled;
 
 // Surveyed buildings: roofs carry the aerial photo, walls get plaster and rows of windows.
 #include "res://shaders/sunlight.gdshaderinc"
+#include "res://shaders/aerial_photo.gdshaderinc"
 
 uniform sampler2D chunk_photo : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D region_photo : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
@@ -16,7 +17,7 @@ varying vec3 world_position;
 
 vec3 wall_color(float pick) {
 	float shade = fract(pick * 37.0);
-	vec3 color = pick < 0.4 ? vec3(0.78, 0.75, 0.68) : pick < 0.6 ? vec3(0.76, 0.66, 0.48) : pick < 0.75 ? vec3(0.62, 0.62, 0.6) : pick < 0.88 ? vec3(0.66, 0.45, 0.36) : vec3(0.52, 0.3, 0.22);
+	vec3 color = pick < 0.5 ? vec3(0.80, 0.78, 0.73) : pick < 0.68 ? vec3(0.77, 0.70, 0.56) : pick < 0.83 ? vec3(0.64, 0.64, 0.62) : pick < 0.94 ? vec3(0.68, 0.55, 0.46) : vec3(0.52, 0.36, 0.29);
 	return color * color * (0.8 + 0.4 * shade);
 }
 
@@ -28,15 +29,16 @@ void fragment() {
 	float distance_to_eye = length(VERTEX);
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.2;
-	if (UV.x < 0.0) {
+	if (UV.x < -0.5) {
 		vec3 near_photo = texture(chunk_photo, (world_position.xz - chunk_corner) / 1000.0).rgb;
-		ALBEDO = mix(texture(region_photo, world_position.xz / region_size + 0.5).rgb, near_photo, has_chunk_photo);
+		ALBEDO = photo_surface(mix(texture(region_photo, world_position.xz / region_size + 0.5).rgb, near_photo, has_chunk_photo));
 	} else {
-		float pick = UV2.x, wall_height = UV2.y;
+		float pick = fract(UV2.x), wall_height = UV2.y;
 		vec3 color = wall_color(pick) * 1.6 * texture(plaster_texture, UV / 2.0).rgb;
 		color *= 0.85 + 0.3 * texture(noise_texture, UV / 11.0).r;
 		color *= mix(0.72, 1.0, smoothstep(0.0, 1.2, UV.y));
-		float is_hall = step(0.9, fract(pick * 91.0)) + step(wall_height, 2.6);
+		float is_hall = step(1.0, UV2.x) + step(wall_height, 2.6);
+		color = mix(color, vec3(dot(color, vec3(0.33))) * 0.9, 0.7 * step(1.0, UV2.x));
 		float story = 2.9 + 0.5 * fract(pick * 13.0), bay = 2.4 + 1.4 * fract(pick * 53.0);
 		vec2 at = vec2(fract(UV.x / bay), fract(UV.y / story));
 		float blur = clamp(fwidth(UV.x) / bay + fwidth(UV.y) / story, 0.0, 1.0);

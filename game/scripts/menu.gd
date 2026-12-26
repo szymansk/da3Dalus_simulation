@@ -32,6 +32,8 @@ var _tuning_dialog := FileDialog.new()
 var _aircraft_name := ""
 var _site := OptionButton.new()
 var _place := OptionButton.new()  # start places of a region
+var _region_state := Label.new()
+var _source := Label.new()  # who made the data of a real region; its licence asks for this line
 var _has_runway := true
 var _start_mode := OptionButton.new()
 var _preset := OptionButton.new()
@@ -77,6 +79,13 @@ func setup(weather: Dictionary, sites: Array) -> void:
 	_place.item_selected.connect(func(index: int) -> void: place_chosen.emit(index))
 	_place.visible = false
 	column.add_child(_place)
+	_region_state.visible = false
+	_region_state.add_theme_font_size_override("font_size", 13)
+	column.add_child(_region_state)
+	_source.visible = false
+	_source.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_source.add_theme_font_size_override("font_size", 11)
+	column.add_child(_source)
 	for text: String in STARTS:
 		_start_mode.add_item(text)
 	column.add_child(_start_mode)
@@ -156,7 +165,18 @@ func select(folder: String, start_mode: int) -> void:
 	_show_details()
 
 
-func show_site(index: int, preset: String, has_runway: bool, places: Array) -> void:
+func add_site(text: String) -> void:
+	_site.add_item(text)
+
+
+func show_region_state(text: String) -> void:
+	_region_state.text = text
+	_region_state.visible = text != ""
+
+
+func show_site(index: int, preset: String, has_runway: bool, places: Array, source: String) -> void:
+	_source.text = "Daten: %s" % source
+	_source.visible = source != ""
 	_place.clear()
 	for place: Dictionary in places:
 		_place.add_item("Start: %s" % place.title)

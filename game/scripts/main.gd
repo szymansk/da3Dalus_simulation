@@ -20,6 +20,7 @@ var telemetry := {}
 var outcome := ""
 var trim := {}
 var controller := InavFlightController.new()
+var region_download := RegionDownload.new()
 var controls := {"aileron": 0.0, "elevator": 0.0, "rudder": 0.0, "throttle": 0.0}  # what reaches the aircraft
 
 var _setup := TransmitterSetup.new()
@@ -49,6 +50,11 @@ func _ready() -> void:
 	add_child(menu)
 	menu.setup(weather.settings, _sites.map(func(site: Arena) -> String: return site.title))
 	menu.site_chosen.connect(set_site)
+	add_child(region_download)
+	region_download.changed.connect(menu.show_region_state)
+	region_download.finished.connect(_add_region)
+	if OS.get_cmdline_user_args().is_empty():
+		region_download.fetch_missing()
 	menu.place_chosen.connect(set_place)
 	menu.start_requested.connect(func(folder: String, start_mode: int) -> void: start_flight(folder, start_mode))
 	menu.weather_changed.connect(func(_settings: Dictionary) -> void: _apply_weather())
@@ -159,11 +165,16 @@ func set_site(index: int) -> void:
 	_finish_recording("Flug abgebrochen")
 	_show_site(index)
 	weather.settings.merge(Weather.PRESETS[arena.weather_preset], true)
-	menu.show_site(index, arena.weather_preset, arena.runway_size.x > 0.0, arena.places)
+	menu.show_site(index, arena.weather_preset, arena.runway_size.x > 0.0, arena.places, arena.get("source") if arena is RegionArena else "")
 	if simulator:
 		_hand_over_site()
 		start_flight(_folder, _start_mode)
 		set_menu(true)
+
+
+func _add_region(folder: String) -> void:
+	_sites.append(RegionArena.new(folder))
+	menu.add_site(_sites[-1].title)
 
 
 func set_place(index: int) -> void:
