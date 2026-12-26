@@ -44,7 +44,7 @@
     "source": "da3Dalus fleet, 33 N/m2 on 0.15 m2"
   },
   "SPECTRE": {
-    "mass_kg": 1.41,
+    "mass_kg": 1.42,
     "is_estimated": true,
     "source": "da3Dalus fleet, median wing loading of unpowered flying wings"
   },
