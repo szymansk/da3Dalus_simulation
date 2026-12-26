@@ -204,6 +204,42 @@ def dive_test(core: FlightCore, speed: float) -> dict[str, Any]:
     }
 
 
+def stall(core: FlightCore, speed: float, aileron_offset: float) -> dict[str, float]:
+    """S3, one flight: idle, 0.5 m/s slower every second with level wings; sticks to neutral one second after the stall."""
+    trim = core.trim(speed)
+    trim["throttle"] = 0.0
+    stalled_at: list[float | None] = [None]
+
+    def stick(time: float, state: dict[str, float] | None) -> tuple[float, float]:
+        if state is None:
+            return 0, 0
+        if stalled_at[0] is None and time > 1 and state["alpha_deg"] > 8 and np.degrees(state["q"]) < -15:
+            stalled_at[0] = time
+        if stalled_at[0] is not None:
+            return 0, held[0] if time < stalled_at[0] + 1 else 0
+        held[0] = float(np.clip(held[0] + STEP_S * (0.25 * (state["airspeed"] - (speed - 0.5 * time)) - 1.0 * state["q"]), -0.3, 1))
+        return float(np.clip(aileron_offset - 0.01 * state["bank_deg"] - 0.03 * state["p"], -0.3, 0.3)), held[0]
+
+    held = [0.0]
+    states = fly_steps(core, speed, 25.0, stick, trim)
+    if stalled_at[0] is None:
+        return {"stalled": False, "lowest_airspeed_m_s": min(state["airspeed"] for state in states), "largest_angle_of_attack_deg": max(state["alpha_deg"] for state in states)}
+    before = [state for state in states if state["time"] <= stalled_at[0]]
+    after = [state for state in states if state["time"] > stalled_at[0]]
+    recovered = next((state for state in after if state["time"] > stalled_at[0] + 1 and state["vd"] <= 0), after[-1])
+    return {
+        "stalled": True, "lowest_airspeed_m_s": min(state["airspeed"] for state in before), "largest_angle_of_attack_deg": max(state["alpha_deg"] for state in before),
+        "bank_after_1_s_deg": next((state for state in after if state["time"] >= stalled_at[0] + 1), after[-1])["bank_deg"], "height_loss_m": recovered["down"] - before[-1]["down"],
+    }
+
+
+def stall_scatter(package: dict[str, Any], speed: float) -> dict[str, Any]:
+    """S3 with small constant aileron errors, because which wing drops hangs on small asymmetries."""
+    flights = [stall(FlightCore(package), speed, offset) for offset in (-0.04, -0.02, 0.0, 0.02, 0.04)]
+    keys = [key for key in ("lowest_airspeed_m_s", "largest_angle_of_attack_deg", "bank_after_1_s_deg", "height_loss_m") if all(key in flight for flight in flights)]
+    return {"flights": len(flights), "stalled": sum(flight["stalled"] for flight in flights)} | {key: [min(f[key] for f in flights), max(f[key] for f in flights)] for key in keys}
+
+
 def rounded(value: Any) -> Any:
     if isinstance(value, dict):
         return {key: rounded(entry) for key, entry in value.items()}
@@ -222,6 +258,7 @@ def evaluate(package: dict[str, Any], speed: float | None = None) -> dict[str, A
     has_ailerons = any(strip["mix"].get("aileron") for strip in package["strips"])
     result["aileron_steps"] = [] if not has_ailerons else [aileron_step(FlightCore(package), speed, size) for size in (0.3, 1.0)]
     result["dive_test"] = dive_test(FlightCore(package), speed)
+    result["stall"] = stall_scatter(package, speed)
     return rounded(result)
 
 
