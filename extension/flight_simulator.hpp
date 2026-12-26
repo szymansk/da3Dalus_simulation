@@ -16,7 +16,7 @@ class FlightSimulator : public godot::RefCounted {
 public:
     // Returns an empty string, or what is wrong with the aircraft file.
     godot::String load_aircraft(const godot::String &aircraft_json);
-    void set_terrain(const godot::PackedFloat32Array &heights, int rows, int columns, double cell_size, double origin_north, double origin_east);
+    void set_terrain(const godot::PackedFloat32Array &heights, int rows, int columns, double cell_size, double origin_north, double origin_east, int flow_step);
     void set_runway(double half_length_east, double half_width_north);
     void set_surroundings(double roughness, bool has_sea);
     void set_weather(const godot::Dictionary &weather);

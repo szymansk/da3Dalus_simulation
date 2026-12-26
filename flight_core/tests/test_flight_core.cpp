@@ -301,6 +301,14 @@ void test_flow_over_a_ridge() {
     expect(a.wind_at({0, 25, -25}).z > 0.2, "wind sinks behind the crest", a.wind_at({0, 25, -25}).z);
     expect(a.wind_at({0, 0, -22}).y > a.mean_wind(2).y * 1.2, "wind is faster over the crest", a.wind_at({0, 0, -22}).y);
     expect(a.wind_at({0, 35, -a.terrain.height(0, 35) - 1}).y < 1, "calm or backward wind in the lee", a.wind_at({0, 35, -a.terrain.height(0, 35) - 1}).y);
+    // A large grid uses every second node for the flow only; the ground keeps all of them.
+    const Vec3 fine = a.wind_at({0, -25, -25});
+    std::vector<float> heights;
+    for (int r = 0; r < kNodes; ++r)
+        for (int c = 0; c < kNodes; ++c) heights.push_back(static_cast<float>(20 / (1 + std::pow((c - kNodes / 2) * kCell / 25, 4))));
+    a.terrain.set(std::move(heights), kNodes, kNodes, kCell, -kCell * (kNodes / 2), -kCell * (kNodes / 2), 2);
+    expect(length(a.wind_at({0, -25, -25}) - fine) < 0.6, "coarser flow stays close to the fine one", length(a.wind_at({0, -25, -25}) - fine));
+    a.terrain = ridge([](double x) { return 20 / (1 + std::pow(x / 25, 4)); });
     const Vec3 above = a.wind_at({0, 0, -600});
     expect(std::abs(above.z) < 0.15, "a small ridge does not reach far up", above.z);
 }

@@ -13,9 +13,10 @@ namespace flight_core {
 class Terrain {
 public:
     // Row-major heights: heights[row * columns + column], rows run north, columns run east.
-    void set(std::vector<float> heights, int rows, int columns, double cell_size, double origin_north, double origin_east);
+    // flow_step: the flow over the hills uses every n-th node, for large grids.
+    void set(std::vector<float> heights, int rows, int columns, double cell_size, double origin_north, double origin_east, int flow_step = 1);
     double height(double north, double east) const;
-    bool is_flat() const { return heights_.empty(); }
+    bool is_flat() const { return !heights_; }
     Vec3 up_normal(double north, double east) const;  // NED, pointing up
     // Half extent of the mown runway around the origin. Grass outside is rougher and rolls harder.
     void set_runway(double half_north, double half_east) { runway_half_north_ = half_north; runway_half_east_ = half_east; }
@@ -31,8 +32,9 @@ public:
     const TerrainFlow &flow(double toward) const;
 
 private:
-    std::vector<float> heights_;
+    std::shared_ptr<const std::vector<float>> heights_;  // shared, because a region has millions of nodes
     int rows_ = 0, columns_ = 0;
+    int flow_step_ = 1;
     double cell_size_ = 1, origin_north_ = 0, origin_east_ = 0;
     double runway_half_north_ = 0, runway_half_east_ = 0;
     double roughness_ = 0.05;  // open grassland
@@ -66,6 +68,8 @@ public:
     void set_weather(const Weather &weather);
     const Weather &weather() const { return weather_; }
     void set_thermal_area(double half_width) { thermal_half_width_ = half_width; }
+    // The thermals fill a square around this place, normally the aircraft.
+    void set_thermal_center(double north, double east) { thermal_center_north_ = north; thermal_center_east_ = east; }
     void reseed_thermals(uint32_t seed);
     void step(double dt);
 
@@ -88,7 +92,7 @@ private:
     Weather weather_;
     double density_ = 1.225, viscosity_ = 1.81e-5;
     double time_ = 0;
-    double thermal_half_width_ = 1500;
+    double thermal_half_width_ = 1500, thermal_center_north_ = 0, thermal_center_east_ = 0;
     std::vector<float> turbulence_;  // three components per node, unit variance
     std::vector<Thermal> thermals_;
     std::mt19937 random_;

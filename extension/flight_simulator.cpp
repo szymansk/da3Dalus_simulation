@@ -24,9 +24,9 @@ String FlightSimulator::load_aircraft(const String &aircraft_json) {
     }
 }
 
-void FlightSimulator::set_terrain(const PackedFloat32Array &heights, int rows, int columns, double cell_size, double origin_north, double origin_east) {
+void FlightSimulator::set_terrain(const PackedFloat32Array &heights, int rows, int columns, double cell_size, double origin_north, double origin_east, int flow_step) {
     ERR_FAIL_COND_MSG(heights.size() != int64_t(rows) * columns, "terrain size does not match rows and columns");
-    terrain_.set(std::vector<float>(heights.ptr(), heights.ptr() + heights.size()), rows, columns, cell_size, origin_north, origin_east);
+    terrain_.set(std::vector<float>(heights.ptr(), heights.ptr() + heights.size()), rows, columns, cell_size, origin_north, origin_east, flow_step);
     if (simulator_) simulator_->atmosphere.terrain = terrain_;
 }
 
@@ -155,7 +155,7 @@ PackedVector3Array FlightSimulator::get_thermals(double height) const {
 
 void FlightSimulator::_bind_methods() {
     ClassDB::bind_method(D_METHOD("load_aircraft", "aircraft_json"), &FlightSimulator::load_aircraft);
-    ClassDB::bind_method(D_METHOD("set_terrain", "heights", "rows", "columns", "cell_size", "origin_north", "origin_east"), &FlightSimulator::set_terrain);
+    ClassDB::bind_method(D_METHOD("set_terrain", "heights", "rows", "columns", "cell_size", "origin_north", "origin_east", "flow_step"), &FlightSimulator::set_terrain, DEFVAL(1));
     ClassDB::bind_method(D_METHOD("set_runway", "half_length_east", "half_width_north"), &FlightSimulator::set_runway);
     ClassDB::bind_method(D_METHOD("set_surroundings", "roughness_length", "has_sea"), &FlightSimulator::set_surroundings);
     ClassDB::bind_method(D_METHOD("set_weather", "weather"), &FlightSimulator::set_weather);

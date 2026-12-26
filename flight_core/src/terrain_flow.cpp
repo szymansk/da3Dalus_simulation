@@ -54,6 +54,8 @@ TerrainFlow::TerrainFlow(const std::vector<float> &heights, int rows, int column
     : rows_(rows), columns_(columns), cell_size_(cell_size), origin_north_(origin_north), origin_east_(origin_east), toward_(toward) {
     find_separation(heights);
     solve();
+    bubble_ = std::move(surface_);
+    for (size_t i = 0; i < bubble_.size(); ++i) bubble_[i] -= heights[i];
 }
 
 // Goes downwind cell by cell. Where the ground falls away faster than the streamline can, a bubble fills the gap.
@@ -143,19 +145,19 @@ void TerrainFlow::locate(double north, double east, int &row, int &column, doubl
     column_share = c - column;
 }
 
-double TerrainFlow::surface(double north, double east) const {
+double TerrainFlow::bubble(double north, double east) const {
     int r, c;
     double fr, fc;
     locate(north, east, r, c, fr, fc);
-    const auto at = [&](int row, int column) { return static_cast<double>(surface_[static_cast<size_t>(row) * columns_ + column]); };
+    const auto at = [&](int row, int column) { return static_cast<double>(bubble_[static_cast<size_t>(row) * columns_ + column]); };
     return (at(r, c) * (1 - fc) + at(r, c + 1) * fc) * (1 - fr) + (at(r + 1, c) * (1 - fc) + at(r + 1, c + 1) * fc) * fr;
 }
 
-Vec3 TerrainFlow::disturbance(double north, double east, double height_above_surface) const {
+Vec3 TerrainFlow::disturbance(double north, double east, double height_above_bubble) const {
     int r, c;
     double fr, fc;
     locate(north, east, r, c, fr, fc);
-    const double level = std::max(0.0, height_above_surface / cell_size_), top = kLevels.back();
+    const double level = std::max(0.0, height_above_bubble / cell_size_), top = kLevels.back();
     if (level >= 2 * top) return {};
     const double fade = level > top ? 2 - level / top : 1;
     size_t low = 0;

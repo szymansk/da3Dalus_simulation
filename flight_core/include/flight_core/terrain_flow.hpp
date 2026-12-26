@@ -14,10 +14,10 @@ public:
                 double origin_east, double toward);
 
     double toward() const { return toward_; }
-    // Ground plus separation bubble: the surface that the outer flow follows, m.
-    double surface(double north, double east) const;
+    // Height of the separation bubble. The outer flow follows its top instead of the ground, m.
+    double bubble(double north, double east) const;
     // Extra wind as a share of the undisturbed wind speed.
-    Vec3 disturbance(double north, double east, double height_above_surface) const;
+    Vec3 disturbance(double north, double east, double height_above_bubble) const;
 
 private:
     void find_separation(const std::vector<float> &heights);
@@ -26,7 +26,7 @@ private:
 
     int rows_, columns_;
     double cell_size_, origin_north_, origin_east_, toward_;
-    std::vector<float> surface_;
+    std::vector<float> surface_, bubble_;
     std::vector<float> field_;  // level, row, column, then north, east and up component
 };
 

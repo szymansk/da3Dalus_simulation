@@ -17,26 +17,32 @@ int wrap(int i) { return ((i % kBoxNodes) + kBoxNodes) % kBoxNodes; }
 
 }  // namespace
 
-void Terrain::set(std::vector<float> heights, int rows, int columns, double cell_size, double origin_north, double origin_east) {
-    heights_ = std::move(heights);
+void Terrain::set(std::vector<float> heights, int rows, int columns, double cell_size, double origin_north, double origin_east, int flow_step) {
+    heights_ = heights.empty() ? nullptr : std::make_shared<const std::vector<float>>(std::move(heights));
+    flow_step_ = flow_step;
     rows_ = rows; columns_ = columns; cell_size_ = cell_size;
     origin_north_ = origin_north; origin_east_ = origin_east;
     flow_.reset();
 }
 
 const TerrainFlow &Terrain::flow(double toward) const {
-    if (!flow_ || std::abs(flow_->toward() - toward) > 1e-6)
-        flow_ = std::make_shared<TerrainFlow>(heights_, rows_, columns_, cell_size_, origin_north_, origin_east_, toward);
+    if (flow_ && std::abs(flow_->toward() - toward) <= 1e-6) return *flow_;
+    const int rows = (rows_ - 1) / flow_step_ + 1, columns = (columns_ - 1) / flow_step_ + 1;
+    std::vector<float> coarse(static_cast<size_t>(rows) * columns);
+    for (int r = 0; r < rows; ++r)
+        for (int c = 0; c < columns; ++c)
+            coarse[static_cast<size_t>(r) * columns + c] = (*heights_)[static_cast<size_t>(r) * flow_step_ * columns_ + c * flow_step_];
+    flow_ = std::make_shared<TerrainFlow>(coarse, rows, columns, cell_size_ * flow_step_, origin_north_, origin_east_, toward);
     return *flow_;
 }
 
 double Terrain::height(double north, double east) const {
-    if (heights_.empty()) return 0;
+    if (!heights_) return 0;
     const double r = clamp((north - origin_north_) / cell_size_, 0, rows_ - 1.001);
     const double c = clamp((east - origin_east_) / cell_size_, 0, columns_ - 1.001);
     const int ri = static_cast<int>(r), ci = static_cast<int>(c);
     const double fr = r - ri, fc = c - ci;
-    const auto at = [&](int row, int column) { return static_cast<double>(heights_[row * columns_ + column]); };
+    const auto at = [&](int row, int column) { return static_cast<double>((*heights_)[static_cast<size_t>(row) * columns_ + column]); };
     return (at(ri, ci) * (1 - fc) + at(ri, ci + 1) * fc) * (1 - fr) + (at(ri + 1, ci) * (1 - fc) + at(ri + 1, ci + 1) * fc) * fr;
 }
 
@@ -157,8 +163,8 @@ void Atmosphere::set_weather(const Weather &weather) {
 Thermal Atmosphere::make_thermal(bool at_random_age) {
     std::uniform_real_distribution<double> uniform(0, 1);
     Thermal t;
-    t.north = (2 * uniform(random_) - 1) * thermal_half_width_;
-    t.east = (2 * uniform(random_) - 1) * thermal_half_width_;
+    t.north = thermal_center_north_ + (2 * uniform(random_) - 1) * thermal_half_width_;
+    t.east = thermal_center_east_ + (2 * uniform(random_) - 1) * thermal_half_width_;
     t.lifetime = 300 + 900 * uniform(random_);  // the paper names 5 to 30 min
     t.age = at_random_age ? uniform(random_) * t.lifetime : 0;
     t.strength_gain = 0.7 + 0.6 * uniform(random_);
@@ -186,10 +192,8 @@ void Atmosphere::step(double dt) {
         t.east += drift.y * dt;
         if (t.age > t.lifetime) t = make_thermal(false);
         const double width = 2 * thermal_half_width_;
-        if (t.north > thermal_half_width_) t.north -= width;
-        if (t.north < -thermal_half_width_) t.north += width;
-        if (t.east > thermal_half_width_) t.east -= width;
-        if (t.east < -thermal_half_width_) t.east += width;
+        t.north -= width * std::round((t.north - thermal_center_north_) / width);
+        t.east -= width * std::round((t.east - thermal_center_east_) / width);
     }
 }
 
@@ -236,10 +240,10 @@ Vec3 Atmosphere::wind_at(const Vec3 &p) const {
     double wake = 0;
     if (weather_.wind_speed > 0 && !terrain.is_flat()) {
         const TerrainFlow &flow = terrain.flow((weather_.wind_from_deg + 180) * kDegToRad);
-        const double surface = flow.surface(p.x, p.y), bubble = surface - ground;
+        const double bubble = flow.bubble(p.x, p.y);
         const double speed = length(wind);
         const Vec3 along = speed > 0 ? wind * (1 / speed) : Vec3{};
-        Vec3 extra = flow.disturbance(p.x, p.y, -p.z - surface);
+        Vec3 extra = flow.disturbance(p.x, p.y, -p.z - ground - bubble);
         extra += along * std::max(0.0, 0.1 - 1 - dot(extra, along));  // linear theory must not turn the wind around
         wind += extra * speed;
         if (bubble > 0.05) {

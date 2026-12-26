@@ -499,6 +499,7 @@ void Simulator::substep(double dt, const Commands &commands) {
 
 void Simulator::step(double dt, const Commands &commands) {
     const int count = std::max(1, static_cast<int>(std::lround(dt / kSubstep)));
+    atmosphere.set_thermal_center(state_.position.x, state_.position.y);
     atmosphere.step(dt);
     for (int i = 0; i < count; ++i) substep(dt / count, commands);
 }
