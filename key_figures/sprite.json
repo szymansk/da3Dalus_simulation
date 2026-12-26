@@ -1,0 +1,403 @@
+{
+ "geometry_sha256": null,
+ "aircraft": "SPRITE",
+ "figures": [
+  {
+   "name": "phugoid_period",
+   "value": 7.43,
+   "unit": "s",
+   "scenario": "S1",
+   "conditions": {
+    "speed_m_s": 13.14,
+    "mass_kg": 1.0,
+    "cg_x_m": 0.26086
+   },
+   "method": "linear",
+   "estimated_inputs": [],
+   "confidence": "ok",
+   "core_version": "v0.14.1",
+   "sensitivity": {
+    "inertia_minus_30_percent": 7.417,
+    "inertia_plus_30_percent": 7.452
+   }
+  },
+  {
+   "name": "phugoid_damping_ratio",
+   "value": 0.03256,
+   "unit": "1",
+   "scenario": "S1",
+   "conditions": {
+    "speed_m_s": 13.14,
+    "mass_kg": 1.0,
+    "cg_x_m": 0.26086
+   },
+   "method": "linear",
+   "estimated_inputs": [],
+   "confidence": "ok",
+   "core_version": "v0.14.1",
+   "sensitivity": {
+    "inertia_minus_30_percent": 0.045,
+    "inertia_plus_30_percent": 0.02038
+   }
+  },
+  {
+   "name": "short_period_frequency",
+   "value": 7.978,
+   "unit": "rad/s",
+   "scenario": "S2",
+   "conditions": {
+    "speed_m_s": 13.14,
+    "mass_kg": 1.0,
+    "cg_x_m": 0.26086
+   },
+   "method": "linear",
+   "estimated_inputs": [
+    "inertia"
+   ],
+   "confidence": "ok",
+   "core_version": "v0.14.1",
+   "sensitivity": {
+    "inertia_minus_30_percent": 9.516,
+    "inertia_plus_30_percent": 7.021
+   }
+  },
+  {
+   "name": "short_period_damping_ratio",
+   "value": 0.694,
+   "unit": "1",
+   "scenario": "S2",
+   "conditions": {
+    "speed_m_s": 13.14,
+    "mass_kg": 1.0,
+    "cg_x_m": 0.26086
+   },
+   "method": "linear",
+   "estimated_inputs": [
+    "inertia"
+   ],
+   "confidence": "ok",
+   "core_version": "v0.14.1",
+   "sensitivity": {
+    "inertia_minus_30_percent": 0.6891,
+    "inertia_plus_30_percent": 0.7114
+   }
+  },
+  {
+   "name": "roll_time_constant",
+   "value": 0.06255,
+   "unit": "s",
+   "scenario": "S4",
+   "conditions": {
+    "speed_m_s": 13.14,
+    "mass_kg": 1.0,
+    "cg_x_m": 0.26086
+   },
+   "method": "linear",
+   "estimated_inputs": [
+    "inertia"
+   ],
+   "confidence": "ok",
+   "core_version": "v0.14.1",
+   "sensitivity": {
+    "inertia_minus_30_percent": 0.04435,
+    "inertia_plus_30_percent": 0.08019
+   }
+  },
+  {
+   "name": "spiral_time_to_double",
+   "value": 7.123,
+   "unit": "s",
+   "scenario": "S6",
+   "conditions": {
+    "speed_m_s": 13.14,
+    "mass_kg": 1.0,
+    "cg_x_m": 0.26086
+   },
+   "method": "linear",
+   "estimated_inputs": [],
+   "confidence": "ok",
+   "core_version": "v0.14.1",
+   "sensitivity": {
+    "inertia_minus_30_percent": 6.95,
+    "inertia_plus_30_percent": 7.304
+   }
+  },
+  {
+   "name": "dutch_roll_period",
+   "value": 0.8858,
+   "unit": "s",
+   "scenario": "S5",
+   "conditions": {
+    "speed_m_s": 13.14,
+    "mass_kg": 1.0,
+    "cg_x_m": 0.26086
+   },
+   "method": "linear",
+   "estimated_inputs": [
+    "inertia"
+   ],
+   "confidence": "ok",
+   "core_version": "v0.14.1",
+   "sensitivity": {
+    "inertia_minus_30_percent": 0.7489,
+    "inertia_plus_30_percent": 1.002
+   }
+  },
+  {
+   "name": "dutch_roll_damping_ratio",
+   "value": 0.1241,
+   "unit": "1",
+   "scenario": "S5",
+   "conditions": {
+    "speed_m_s": 13.14,
+    "mass_kg": 1.0,
+    "cg_x_m": 0.26086
+   },
+   "method": "linear",
+   "estimated_inputs": [
+    "inertia"
+   ],
+   "confidence": "not_confirmed",
+   "core_version": "v0.14.1",
+   "sensitivity": {
+    "inertia_minus_30_percent": 0.155,
+    "inertia_plus_30_percent": 0.103
+   }
+  },
+  {
+   "name": "load_factor_per_degree",
+   "value": 0.1293,
+   "unit": "g/deg",
+   "scenario": "S2",
+   "conditions": {
+    "speed_m_s": 13.14,
+    "mass_kg": 1.0,
+    "cg_x_m": 0.26086
+   },
+   "method": "flown",
+   "estimated_inputs": [
+    "inertia"
+   ],
+   "confidence": "ok",
+   "core_version": "v0.14.1"
+  },
+  {
+   "name": "time_to_60_deg_bank",
+   "value": 0.56,
+   "unit": "s",
+   "scenario": "S4",
+   "conditions": {
+    "speed_m_s": 13.14,
+    "mass_kg": 1.0,
+    "cg_x_m": 0.26086
+   },
+   "method": "flown",
+   "estimated_inputs": [
+    "inertia",
+    "control_effectiveness"
+   ],
+   "confidence": "not_confirmed",
+   "core_version": "v0.14.1"
+  },
+  {
+   "name": "steady_roll_rate",
+   "value": 161.7,
+   "unit": "deg/s",
+   "scenario": "S4",
+   "conditions": {
+    "speed_m_s": 13.14,
+    "mass_kg": 1.0,
+    "cg_x_m": 0.26086
+   },
+   "method": "linear",
+   "estimated_inputs": [
+    "control_effectiveness"
+   ],
+   "confidence": "not_confirmed",
+   "core_version": "v0.14.1"
+  },
+  {
+   "name": "dive_recovery_time",
+   "value": 2.21,
+   "unit": "s",
+   "scenario": "S7",
+   "conditions": {
+    "speed_m_s": 13.14,
+    "mass_kg": 1.0,
+    "cg_x_m": 0.26086
+   },
+   "method": "flown",
+   "estimated_inputs": [],
+   "confidence": "ok",
+   "core_version": "v0.14.1"
+  },
+  {
+   "name": "dive_recovery_height_loss",
+   "value": 12.57,
+   "unit": "m",
+   "scenario": "S7",
+   "conditions": {
+    "speed_m_s": 13.14,
+    "mass_kg": 1.0,
+    "cg_x_m": 0.26086
+   },
+   "method": "flown",
+   "estimated_inputs": [],
+   "confidence": "ok",
+   "core_version": "v0.14.1"
+  },
+  {
+   "name": "stall_height_loss",
+   "value": 18.9,
+   "unit": "m",
+   "scenario": "S3",
+   "conditions": {
+    "speed_m_s": null,
+    "mass_kg": 1.0,
+    "cg_x_m": 0.26086
+   },
+   "method": "flown",
+   "estimated_inputs": [
+    "inertia"
+   ],
+   "confidence": "ok",
+   "core_version": "v0.14.1"
+  },
+  {
+   "name": "stall_bank_after_1_s",
+   "value": 9.061,
+   "unit": "deg",
+   "scenario": "S3",
+   "conditions": {
+    "speed_m_s": null,
+    "mass_kg": 1.0,
+    "cg_x_m": 0.26086
+   },
+   "method": "flown",
+   "estimated_inputs": [
+    "inertia"
+   ],
+   "confidence": "not_confirmed",
+   "core_version": "v0.14.1"
+  },
+  {
+   "name": "ground_run_heading_change",
+   "value": 75.46,
+   "unit": "deg",
+   "scenario": "S9",
+   "conditions": {
+    "speed_m_s": null,
+    "mass_kg": 1.0,
+    "cg_x_m": 0.26086
+   },
+   "method": "flown",
+   "estimated_inputs": [
+    "inertia",
+    "propulsion",
+    "landing_gear"
+   ],
+   "confidence": "not_confirmed",
+   "core_version": "v0.14.1"
+  },
+  {
+   "name": "hand_launch_height_loss",
+   "value": 1.619,
+   "unit": "m",
+   "scenario": "S9",
+   "conditions": {
+    "speed_m_s": null,
+    "mass_kg": 1.0,
+    "cg_x_m": 0.26086
+   },
+   "method": "flown",
+   "estimated_inputs": [
+    "propulsion"
+   ],
+   "confidence": "ok",
+   "core_version": "v0.14.1"
+  },
+  {
+   "name": "flare_elevator_reserve",
+   "value": 0.7529,
+   "unit": "1",
+   "scenario": "S10",
+   "conditions": {
+    "speed_m_s": 9.634,
+    "mass_kg": 1.0,
+    "cg_x_m": 0.26086
+   },
+   "method": "linear",
+   "estimated_inputs": [],
+   "confidence": "ok",
+   "core_version": "v0.14.1"
+  },
+  {
+   "name": "climb_angle",
+   "value": 82.82,
+   "unit": "deg",
+   "scenario": "S11",
+   "conditions": {
+    "speed_m_s": null,
+    "mass_kg": 1.0,
+    "cg_x_m": 0.26086
+   },
+   "method": "flown",
+   "estimated_inputs": [
+    "propulsion"
+   ],
+   "confidence": "not_confirmed",
+   "core_version": "v0.14.1"
+  },
+  {
+   "name": "loop_entry_speed",
+   "value": 9.634,
+   "unit": "m/s",
+   "scenario": "S11",
+   "conditions": {
+    "speed_m_s": null,
+    "mass_kg": 1.0,
+    "cg_x_m": 0.26086
+   },
+   "method": "flown",
+   "estimated_inputs": [
+    "propulsion"
+   ],
+   "confidence": "not_confirmed",
+   "core_version": "v0.14.1"
+  },
+  {
+   "name": "gust_bank_scatter",
+   "value": 18.06,
+   "unit": "deg",
+   "scenario": "S12",
+   "conditions": {
+    "speed_m_s": 13.14,
+    "mass_kg": 1.0,
+    "cg_x_m": 0.26086
+   },
+   "method": "flown",
+   "estimated_inputs": [
+    "inertia"
+   ],
+   "confidence": "ok",
+   "core_version": "v0.14.1"
+  },
+  {
+   "name": "gust_yaw_rate_scatter",
+   "value": 21.84,
+   "unit": "deg/s",
+   "scenario": "S12",
+   "conditions": {
+    "speed_m_s": 13.14,
+    "mass_kg": 1.0,
+    "cg_x_m": 0.26086
+   },
+   "method": "flown",
+   "estimated_inputs": [
+    "inertia"
+   ],
+   "confidence": "not_confirmed",
+   "core_version": "v0.14.1"
+  }
+ ]
+}
