@@ -368,7 +368,7 @@ def rounded(value: Any) -> Any:
 def evaluate(package: dict[str, Any], speed: float | None = None) -> dict[str, Any]:
     speed = speed or package["cruise_speed_m_s"]
     linear = linear_modes(FlightCore(package), speed)
-    result = {"mass_kg": package["mass_kg"], "inertia_kg_m2": package["inertia_kg_m2"], "linear": linear}
+    result = {"mass_kg": package["mass_kg"], "inertia_kg_m2": package["inertia_kg_m2"], "linear": linear, "trim": {"elevator_share": FlightCore(package).trim(speed)["elevator"]}}
     if "dutch_roll" in linear:
         result["rudder_doublet"] = rudder_doublet(FlightCore(package), speed, linear["dutch_roll"]["period_s"])
     result["elevator_step"] = elevator_step(FlightCore(package), speed)
@@ -400,7 +400,7 @@ def package_with_cg(document: dict[str, Any], cg_x_m: float | None = None) -> di
 
 
 def estimated_inputs(package: dict[str, Any]) -> list[str]:
-    signs = {"mass": "Fluggewicht nicht im Dokument, geschätzt", "inertia": "Trägheitsmomente", "missing_mass": "Ohne Masse", "propulsion": "Propeller nicht im Dokument", "landing_gear": "fahrwerk ergänzt"}
+    signs = {"control_travel": "Ruderausschlag", "mass": "Fluggewicht nicht im Dokument, geschätzt", "inertia": "Trägheitsmomente", "missing_mass": "Ohne Masse", "propulsion": "Propeller nicht im Dokument", "landing_gear": "fahrwerk ergänzt"}
     return [name for name, sign in signs.items() if any(sign in line for line in package["assumptions"])]
 
 
@@ -432,7 +432,8 @@ KEY_FIGURES = {
     "stall_bank_after_1_s": ("stall.bank_after_1_s_deg.1", "deg", "S3", MASS_INPUTS, False),
     "ground_run_heading_change": ("take_off.ground.heading_change_after_2_s_deg", "deg", "S9", (*MASS_INPUTS, "propulsion", "landing_gear"), False),
     "hand_launch_height_loss": ("take_off.hand_launch.height_loss_m", "m", "S9", ("propulsion",), True),
-    "flare_elevator_reserve": ("flare.elevator_reserve_share", "1", "S10", (), True),
+    "trim_elevator_share": ("trim.elevator_share", "1", "S1", ("control_travel", CONTROL_EFFECTIVENESS), True),  # of the full travel, positive raises the nose
+    "flare_elevator_reserve": ("flare.elevator_reserve_share", "1", "S10", ("control_travel", CONTROL_EFFECTIVENESS), True),
     "climb_angle": ("climb.climb_angle_deg", "deg", "S11", ("propulsion",), False),
     "loop_entry_speed": ("loop.entry_speed_m_s", "m/s", "S11", ("propulsion",), False),
     "gust_bank_scatter": ("gusts.1.bank_deg", "deg", "S12", MASS_INPUTS, True),
@@ -463,7 +464,7 @@ def key_figures(package: dict[str, Any], result: dict[str, Any], geometry_sha256
             continue
         figure = {
             "name": name, "value": value, "unit": unit, "scenario": scenario, "conditions": {"speed_m_s": speeds.get(scenario, speed)} | conditions,
-            "method": "linear" if path.startswith(("linear", "steady_roll", "flare")) else "flown", "estimated_inputs": [i for i in ("mass", *inputs) if i in estimated or i == CONTROL_EFFECTIVENESS],
+            "method": "linear" if path.startswith(("linear", "steady_roll", "flare", "trim")) else "flown", "estimated_inputs": [i for i in ("mass", *inputs) if i in estimated or i == CONTROL_EFFECTIVENESS],
             "confidence": "ok" if is_confirmed else "not_confirmed", "core_version": version,
         }
         sensitivity = {label: look_up(tree, path) for label, tree in varied.items()}
