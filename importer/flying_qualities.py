@@ -400,7 +400,7 @@ def package_with_cg(document: dict[str, Any], cg_x_m: float | None = None) -> di
 
 
 def estimated_inputs(package: dict[str, Any]) -> list[str]:
-    signs = {"inertia": "Trägheitsmomente", "missing_mass": "Ohne Masse", "propulsion": "nicht im Dokument, geschätzt", "landing_gear": "fahrwerk ergänzt"}
+    signs = {"mass": "Fluggewicht nicht im Dokument, geschätzt", "inertia": "Trägheitsmomente", "missing_mass": "Ohne Masse", "propulsion": "Propeller nicht im Dokument", "landing_gear": "fahrwerk ergänzt"}
     return [name for name, sign in signs.items() if any(sign in line for line in package["assumptions"])]
 
 
@@ -463,7 +463,7 @@ def key_figures(package: dict[str, Any], result: dict[str, Any], geometry_sha256
             continue
         figure = {
             "name": name, "value": value, "unit": unit, "scenario": scenario, "conditions": {"speed_m_s": speeds.get(scenario, speed)} | conditions,
-            "method": "linear" if path.startswith(("linear", "steady_roll", "flare")) else "flown", "estimated_inputs": [i for i in inputs if i in estimated or i == CONTROL_EFFECTIVENESS],
+            "method": "linear" if path.startswith(("linear", "steady_roll", "flare")) else "flown", "estimated_inputs": [i for i in ("mass", *inputs) if i in estimated or i == CONTROL_EFFECTIVENESS],
             "confidence": "ok" if is_confirmed else "not_confirmed", "core_version": version,
         }
         sensitivity = {label: look_up(tree, path) for label, tree in varied.items()}

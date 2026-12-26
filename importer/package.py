@@ -18,6 +18,7 @@ from .surfaces import Surface, control_mix, read_surface, section_frame, strip_e
 GRAVITY = 9.80665
 SEA_LEVEL_DENSITY = 1.225
 ASSUMED_WING_LOADING_KG_M2 = 4.0
+KNOWN_MASSES = json.loads((Path(__file__).parent / "known_masses.json").read_text(encoding="utf-8"))  # for documents without a mass
 GLIDER_ASPECT_RATIO = 8.5
 ALL_MOVING_HINGE = 0.03
 FIN_IMAGE_SHARE = 0.75  # reaches the yaw stability of the Ultra Stick 120 in the wind tunnel, 0.053 per rad
@@ -218,6 +219,10 @@ def build_package(document: dict[str, Any], strength_file: Path | None = None) -
 
     documented = mass_model.from_document(document, surfaces, bodies, reference_center(document, []), assumptions)
     mass_kg = documented[0] if documented else document.get("total_mass_kg")
+    known = KNOWN_MASSES.get(document["name"], {}) if not mass_kg else {}
+    if known:
+        mass_kg = known["mass_kg"]
+        assumptions.append(f"Fluggewicht nicht im Dokument, {'geschätzt vom da3Dalus-Agenten' if known.get('is_estimated') else 'aus Messung oder Bauplanangabe'}: {mass_kg:.2f} kg")
     if not mass_kg:
         mass_kg = ASSUMED_WING_LOADING_KG_M2 * wing.area * max(0.4, min(1.6, span / 1.5))
         assumptions.append(f"Fluggewicht nicht im Dokument, geschätzt: {mass_kg:.2f} kg")
@@ -243,7 +248,11 @@ def build_package(document: dict[str, Any], strength_file: Path | None = None) -
         polar_index: dict = {}
         strips = [strip for i, s in enumerate(surfaces) for strip in build_strips(s, i, center, polars, polar_index)]
         add_fin_images(strips, surfaces, bodies, center)
-        tensor = documented[2] if documented else mass_model.estimate_inertia(mass_kg, center, surfaces, bodies, np.array(nose), [])
+        measured = known.get("inertia_kg_m2")
+        if measured:
+            tensor = np.array([[measured["ixx"], 0.0, measured["ixz"]], [0.0, measured["iyy"], 0.0], [measured["ixz"], 0.0, measured["izz"]]])
+        else:
+            tensor = documented[2] if documented else mass_model.estimate_inertia(mass_kg, center, surfaces, bodies, np.array(nose), [])
         contacts, gear_drag = build_contacts(surfaces, bodies, center, mass_kg, propulsion, has_wheels=not is_glider)
         body_segments = []
         for body in bodies:
@@ -269,7 +278,9 @@ def build_package(document: dict[str, Any], strength_file: Path | None = None) -
         center = np.array([neutral_point - 0.10 * chord, 0.0, center[2]])
         assumptions.append(f"Schwerpunkt nicht im Dokument: 10 % Stabilitätsmaß vor dem berechneten Neutralpunkt, x = {center[0]:.3f} m")
         package = assemble(center)
-    if not documented:
+    if "inertia_kg_m2" in known:
+        assumptions.append("Trägheit aus Messung am echten Flugzeug, Kopplung zwischen Rollen und Gieren als 0 angenommen")
+    elif not documented:
         mass_model.estimate_inertia(mass_kg, center, surfaces, bodies, np.array(nose), assumptions)
     if not is_glider:
         assumptions.append("Spornradfahrwerk ergänzt, im Dokument steht keines")

@@ -1,0 +1,15 @@
+{
+  "AVISTAR_ELITE": {"mass_kg": 3.70, "source": "measured aircraft, da3Dalus aero_kernel/reference/avistar_elite/MEASUREMENTS.md"},
+  "CLOUD_NINER": {"mass_kg": 2.95, "is_estimated": true, "source": "da3Dalus fleet, weight of STING_RAY with the same engine class"},
+  "MAGNUM_60": {"mass_kg": 2.95, "is_estimated": true, "source": "da3Dalus fleet, weight of STING_RAY with the same engine class"},
+  "ME_163B": {"mass_kg": 3.18, "source": "published with the plan: 7 lbs dry"},
+  "RCM_FLYING_WING": {"mass_kg": 1.20, "is_estimated": true, "source": "da3Dalus fleet, equipment named on the plan and estimated airframe"},
+  "RV-7": {"mass_kg": 0.50, "is_estimated": true, "source": "da3Dalus fleet, 33 N/m2 on 0.15 m2"},
+  "SPECTRE": {"mass_kg": 1.41, "is_estimated": true, "source": "da3Dalus fleet, median wing loading of unpowered flying wings"},
+  "ULTRA_STICK_120": {
+    "mass_kg": 8.95,
+    "inertia_kg_m2": {"ixx": 0.6725, "iyy": 0.8894, "izz": 1.5782, "ixz": 0.0},
+    "source": "measured aircraft, da3Dalus aero_kernel/reference/ultra_stick_120/MEASUREMENTS.md; the printed product of inertia is doubtful and taken as 0"
+  },
+  "WIESEL": {"mass_kg": 0.625, "is_estimated": true, "source": "da3Dalus database"}
+}
