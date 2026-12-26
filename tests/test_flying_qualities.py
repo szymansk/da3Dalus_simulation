@@ -30,3 +30,11 @@ def test_yaw_inertia_lengthens_the_dutch_roll(package):
     heavy = with_inertia(package, inertia["ixx"], inertia["iyy"], 1.3 * inertia["izz"], -inertia["ixz"])
     ratio = evaluate(heavy)["linear"]["dutch_roll"]["period_s"] / evaluate(package)["linear"]["dutch_roll"]["period_s"]
     assert 1.05 < ratio < 1.3**0.5 + 0.02
+
+
+def test_flown_manoeuvres_give_plausible_values(package):
+    result = evaluate(package)
+    assert 0.05 < result["elevator_step"]["load_factor_per_degree_of_angle_of_attack"] < 0.4
+    gentle, full = result["aileron_steps"]
+    assert full["largest_roll_rate_deg_s"] > 2 * gentle["largest_roll_rate_deg_s"]
+    assert result["dive_test"]["behaviour"] == "pulls out"

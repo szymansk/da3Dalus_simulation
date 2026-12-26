@@ -1,4 +1,4 @@
-"""Flying qualities without a picture: natural motions about trimmed level flight and a rudder doublet, as JSON.
+"""Flying qualities without a picture: natural motions about trimmed level flight and flown manoeuvres, as JSON.
 
 uv run python -m importer.flying_qualities <document.airplane.json> [--inertia ixx iyy izz ixz] [--speed m/s]
 
@@ -135,6 +135,75 @@ def rudder_doublet(core: FlightCore, speed: float, expected_period: float) -> di
     }
 
 
+def attitude(state: dict[str, float]) -> tuple[float, float]:
+    """Pitch and bank in degrees."""
+    w, x, y, z = (state[key] for key in ("qw", "qx", "qy", "qz"))
+    return float(np.degrees(np.arcsin(np.clip(2 * (w * y - z * x), -1, 1)))), float(np.degrees(np.arctan2(2 * (w * x + y * z), 1 - 2 * (x * x + y * y))))
+
+
+def fly_steps(core: FlightCore, speed: float, seconds: float, stick, trim: dict[str, float]) -> list[dict[str, float]]:
+    """Launch in level flight and fly with fixed sticks; stick(time, state) gives aileron and elevator."""
+    core.set_trim(0, trim["elevator"], 0)
+    core.launch(150, speed)
+    states: list[dict[str, float]] = []
+    for i in range(int(seconds / STEP_S)):
+        aileron, elevator = stick(i * STEP_S, states[-1] if states else None)
+        state = core.step(STEP_S, aileron=aileron, elevator=elevator, throttle=trim["throttle"])
+        states.append(state | dict(zip(("pitch_deg", "bank_deg"), attitude(state))) | {"time": (i + 1) * STEP_S})
+        if state["crashed"]:
+            break
+    return states
+
+
+def elevator_step(core: FlightCore, speed: float, size: float = 0.1) -> dict[str, Any]:
+    """S2: a small pull, as the difference to the flight without it."""
+    trim = core.trim(speed)
+    pulled = fly_steps(core, speed, 1.5, lambda time, _: (0, size if time >= 0.3 else 0), trim)
+    level = fly_steps(core, speed, 1.5, lambda *_: (0, 0), trim)
+    times = np.array([state["time"] for state in pulled]) - 0.3
+    load, alpha = (np.array([a[key] - b[key] for a, b in zip(pulled, level)]) for key in ("load_factor", "alpha_deg"))
+    peak = int(np.argmax(load))
+    return {"stick_share": size, "largest_extra_load_factor": load[peak], "time_to_largest_load_factor_s": times[peak], "load_factor_per_degree_of_angle_of_attack": load[peak] / alpha[peak]}
+
+
+def aileron_step(core: FlightCore, speed: float, size: float) -> dict[str, Any]:
+    """S4: from level flight, stick held until the bank has passed 60 degrees."""
+    trim = core.trim(speed)
+    states = fly_steps(core, speed, 3.0, lambda time, _: (size, 0), trim)
+    passed = next((i for i, state in enumerate(states) if state["bank_deg"] >= 60), None)
+    flown = states[: passed + 1] if passed is not None else states
+    return {
+        "stick_share": size, "time_to_60_deg_bank_s": flown[-1]["time"] if passed is not None else None,
+        "largest_roll_rate_deg_s": np.degrees(max(state["p"] for state in flown)),
+        "largest_sideslip_change_deg": max(abs(state["beta_deg"] - flown[0]["beta_deg"]) for state in flown),
+    }
+
+
+def dive_test(core: FlightCore, speed: float) -> dict[str, Any]:
+    """S7: push to 30 degrees nose down, then let go of the elevator; the wings are held level by a simple autopilot."""
+    trim, released_at = core.trim(speed), [None]
+
+    def stick(time: float, state: dict[str, float] | None) -> tuple[float, float]:
+        if state is None:
+            return 0, 0
+        if released_at[0] is None and state["pitch_deg"] <= -30:
+            released_at[0] = time
+        level = float(np.clip(-0.01 * state["bank_deg"] - 0.03 * state["p"], -0.3, 0.3))
+        return level, -0.5 if released_at[0] is None else 0
+
+    states = fly_steps(core, speed, 8.0, stick, trim)
+    if released_at[0] is None:
+        return {"behaviour": "30 degrees not reached"}
+    free = [state for state in states if state["time"] > released_at[0]]
+    level = next((state for state in free if state["pitch_deg"] >= 0), None)
+    steepest = min(state["pitch_deg"] for state in free)
+    behaviour = "crashed" if free[-1]["crashed"] and level is None else "pulls out" if level else "steepens" if free[-1]["pitch_deg"] < -35 else "stays in the dive"
+    return {
+        "behaviour": behaviour, "time_to_level_s": level["time"] - released_at[0] if level else None, "steepest_pitch_deg": steepest,
+        "height_loss_m": (level or free[-1])["down"] - free[0]["down"], "largest_load_factor": max(state["load_factor"] for state in free),
+    }
+
+
 def rounded(value: Any) -> Any:
     if isinstance(value, dict):
         return {key: rounded(entry) for key, entry in value.items()}
@@ -149,6 +218,10 @@ def evaluate(package: dict[str, Any], speed: float | None = None) -> dict[str, A
     result = {"mass_kg": package["mass_kg"], "inertia_kg_m2": package["inertia_kg_m2"], "linear": linear}
     if "dutch_roll" in linear:
         result["rudder_doublet"] = rudder_doublet(FlightCore(package), speed, linear["dutch_roll"]["period_s"])
+    result["elevator_step"] = elevator_step(FlightCore(package), speed)
+    has_ailerons = any(strip["mix"].get("aileron") for strip in package["strips"])
+    result["aileron_steps"] = [] if not has_ailerons else [aileron_step(FlightCore(package), speed, size) for size in (0.3, 1.0)]
+    result["dive_test"] = dive_test(FlightCore(package), speed)
     return rounded(result)
 
 
