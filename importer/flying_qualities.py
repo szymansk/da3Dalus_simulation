@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import copy
 import json
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -19,7 +20,7 @@ import numpy as np
 from scipy.optimize import least_squares
 
 from .document import load_document_file
-from .flight_core import FlightCore
+from .flight_core import REPOSITORY, FlightCore
 from .package import GRAVITY, build_package
 
 STEP_S = 0.005
@@ -240,6 +241,122 @@ def stall_scatter(package: dict[str, Any], speed: float) -> dict[str, Any]:
     return {"flights": len(flights), "stalled": sum(flight["stalled"] for flight in flights)} | {key: [min(f[key] for f in flights), max(f[key] for f in flights)] for key in keys}
 
 
+def steady_roll_rate(core: FlightCore, speed: float, deflection_deg: float | None = None) -> dict[str, float]:
+    """S4: roll rate in deg/s at which the damping balances the ailerons, without sideslip."""
+    package, trim = core.aircraft, core.trim(speed)
+    full = max(strip["max_trailing_edge_down_deg"] for strip in package["strips"] if strip["mix"].get("aileron"))
+    share = 1.0 if deflection_deg is None else deflection_deg / full
+    low, high = 0.0, 60.0
+    for _ in range(40):
+        rate = (low + high) / 2
+        moment = core.steady_loads(speed, trim["alpha_deg"], 0, (rate, 0, 0), aileron=share, elevator=trim["elevator"])[3]
+        low, high = (rate, high) if moment > 0 else (low, rate)
+    return {"deflection_deg": share * full, "speed_m_s": speed, "roll_rate_deg_s": np.degrees(rate), "helix_angle": rate * package["reference"]["span_m"] / (2 * speed)}
+
+
+def heading_deg(state: dict[str, float]) -> float:
+    w, x, y, z = (state[key] for key in ("qw", "qx", "qy", "qz"))
+    return float(np.degrees(np.arctan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z))))
+
+
+def take_off(package: dict[str, Any], stall_speed: float) -> dict[str, Any]:
+    """S9: full throttle with neutral sticks, from the ground for two seconds and thrown at 1.2 times the stall speed."""
+    result: dict[str, Any] = {}
+    trim = FlightCore(package).trim(1.5 * stall_speed)
+    if any(contact["is_wheel"] for contact in package["contacts"]):
+        core = FlightCore(package)
+        core.set_trim(0, trim["elevator"], 0)
+        core.place_on_ground()
+        states = [core.step(STEP_S, throttle=1.0) for _ in range(int(2 / STEP_S))]
+        result["ground"] = {"heading_change_after_2_s_deg": heading_deg(states[-1]), "speed_after_2_s_m_s": states[-1]["airspeed"], "airborne_after_2_s": not states[-1]["on_ground"], "crashed": bool(states[-1]["crashed"])}
+    core = FlightCore(package)
+    core.set_trim(0, trim["elevator"], 0)
+    core.launch(100, 1.2 * stall_speed)
+    states = [core.step(STEP_S, throttle=1.0) for _ in range(int(4 / STEP_S))]
+    lowest = max(range(len(states)), key=lambda i: states[i]["down"])
+    result["hand_launch"] = {"height_loss_m": max(0.0, states[lowest]["down"] + 100), "bank_after_2_s_deg": attitude(states[int(2 / STEP_S)])[1]}
+    return result
+
+
+def flare_reserve(core: FlightCore, stall_speed: float) -> dict[str, float]:
+    """S10: elevator for level flight at 1.1 times the stall speed. A flown landing would mostly judge the autopilot."""
+    trim = core.trim(1.1 * stall_speed)
+    return {"elevator_share": trim["elevator"], "elevator_reserve_share": 1 - trim["elevator"], "angle_of_attack_deg": trim["alpha_deg"]} if trim["converged"] else {}
+
+
+def climb(core: FlightCore, speed: float) -> dict[str, float]:
+    """S11: steady climb at full throttle; the autopilot holds the airspeed."""
+    trim = core.trim(speed)
+    has_ailerons = any(strip["mix"].get("aileron") for strip in core.aircraft["strips"])
+    core.set_trim(0, trim["elevator"], 0)
+    core.launch(150, speed)
+    state, elevator, states = None, 0.0, []
+    for _ in range(int(15 / STEP_S)):
+        level = 0.0
+        if state:
+            level = float(np.clip(-0.01 * attitude(state)[1] - 0.03 * state["p"], -0.3, 0.3))
+            wanted = np.clip(attitude(state)[0] + 4 * (state["airspeed"] - speed), -30, 80)
+            elevator = float(np.clip(elevator + STEP_S * (0.05 * (wanted - attitude(state)[0]) - 1.5 * state["q"]), -0.6, 0.6))
+        state = core.step(STEP_S, aileron=level if has_ailerons else 0, rudder=0 if has_ailerons else level, elevator=elevator, throttle=1.0)
+        states.append(state)
+    last = states[-int(5 / STEP_S):]
+    rate, airspeed = -np.mean([s["vd"] for s in last]), np.mean([s["airspeed"] for s in last])
+    return {"climb_rate_m_s": rate, "climb_angle_deg": np.degrees(np.arcsin(np.clip(rate / airspeed, -1, 1))), "airspeed_m_s": airspeed}
+
+
+def loops(package: dict[str, Any], entry_speed: float, elevator: float) -> dict[str, float] | None:
+    """One full turn in pitch without losing more than half the entry height; None when it fails."""
+    core, throttle = FlightCore(package), 0.0 if package["is_glider"] else 1.0
+    core.set_trim(0, core.trim(max(entry_speed, 1.0))["elevator"], 0)
+    core.launch(150, entry_speed)
+    turned = 0.0
+    loads, moments, heights = [], [], []
+    for _ in range(int(8 / STEP_S)):
+        state = core.step(STEP_S, elevator=elevator, throttle=throttle)
+        turned += np.degrees(state["q"]) * STEP_S
+        loads.append(state["load_factor"])
+        moments.append(max(abs(state["root_moment_right"]), abs(state["root_moment_left"])))
+        heights.append(-state["down"])
+        if state["crashed"] or min(heights) < 140 or abs(attitude(state)[1]) > 60 and abs(attitude(state)[0]) < 45 and turned < 90:
+            return None
+        if turned >= 360:
+            return {"elevator_share": elevator, "largest_load_factor": max(loads), "largest_root_moment_nm": max(moments), "height_m": max(heights) - 150}
+    return None
+
+
+def smallest_loop(package: dict[str, Any], stall_speed: float) -> dict[str, Any]:
+    """S11: slowest level entry from which a loop succeeds, at full throttle (gliders without power), over several constant elevator positions."""
+    for speed in np.arange(1.1, 4.01, 0.1) * stall_speed:
+        for elevator in (0.3, 0.5, 0.7, 1.0):
+            flown = loops(package, float(speed), elevator)
+            if flown:
+                return {"possible": True, "entry_speed_m_s": float(speed), "entry_speed_over_stall_speed": float(speed / stall_speed)} | flown
+    return {"possible": False}
+
+
+def gusts(package: dict[str, Any], speed: float, wind_speed: float, flights: int = 12) -> dict[str, float]:
+    """S12: scatter over several four second flights with fixed sticks at 50 m, against a flight in calm air."""
+    core = FlightCore(package)
+    trim = core.trim(speed)
+    core.set_trim(0, trim["elevator"], 0)
+
+    def fly() -> np.ndarray:
+        core.launch(50, speed)
+        rows = []
+        for _ in range(int(4 / STEP_S)):
+            state = core.step(STEP_S, throttle=trim["throttle"])
+            rows.append([*attitude(state), heading_deg(state), np.degrees(state["r"]), state["load_factor"]])
+        return np.array(rows[int(0.3 / STEP_S):])  # without the jump into the gusty air at launch
+
+    core.set_weather(0, 0, 0, 0)
+    calm = fly()
+    core.set_weather(wind_speed, 0, 1.0, 0)
+    differences = np.array([fly() - calm for _ in range(flights)])
+    spread = np.sqrt(np.mean(differences**2, axis=(0, 1)))
+    return {"mean_wind_m_s": wind_speed, "pitch_deg": spread[0], "bank_deg": spread[1], "yaw_angle_deg": spread[2], "yaw_rate_deg_s": spread[3],
+            "largest_load_factor": float((differences[:, :, 4] + calm[:, 4]).max()), "smallest_load_factor": float((differences[:, :, 4] + calm[:, 4]).min())}
+
+
 def rounded(value: Any) -> Any:
     if isinstance(value, dict):
         return {key: rounded(entry) for key, entry in value.items()}
@@ -259,7 +376,88 @@ def evaluate(package: dict[str, Any], speed: float | None = None) -> dict[str, A
     result["aileron_steps"] = [] if not has_ailerons else [aileron_step(FlightCore(package), speed, size) for size in (0.3, 1.0)]
     result["dive_test"] = dive_test(FlightCore(package), speed)
     result["stall"] = stall_scatter(package, speed)
+    stall_speed = package["cruise_speed_m_s"] / 1.5
+    if has_ailerons:
+        result["steady_roll"] = steady_roll_rate(FlightCore(package), speed)
+    if not package.get("is_glider"):
+        result["take_off"] = take_off(package, stall_speed)
+        result["climb"] = climb(FlightCore(package), speed)
+    result["flare"] = flare_reserve(FlightCore(package), stall_speed)
+    result["loop"] = smallest_loop(package, stall_speed)
+    result["gusts"] = [gusts(package, speed, wind_speed) for wind_speed in (3.0, 7.0)]
     return rounded(result)
+
+
+def estimated_inputs(package: dict[str, Any]) -> list[str]:
+    signs = {"inertia": "Trägheitsmomente", "missing_mass": "Ohne Masse", "propulsion": "nicht im Dokument, geschätzt", "landing_gear": "fahrwerk ergänzt"}
+    return [name for name, sign in signs.items() if any(sign in line for line in package["assumptions"])]
+
+
+def core_version() -> str:
+    described = subprocess.run(["git", "describe", "--tags", "--always", "--dirty"], cwd=REPOSITORY, capture_output=True, text=True)
+    return described.stdout.strip() or "unknown"
+
+
+# Key figure -> place in the result of evaluate, unit, scenario, inputs it hangs on, whether it is confirmed.
+MASS_INPUTS = ("inertia", "missing_mass")
+KEY_FIGURES = {
+    "phugoid_period": ("linear.phugoid.period_s", "s", "S1", (), True),
+    "phugoid_damping_ratio": ("linear.phugoid.damping_ratio", "1", "S1", (), True),
+    "short_period_frequency": ("linear.short_period.frequency_rad_s", "rad/s", "S2", MASS_INPUTS, True),
+    "short_period_damping_ratio": ("linear.short_period.damping_ratio", "1", "S2", MASS_INPUTS, True),
+    "roll_time_constant": ("linear.roll.time_constant_s", "s", "S4", MASS_INPUTS, True),
+    "spiral_time_to_double": ("linear.spiral.time_to_double_s", "s", "S6", (), True),
+    "spiral_time_constant": ("linear.spiral.time_constant_s", "s", "S6", (), True),
+    "dutch_roll_period": ("linear.dutch_roll.period_s", "s", "S5", MASS_INPUTS, True),
+    "dutch_roll_damping_ratio": ("linear.dutch_roll.damping_ratio", "1", "S5", MASS_INPUTS, False),
+    "load_factor_per_degree": ("elevator_step.load_factor_per_degree_of_angle_of_attack", "g/deg", "S2", MASS_INPUTS, True),
+    "time_to_60_deg_bank": ("aileron_steps.1.time_to_60_deg_bank_s", "s", "S4", MASS_INPUTS, True),
+    "steady_roll_rate": ("steady_roll.roll_rate_deg_s", "deg/s", "S4", (), True),
+    "dive_recovery_time": ("dive_test.time_to_level_s", "s", "S7", (), True),
+    "dive_recovery_height_loss": ("dive_test.height_loss_m", "m", "S7", (), True),
+    "stall_height_loss": ("stall.height_loss_m.1", "m", "S3", MASS_INPUTS, True),
+    "stall_bank_after_1_s": ("stall.bank_after_1_s_deg.1", "deg", "S3", MASS_INPUTS, False),
+    "ground_run_heading_change": ("take_off.ground.heading_change_after_2_s_deg", "deg", "S9", (*MASS_INPUTS, "propulsion", "landing_gear"), False),
+    "hand_launch_height_loss": ("take_off.hand_launch.height_loss_m", "m", "S9", ("propulsion",), True),
+    "flare_elevator_reserve": ("flare.elevator_reserve_share", "1", "S10", (), True),
+    "climb_angle": ("climb.climb_angle_deg", "deg", "S11", ("propulsion",), True),
+    "loop_entry_speed": ("loop.entry_speed_m_s", "m/s", "S11", ("propulsion",), True),
+    "gust_bank_scatter": ("gusts.1.bank_deg", "deg", "S12", MASS_INPUTS, True),
+    "gust_yaw_rate_scatter": ("gusts.1.yaw_rate_deg_s", "deg/s", "S12", MASS_INPUTS, False),
+}
+
+
+def key_figures(package: dict[str, Any], result: dict[str, Any], geometry_sha256: str | None = None) -> dict[str, Any]:
+    """The record agreed with da3Dalus (da3Dalus#1589): one entry per key figure, the set belongs to one geometry."""
+
+    def look_up(tree: Any, path: str) -> Any:
+        for key in path.split("."):
+            tree = tree[int(key)] if isinstance(tree, list) and int(key) < len(tree) else tree.get(key) if isinstance(tree, dict) else None
+        return tree
+
+    speed, estimated, version = result["linear"]["speed_m_s"], estimated_inputs(package), core_version()
+    varied = {}
+    if any(name in estimated for name in MASS_INPUTS):
+        for label, factor in (("inertia_minus_30_percent", 0.7), ("inertia_plus_30_percent", 1.3)):
+            scaled = package | {"inertia_kg_m2": {key: factor * value for key, value in package["inertia_kg_m2"].items()}}
+            varied[label] = {"linear": rounded(linear_modes(FlightCore(scaled), speed))}
+    conditions = {"mass_kg": package["mass_kg"], "cg_x_m": round(float(package["center_of_gravity_document_m"][0]), 5)}
+    speeds = {"S3": None, "S9": None, "S10": round(1.1 * package["cruise_speed_m_s"] / 1.5, 3), "S11": None}
+    figures = []
+    for name, (path, unit, scenario, inputs, is_confirmed) in KEY_FIGURES.items():
+        value = look_up(result, path)
+        if value is None:
+            continue
+        figure = {
+            "name": name, "value": value, "unit": unit, "scenario": scenario, "conditions": {"speed_m_s": speeds.get(scenario, speed)} | conditions,
+            "method": "linear" if path.startswith(("linear", "steady_roll", "flare")) else "flown", "estimated_inputs": [i for i in inputs if i in estimated],
+            "confidence": "ok" if is_confirmed else "not_confirmed", "core_version": version,
+        }
+        sensitivity = {label: look_up(tree, path) for label, tree in varied.items()}
+        if path.startswith("linear") and any(value is not None for value in sensitivity.values()):
+            figure["sensitivity"] = sensitivity
+        figures.append(figure)
+    return {"geometry_sha256": geometry_sha256, "aircraft": package["name"], "figures": figures}
 
 
 def main() -> None:
@@ -267,12 +465,18 @@ def main() -> None:
     parser.add_argument("document", type=Path)
     parser.add_argument("--inertia", nargs=4, type=float, metavar=("IXX", "IYY", "IZZ", "IXZ"), help="tensor entries in kg m^2")
     parser.add_argument("--speed", type=float, help="airspeed in m/s, default 1.5 times the stall speed")
+    parser.add_argument("--key-figures", action="store_true", help="only the record for da3Dalus")
+    parser.add_argument("--geometry-sha256", help="state of the geometry in da3Dalus the document was exported from")
     arguments = parser.parse_args()
     package = build_package(copy.deepcopy(load_document_file(arguments.document)))[0]
     if arguments.inertia:
         package = with_inertia(package, *arguments.inertia)
-    result = {"name": package["name"], "inertia_is_estimated": not arguments.inertia and any("Trägheitsmomente" in a for a in package["assumptions"])}
-    print(json.dumps(result | evaluate(package, arguments.speed), indent=1, ensure_ascii=False))
+    result = evaluate(package, arguments.speed)
+    if arguments.key_figures:
+        result = key_figures(package, result, arguments.geometry_sha256)
+    else:
+        result = {"name": package["name"], "estimated_inputs": estimated_inputs(package)} | result
+    print(json.dumps(result, indent=1, ensure_ascii=False))
 
 
 if __name__ == "__main__":

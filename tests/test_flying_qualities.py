@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from importer.document import load_document_file
-from importer.flying_qualities import evaluate, with_inertia
+from importer.flying_qualities import evaluate, key_figures, with_inertia
 from importer.package import build_package
 
 DOCUMENT = Path(__file__).resolve().parent / "data" / "ultra_mini_stick.airplane.json"
@@ -38,3 +38,12 @@ def test_flown_manoeuvres_give_plausible_values(package):
     gentle, full = result["aileron_steps"]
     assert full["largest_roll_rate_deg_s"] > 2 * gentle["largest_roll_rate_deg_s"]
     assert result["dive_test"]["behaviour"] == "pulls out"
+
+
+def test_key_figures_carry_their_origin(package):
+    record = key_figures(package, evaluate(package), "abc")
+    figures = {figure["name"]: figure for figure in record["figures"]}
+    assert record["geometry_sha256"] == "abc"
+    assert {figure["scenario"] for figure in record["figures"]} >= {"S1", "S2", "S4", "S5", "S7", "S12"}
+    assert figures["dutch_roll_damping_ratio"]["confidence"] == "not_confirmed"
+    assert all(figure["unit"] and figure["core_version"] and figure["conditions"]["mass_kg"] > 0 for figure in record["figures"])
