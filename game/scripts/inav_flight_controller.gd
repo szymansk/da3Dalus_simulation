@@ -1,5 +1,8 @@
 class_name InavFlightController
 extends Node
+
+signal autotrim_changed(text: String)
+
 ## Runs the real INAV firmware as a separate program and lets it steer the aircraft.
 ## The program comes with the INAV Configurator; nothing of INAV is part of this simulation.
 
@@ -18,7 +21,14 @@ const DISARM_TIME := 0.7
 const STATUS_INTERVAL := 0.1
 const MSP2_INAV_STATUS := 0x2000
 const MSP_BOXIDS := 119
+const MSP_SERVO_CONFIGURATIONS := 120
+const SERVO_RECORD_BYTES := 14
 const ARMED_FLAG := 1 << 2
+const AUTOTRIM_BOX := 37
+## INAV averages the servo positions for 2 s (SERVO_AUTOTRIM_TIMER_MS in flight/servos.c).
+const AUTOTRIM_TIME := 2.3
+## INAV itself waits 0.5 s after switching off before it stores (fc/fc_core.c, line 902).
+const SAVE_TIME_MS := 1200
 ## Position of the switch on channel 6 -> INAV's box number (fc_msp_box.c, permanentId). Acro has no box.
 const MODES := [
 	{"name": "Manuell", "boxes": [12]},
@@ -57,6 +67,8 @@ var mode := DEFAULT_MODE
 var link := InavLink.new()
 var screen := InavScreen.new()
 var active_boxes := {}  # INAV's box number -> true
+var wants_autotrim := false
+var servo_middles := PackedInt32Array()  # microseconds: roll, pitch, yaw
 
 var _aircraft_name := ""
 var _process_id := -1
@@ -73,6 +85,9 @@ var _until_status := 0.0
 var _wants_to_arm := false
 var _held := 0.0
 var _last_switch := -1
+var _last_autotrim_switch := -1
+var _autotrim_time := 0.0
+var _last_values := []  # arguments of the latest InavLink.measurements
 var _box_order := PackedByteArray()  # which box each bit of the status stands for
 
 
@@ -155,6 +170,23 @@ func is_mode_active() -> bool:
 	return true
 
 
+## INAV has new servo centers. It stores them when it is switched off while the switch is still on.
+func is_autotrim_measured() -> bool:
+	return _autotrim_time > AUTOTRIM_TIME
+
+
+## INAV refuses to arm with this mode switched on, so it can only begin in flight.
+func set_autotrim(is_on: bool) -> void:
+	if state != State.ARMED or is_on == wants_autotrim:
+		return
+	if is_on:
+		autotrim_changed.emit("Autotrim misst: 2 Sekunden ruhig geradeaus fliegen")
+	else:
+		autotrim_changed.emit("Autotrim aus, die alte Trimmung gilt wieder" if is_autotrim_measured() else "Autotrim abgebrochen")
+	wants_autotrim = is_on
+	_autotrim_time = 0.0
+
+
 func is_holding() -> bool:
 	return state in [State.STARTING, State.CONFIGURING, State.READY]
 
@@ -195,6 +227,10 @@ func start(data: Dictionary, trim: Dictionary) -> void:
 
 
 func stop() -> void:
+	if state == State.ARMED and is_autotrim_measured():
+		_disarm_to_store_trim()
+	wants_autotrim = false
+	_autotrim_time = 0.0
 	_stream.disconnect_from_host()
 	link.close()
 	screen.close()
@@ -203,6 +239,18 @@ func stop() -> void:
 		OS.kill(_process_id)
 	_process_id = -1
 	state = State.OFF
+
+
+## Without this INAV would be ended before it has stored the new servo centers.
+func _disarm_to_store_trim() -> void:
+	if _process_id <= 0 or not OS.is_process_running(_process_id) or _last_values.is_empty():
+		return
+	var channels: PackedFloat32Array = _last_values[3]
+	channels[4] = 0.0
+	var start := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - start < SAVE_TIME_MS:
+		link.fetch_commands(InavLink.measurements(_last_values[0], _last_values[1], _last_values[2], channels))
+		OS.delay_msec(10)
 
 
 func _exit_tree() -> void:
@@ -220,6 +268,10 @@ func update(pose: Transform3D, velocity: Vector3, telemetry: Dictionary, pilot: 
 	if pilot.inav_switch != _last_switch and pilot.inav_switch >= 0:
 		mode = SWITCH_MODES[pilot.inav_switch]
 	_last_switch = pilot.inav_switch
+	# A switch that is already on at the start waits until it has been off once.
+	if pilot.autotrim_switch != _last_autotrim_switch and pilot.autotrim_switch >= 0 and _last_autotrim_switch >= 0:
+		set_autotrim(pilot.autotrim_switch == 1)
+	_last_autotrim_switch = pilot.autotrim_switch
 	var measured := telemetry
 	if is_holding():
 		# Held at the start: an aircraft at rest, whatever speed it will be released with.
@@ -229,7 +281,8 @@ func update(pose: Transform3D, velocity: Vector3, telemetry: Dictionary, pilot: 
 		velocity = Vector3.ZERO
 	var is_live := state == State.ARMED
 	var channels := PackedFloat32Array([pilot.aileron if is_live else 0.0, -pilot.elevator if is_live else 0.0, pilot.throttle if is_live else 0.0, pilot.rudder if is_live else 0.0,
-		1.0 if _wants_to_arm else 0.0, (mode + 0.5) / MODES.size() if is_live else (DEFAULT_MODE + 0.5) / MODES.size(), 0.0, 0.0])
+		1.0 if _wants_to_arm else 0.0, (mode + 0.5) / MODES.size() if is_live else (DEFAULT_MODE + 0.5) / MODES.size(), 1.0 if wants_autotrim else 0.0, 0.0])
+	_last_values = [pose, velocity, measured, channels]
 	link.fetch_commands(InavLink.measurements(pose, velocity, measured, channels))
 	_talk(delta)
 
@@ -270,12 +323,30 @@ func _talk(delta: float) -> void:
 			if _until_status <= 0.0:
 				_until_status = STATUS_INTERVAL
 				_stream.put_data(_request(MSP2_INAV_STATUS))
+				_stream.put_data(_request(MSP_SERVO_CONFIGURATIONS))
 				if _box_order.is_empty():
 					_stream.put_data(_request(MSP_BOXIDS))
+			if state == State.ARMED and wants_autotrim and active_boxes.has(AUTOTRIM_BOX):
+				var was_measured := is_autotrim_measured()
+				_autotrim_time += delta
+				if is_autotrim_measured() and not was_measured:
+					autotrim_changed.emit("Autotrim fertig: %s\nEingeschaltet lassen, dann speichert INAV beim Neustart (R)" % trim_text())
 			if state == State.READY:
 				_held += delta
+				if wants_autotrim and _held > DISARM_TIME / 2.0:
+					# Stored by now. INAV would not arm with the mode still on.
+					if is_autotrim_measured():
+						autotrim_changed.emit("Autotrim gespeichert (%s)" % trim_text())
+					wants_autotrim = false
+					_autotrim_time = 0.0
 				# The switch has to be off once before INAV accepts it.
 				_wants_to_arm = _held > DISARM_TIME and message == ""
+
+
+func trim_text() -> String:
+	if servo_middles.size() < 3:
+		return "Werte unbekannt"
+	return "Quer %+d, Höhe %+d, Seite %+d µs" % [servo_middles[0] - 1500, servo_middles[1] - 1500, servo_middles[2] - 1500]
 
 
 func _rearm() -> void:
@@ -376,6 +447,7 @@ func _configuration(data: Dictionary, trim: Dictionary) -> PackedStringArray:
 			var low := 1000 + position * 1000 / MODES.size()
 			lines.append("aux %d %d 1 %d %d" % [number, box, floori(low / 25.0) * 25, floori((low + 1000 / MODES.size()) / 25.0) * 25])
 			number += 1
+	lines.append("aux %d %d 2 1700 2100" % [number, AUTOTRIM_BOX])
 	return lines
 
 
@@ -439,6 +511,10 @@ func _read_status() -> void:
 			_take_status(_received.decode_u32(8 + 9))
 		elif is_valid and _received.decode_u16(4) == MSP_BOXIDS:
 			_box_order = _received.slice(8, 8 + length)
+		elif is_valid and _received.decode_u16(4) == MSP_SERVO_CONFIGURATIONS and length >= 4 * SERVO_RECORD_BYTES:
+			servo_middles.clear()
+			for servo in range(1, 4):  # as assigned by the smix lines
+				servo_middles.append(_received.decode_u16(8 + servo * SERVO_RECORD_BYTES + 4))
 		_received = _received.slice(length + 9)
 
 

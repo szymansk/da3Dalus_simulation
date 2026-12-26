@@ -41,6 +41,7 @@ func _ready() -> void:
 	_show_site(0)
 	add_child(pilot)
 	add_child(controller)
+	controller.autotrim_changed.connect(func(text: String) -> void: hud.show_notice(text, 5.0))
 	add_child(camera)
 	add_child(hud)
 	add_child(menu)
@@ -313,6 +314,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_is_paused = not _is_paused
 		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6:
 			controller.mode = key.physical_keycode - KEY_1
+		KEY_7:
+			if controller.state == InavFlightController.State.ARMED:
+				controller.set_autotrim(not controller.wants_autotrim)
+			else:
+				hud.show_notice("Autotrim geht nur im Flug mit INAV")
 		KEY_F:
 			pilot.flap = 0.0 if pilot.flap > 0.5 else 1.0
 
@@ -375,6 +381,7 @@ func _active_settings() -> Array:
 		for i in InavFlightController.MODES.size():
 			modes.append(["%d %s" % [i + 1, InavFlightController.NAMES_ON_SCREEN[i]], i == controller.mode])
 		lines.append({"title": "INAV", "choices": modes, "is_pending": not controller.is_mode_active(), "announce": "INAV"})
+		lines.append({"title": "Trimmung", "choices": [["7 Autotrim", controller.wants_autotrim]], "is_pending": not controller.is_autotrim_measured()})
 	else:
 		lines.append({"title": "INAV", "choices": [["aus, im Menü einschaltbar" if controller.state == InavFlightController.State.OFF else "gestört", false]]})
 	var views := []

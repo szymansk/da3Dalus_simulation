@@ -30,6 +30,8 @@ func _ready() -> void:
 			await _inav_display(arguments[1])
 		"inav_stall":
 			await _inav_stall()
+		"inav_autotrim":
+			await _inav_autotrim(arguments[1])
 		"inav_takeoff":
 			await _inav_takeoff(arguments[1])
 		"inav_fleet":
@@ -145,6 +147,8 @@ func _transmitter(folder: String) -> void:
 	_move_axis(7, 0.0)
 	_move_axis(5, 1.0)
 	await _wait(0.9)
+	_move_axis(4, 1.0)
+	await _wait(0.9)
 	main._setup.advance()
 	var profile := main.pilot.profile
 	_check(profile.get("throttle", {}).get("axis", -1) == 2 and profile.get("aileron", {}).get("axis", -1) == 0 and profile.get("elevator", {}).get("axis", -1) == 1 and profile.get("rudder", {}).get("axis", -1) == 3, "finds all four channels")
@@ -155,6 +159,21 @@ func _transmitter(folder: String) -> void:
 		await _wait(0.1)
 		switched.append(main.pilot.inav_switch)
 	_check(switched == [0, 1, 2], "the switch has three INAV modes", switched)
+	switched.clear()
+	for position: float in [-1.0, 1.0]:
+		_move_axis(4, position)
+		await _wait(0.1)
+		switched.append(main.pilot.autotrim_switch)
+	_check(switched == [0, 1], "the autotrim switch is off and on", switched)
+	_move_axis(4, -1.0)
+	await _wait(0.1)
+	main._open_setup()
+	main._setup._begin_with_autotrim()
+	await _wait(0.1)
+	_move_axis(4, 1.0)
+	await _wait(0.9)
+	_check(main._setup._draft == main.pilot.profile, "the autotrim switch can be assigned on its own", main._setup._draft.get("inav_autotrim"))
+	main._setup.finished.emit()
 	main.start_flight("res://aircraft/extra_300_ep", Main.Start.AIR)
 	_sticks(0.95, 1.0, 0.95, -1.0)
 	await _wait(0.1)
@@ -610,6 +629,68 @@ func _inav_stall() -> void:
 		await _wait(2.0)
 		_check(main.controller.is_mode_active() and not main.controller.active_boxes.has(27), "INAV goes on after %d ms" % stall, _screen_text().split("\n")[15].strip_edges())
 	InavFlightController.choose_for("SONAS_40", false)
+
+
+## A badly trimmed aircraft: INAV's autotrim learns the servo centers and keeps them for the next flights.
+func _inav_autotrim(folder: String) -> void:
+	main.pilot.is_overridden = true
+	main.weather.settings.merge(Weather.PRESETS["Ruhiger Morgen"], true)
+	InavFlightController.choose_for("SONAS_40", true)
+	var controller := main.controller
+	var pilot := main.pilot
+	pilot.autotrim_switch = 0
+	await _start_mistrimmed()
+	var before := controller.servo_middles.duplicate()
+	await _wait(3.0)
+	pilot.autotrim_switch = 1
+	await _wait(1.0)
+	_check(controller.active_boxes.has(InavFlightController.AUTOTRIM_BOX) and not controller.is_autotrim_measured(), "the switch starts INAV's autotrim", controller.active_boxes.keys())
+	await _shoot(folder, "inav_autotrim")
+	await _wait(2.5)
+	var measured := controller.servo_middles.duplicate()
+	_check(controller.is_autotrim_measured() and absi(measured[0] - before[0]) > 20, "INAV has new servo centers", "%s -> %s" % [before, measured])
+	main.camera.view = FlightCamera.View.CHASE
+	await _shoot(folder, "inav_autotrim_measured")
+	pilot.autotrim_switch = 0
+	await _wait(0.5)
+	_check(controller.servo_middles == before, "switched off, the old ones are back", controller.servo_middles)
+	pilot.autotrim_switch = 1
+	await _wait(3.5)
+	measured = controller.servo_middles.duplicate()
+	await _start_mistrimmed()
+	_check(controller.state == InavFlightController.State.ARMED and not controller.wants_autotrim, "INAV arms again although the switch is still on", controller.message)
+	_check(controller.servo_middles == measured, "the restart keeps the new centers", "%s, before %s" % [controller.servo_middles, measured])
+	controller.mode = 0
+	await _wait(2.0)
+	_check(absf(_bank()) < 15.0, "without stabilisation it now flies almost level", "%.0f°" % _bank())
+	controller.mode = 2
+	controller.stop()
+	await _start_mistrimmed()
+	_check(controller.servo_middles == measured, "a new start of INAV keeps them", controller.servo_middles)
+	pilot.autotrim_switch = 0
+	_set_mistrim(-0.05)
+	await _wait(3.0)
+	pilot.autotrim_switch = 1
+	await _wait(3.5)
+	measured = controller.servo_middles.duplicate()
+	controller.stop()
+	await _start_mistrimmed()
+	_check(controller.servo_middles == measured, "quitting right after the measurement stores it too", "%s, before %s" % [controller.servo_middles, measured])
+	InavFlightController.choose_for("SONAS_40", false)
+
+
+func _start_mistrimmed() -> void:
+	main.start_flight("res://aircraft/sonas_40", Main.Start.AIR)
+	_set_mistrim(0.12)
+	main.pilot.throttle = main.simulator.trim_level_flight(main.aircraft.data.cruise_speed_m_s).throttle
+	while main.controller.is_holding():
+		await get_tree().process_frame
+	await _wait(0.5)
+
+
+func _set_mistrim(aileron: float) -> void:
+	var trim: Dictionary = main.simulator.trim_level_flight(main.aircraft.data.cruise_speed_m_s)
+	main.simulator.set_trim(trim.aileron + aileron, trim.elevator, 0.0)
 
 
 ## Take-off from the runway in the levelled mode, right after the first start of the firmware.

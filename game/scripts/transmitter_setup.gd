@@ -8,6 +8,7 @@ const AXES := 10
 const NEEDED_TRAVEL := 0.45
 const NEEDED_HEAD_TRAVEL := 0.2
 const HOLD_TIME := 0.5
+const SWITCHES := ["flap", "inav_mode", "inav_autotrim"]
 const STEPS := [
 	{"text": "Alle Knüppel loslassen, Gas ganz nach unten. Dann Weiter.", "kind": "rest"},
 	{"text": "Beide Knüppel mehrmals bis in alle Ecken bewegen, danach wieder in Ruhe stellen (Gas unten). Dann Weiter.", "kind": "range"},
@@ -19,6 +20,7 @@ const STEPS := [
 	{"text": "Head-Tracking: geradeaus schauen, dann den Kopf weit nach rechts drehen und halten. Ohne Head-Tracking: Weiter.", "kind": "move", "function": "head_pan", "optional": true},
 	{"text": "Head-Tracking: wieder geradeaus, dann nach oben schauen und halten. Ohne Head-Tracking: Weiter.", "kind": "move", "function": "head_tilt", "optional": true},
 	{"text": "Schalter für den INAV-Flugmodus: in die Stellung schalten, die „Rückkehr“ bedeuten soll, und halten. Ohne INAV: Weiter.", "kind": "move", "function": "inav_mode", "optional": true},
+	{"text": "Schalter für den INAV-Autotrim: erst auf Aus stellen, dann auf Ein schalten und halten. Ohne Autotrim: Weiter.", "kind": "move", "function": "inav_autotrim", "optional": true},
 	{"text": "Fertig. Prüfe die Balken und speichere.", "kind": "done"},
 ]
 
@@ -36,6 +38,7 @@ var _draft := {}
 var _title := Label.new()
 var _instruction := Label.new()
 var _next := Button.new()
+var _only_autotrim := Button.new()
 var _raw_bars: Array[ProgressBar] = []
 var _function_bars := {}
 
@@ -60,7 +63,7 @@ func _ready() -> void:
 		label.text = "Achse %d" % (i + 1)
 		grid.add_child(label)
 		_raw_bars.append(_bar(grid))
-	var names := {"aileron": "Querruder (rechts +)", "elevator": "Höhenruder (ziehen +)", "throttle": "Gas", "rudder": "Seitenruder (rechts +)", "flap": "Klappen", "head_pan": "Kopf (rechts +)", "head_tilt": "Kopf (oben +)", "inav_mode": "INAV-Modus (Rückkehr +)"}
+	var names := {"aileron": "Querruder (rechts +)", "elevator": "Höhenruder (ziehen +)", "throttle": "Gas", "rudder": "Seitenruder (rechts +)", "flap": "Klappen", "head_pan": "Kopf (rechts +)", "head_tilt": "Kopf (oben +)", "inav_mode": "INAV-Modus (Rückkehr +)", "inav_autotrim": "INAV-Autotrim (Ein +)"}
 	var results := GridContainer.new()
 	results.columns = 2
 	column.add_child(results)
@@ -77,6 +80,9 @@ func _ready() -> void:
 		if visible and (pilot.device != _device or pilot.device_name != _device_name):
 			begin())
 	row.add_child(_next)
+	_only_autotrim.text = "Nur Autotrim-Schalter zuordnen"
+	_only_autotrim.pressed.connect(_begin_with_autotrim)
+	row.add_child(_only_autotrim)
 	var restart := Button.new()
 	restart.text = "Von vorn"
 	restart.pressed.connect(begin)
@@ -93,6 +99,20 @@ func begin() -> void:
 	_step = 0
 	_draft = {}
 	_title.text = "Sender einrichten: %s" % (pilot.device_name if pilot.device >= 0 else "kein Sender gefunden")
+	_show_step()
+
+
+## Keeps everything else of a transmitter that is already set up.
+func _begin_with_autotrim() -> void:
+	begin()
+	_draft = pilot.profile.duplicate(true)
+	_draft.erase("inav_autotrim")
+	_rest = _read_axes()
+	_low = _rest.duplicate()
+	_high = _rest.duplicate()
+	for i in STEPS.size():
+		if STEPS[i].get("function", "") == "inav_autotrim":
+			_step = i
 	_show_step()
 
 
@@ -118,6 +138,7 @@ func _show_step() -> void:
 	_held_axis = -1
 	var step: Dictionary = STEPS[_step]
 	_instruction.text = step.text if pilot.device >= 0 else "Sender per USB anschließen, einschalten und am Sender „USB Joystick“ wählen. Wird er nicht erkannt: Kabel mit Datenleitung verwenden."
+	_only_autotrim.visible = _step == 0 and pilot.device >= 0 and not pilot.profile.is_empty()
 	_next.text = "Speichern" if step.kind == "done" else "Weiter"
 	_next.disabled = pilot.device < 0 or (step.kind == "move" and not step.get("optional", false))
 
@@ -158,12 +179,12 @@ func _watch_for_move(values: PackedFloat32Array, delta: float) -> void:
 		return
 	var function: String = STEPS[_step].function
 	var direction := signf(values[best] - _rest[best])
-	if function in ["flap", "inav_mode"] and _rest[best] == 0.0:
+	if function in SWITCHES and _rest[best] == 0.0:
 		# The switch had not reported its position before it moved: take the full range of a channel.
 		_low[best] = minf(_low[best], -1.0)
 		_high[best] = maxf(_high[best], 1.0)
 	# Throttle and flaps have no neutral position: the middle of the travel counts as center.
-	var center := (_low[best] + _high[best]) / 2.0 if function in ["throttle", "flap", "inav_mode"] else _rest[best]
+	var center := (_low[best] + _high[best]) / 2.0 if function == "throttle" or function in SWITCHES else _rest[best]
 	_draft[function] = {"axis": best, "low": _low[best], "center": center, "high": _high[best], "direction": direction}
 	if is_head:
 		# The channel itself is the angle: keep its scale instead of stretching it to the travel seen here.

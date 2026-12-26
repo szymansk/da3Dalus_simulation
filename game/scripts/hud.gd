@@ -25,8 +25,9 @@ func _ready() -> void:
 	add_child(inav_display)
 	add_child(_settings)
 	_settings.position = Vector2(16, 42)
-	_settings.changed.connect(show_notice)
-	_place(_notice, Control.PRESET_CENTER_TOP, Vector2(0, 255), 26)
+	_settings.changed.connect(func(text: String) -> void: show_notice(text))
+	_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_place(_notice, Control.PRESET_CENTER_TOP, Vector2(0, 305), 26)
 	_notice.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_place(_values, Control.PRESET_BOTTOM_LEFT, Vector2(18, -18), 19)
 	_place(_status, Control.PRESET_TOP_LEFT, Vector2(18, 14), 16)
@@ -38,7 +39,7 @@ func _ready() -> void:
 	_warning.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_warning.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
-	_hint.text = "Esc Menü · R neu starten · C Kamera · Z Zoom · P Pause · F Klappen\nPfeile Quer/Höhe · A/D Seite · W/S Gas · Umschalt volle Ausschläge\nMit INAV: 1 Manuell · 2 Acro · 3 Angle · 4 Höhe · 5 Position · 6 Rückkehr\nJ/L/I/K FPV-Kamera drehen · H gerade · T Kopf oder automatisch folgen · O INAV-Display"
+	_hint.text = "Esc Menü · R neu starten · C Kamera · Z Zoom · P Pause · F Klappen\nPfeile Quer/Höhe · A/D Seite · W/S Gas · Umschalt volle Ausschläge\nMit INAV: 1 Manuell · 2 Acro · 3 Angle · 4 Höhe · 5 Position · 6 Rückkehr · 7 Autotrim\nJ/L/I/K FPV-Kamera drehen · H gerade · T Kopf oder automatisch folgen · O INAV-Display"
 
 
 func show_flight(telemetry: Dictionary, wind: Vector3, height: float, distance: float, throttle: float, strength: Variant) -> void:
@@ -67,9 +68,9 @@ func show_settings(lines: Array) -> void:
 	_settings.show_lines(lines)
 
 
-func show_notice(text: String) -> void:
+func show_notice(text: String, duration := NOTICE_TIME) -> void:
 	_notice.text = text
-	_notice_left = NOTICE_TIME
+	_notice_left = duration
 
 
 func _process(delta: float) -> void:
