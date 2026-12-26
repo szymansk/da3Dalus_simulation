@@ -1,0 +1,774 @@
+extends Node
+## Flies the game without a person: godot --path game -- <scenario> <picture folder>
+## Every check prints "ok" or "FAIL"; the exit code is the number of failures.
+
+const FAKE_TRANSMITTER := 7
+
+var main: Main
+var arguments: PackedStringArray
+var failures := 0
+var _last_shot_frame := 0
+
+
+func _ready() -> void:
+	match arguments[0]:
+		"tour":
+			await _tour(arguments[1])
+		"circuit":
+			await _circuit(arguments[1])
+		"transmitter":
+			await _transmitter(arguments[1])
+		"weather":
+			await _weather(arguments[1])
+		"surfaces":
+			await _surfaces(arguments[1])
+		"fpv":
+			await _fpv(arguments[1])
+		"inav":
+			await _inav(arguments[1])
+		"inav_display":
+			await _inav_display(arguments[1])
+		"inav_stall":
+			await _inav_stall()
+		"inav_autotrim":
+			await _inav_autotrim(arguments[1])
+		"inav_takeoff":
+			await _inav_takeoff(arguments[1])
+		"inav_fleet":
+			await _inav_fleet(arguments[1])
+		"dune":
+			await _dune(arguments[1])
+		"dune_views":
+			await _dune_views(arguments[1])
+		"thermal":
+			await _thermal(arguments[1])
+	print("%d failures" % failures)
+	get_tree().quit(failures)
+
+
+func _exit_tree() -> void:
+	print("window: %s pixels" % DisplayServer.window_get_size())
+
+
+func _process(delta: float) -> void:
+	if delta > 0.05 and Engine.get_process_frames() > _last_shot_frame + 2:
+		print("slow frame: %.0f ms at %.1f s" % [delta * 1000.0, Time.get_ticks_msec() / 1000.0])
+
+
+func _tour(folder: String) -> void:
+	main.pilot.is_overridden = true
+	await _wait(0.5)
+	await _shoot(folder, "menu")
+	for path in main.menu.folders:
+		main.start_flight(path, Main.Start.AIR)
+		main.camera.view = FlightCamera.View.CHASE
+		await _wait(1.5)
+		await _shoot(folder, "chase_%s" % path.get_file())
+	main.camera.view = FlightCamera.View.FPV
+	await _wait(1.0)
+	await _shoot(folder, "onboard")
+
+
+## Take-off, a left-hand circuit and a crash into the ground, flown from the pilot's place.
+func _circuit(folder: String) -> void:
+	main.pilot.is_overridden = true
+	main.start_flight("res://aircraft/sonas_40", Main.Start.RUNWAY)
+	await _wait(3.0)
+	await _shoot(folder, "standing")
+	main.camera.view = FlightCamera.View.CHASE
+	await _wait(2.0)
+	await _shoot(folder, "standing_close")
+	main.camera.view = FlightCamera.View.PILOT
+	var heading := main.aircraft.rotation.y
+	var time := 0.0
+	var frames := 0
+	var slowest := 0.0
+	var shots := {2.5: "takeoff", 9.0: "circuit_1", 20.0: "circuit_2", 34.0: "circuit_3"}
+	while time < 36.0 and not main.telemetry.crashed:
+		var delta := get_process_delta_time()
+		time += delta
+		frames += 1
+		if frames > 5:
+			slowest = maxf(slowest, delta)
+		var wanted_heading := heading + (0.0 if time < 6.0 else (time - 6.0) * TAU / 26.0)
+		_steer(wanted_heading, 35.0, 16.0)
+		for at: float in shots.keys():
+			if time >= at:
+				await _shoot(folder, shots[at])
+				shots.erase(at)
+		await get_tree().process_frame
+	print("circuit: %.0f frames per second, longest frame %.0f ms" % [frames / time, slowest * 1000.0])
+	_check(not main.telemetry.crashed, "flies a circuit without crashing")
+	_check(absf(main.telemetry.height_above_ground - 35.0) < 15.0, "holds its height", main.telemetry.height_above_ground)
+	_check(main.recorder.highest.distance > 60.0, "leaves the runway", main.recorder.highest.distance)
+	main.pilot.throttle = 1.0
+	main.pilot.aileron = 0.0
+	main.pilot.elevator = -0.3
+	while not main.telemetry.crashed and time < 60.0:
+		time += get_process_delta_time()
+		await get_tree().process_frame
+	_check(main.telemetry.crashed, "a dive ends in a crash")
+	await _wait(0.5)
+	_press(KEY_ESCAPE)
+	await _wait(0.5)
+	_check(main.menu.visible and main.menu._report_folder != "", "the report is written")
+	await _shoot(folder, "report")
+
+
+## Teaches a made-up EdgeTX transmitter with channels in the order AETR, then flies with it.
+func _transmitter(folder: String) -> void:
+	# A real transmitter that is plugged in must not take over.
+	for connection in Input.joy_connection_changed.get_connections():
+		Input.joy_connection_changed.disconnect(connection.callable)
+	main.pilot.use_device(FAKE_TRANSMITTER, "EdgeTX Test Joystick")
+	main.pilot.profile = {}
+	_sticks(0, 0, -1, 0)
+	main._open_setup()
+	await _wait(0.2)
+	main._setup.advance()
+	for value: float in [-1.0, 0.95]:
+		_sticks(value, value, value, value)
+		await _wait(0.15)
+	_sticks(0, 0, -1, 0)
+	await _wait(0.15)
+	main._setup.advance()
+	for sticks: Array in [[0, 0, 0.95, 0], [0.95, 0, -1, 0], [0, -1, -1, 0], [0, 0, -1, 0.95]]:
+		_sticks(sticks[0], sticks[1], sticks[2], sticks[3])
+		await _wait(0.9)
+	_sticks(0.5, 0, -1, 0)
+	await _wait(0.1)
+	await _shoot(folder, "transmitter")
+	main._setup.advance()
+	_move_axis(6, 0.4)
+	await _wait(0.9)
+	_move_axis(6, 0.0)
+	_move_axis(7, -0.4)
+	await _wait(0.9)
+	_move_axis(7, 0.0)
+	_move_axis(5, 1.0)
+	await _wait(0.9)
+	_move_axis(4, 1.0)
+	await _wait(0.9)
+	main._setup.advance()
+	var profile := main.pilot.profile
+	_check(profile.get("throttle", {}).get("axis", -1) == 2 and profile.get("aileron", {}).get("axis", -1) == 0 and profile.get("elevator", {}).get("axis", -1) == 1 and profile.get("rudder", {}).get("axis", -1) == 3, "finds all four channels")
+	var switched: Array[int] = []
+	main.start_flight("res://aircraft/extra_300_ep", Main.Start.AIR)
+	for position: float in [-1.0, 0.0, 1.0]:
+		_move_axis(5, position)
+		await _wait(0.1)
+		switched.append(main.pilot.inav_switch)
+	_check(switched == [0, 1, 2], "the switch has three INAV modes", switched)
+	switched.clear()
+	for position: float in [-1.0, 1.0]:
+		_move_axis(4, position)
+		await _wait(0.1)
+		switched.append(main.pilot.autotrim_switch)
+	_check(switched == [0, 1], "the autotrim switch is off and on", switched)
+	_move_axis(4, -1.0)
+	await _wait(0.1)
+	main._open_setup()
+	main._setup._begin_with_autotrim()
+	await _wait(0.1)
+	_move_axis(4, 1.0)
+	await _wait(0.9)
+	_check(main._setup._draft == main.pilot.profile, "the autotrim switch can be assigned on its own", main._setup._draft.get("inav_autotrim"))
+	main._setup.finished.emit()
+	main.start_flight("res://aircraft/extra_300_ep", Main.Start.AIR)
+	_sticks(0.95, 1.0, 0.95, -1.0)
+	await _wait(0.1)
+	var pilot := main.pilot
+	_check(absf(pilot.aileron - 1.0) < 0.02, "right stick rolls right", pilot.aileron)
+	_check(absf(pilot.elevator + 1.0) < 0.02, "forward stick pushes the nose down", pilot.elevator)
+	_check(absf(pilot.rudder + 1.0) < 0.02, "left stick yaws left", pilot.rudder)
+	_check(absf(pilot.throttle - 1.0) < 0.02, "full throttle", pilot.throttle)
+	_sticks(0.4, 0, 0, 0)
+	await _wait(0.4)
+	_check(main.aircraft.global_basis.x.y < -0.1, "the aircraft banks right", main.aircraft.global_basis.x.y)
+	_check(profile.get("head_pan", {}).get("axis", -1) == 6 and profile.get("head_tilt", {}).get("axis", -1) == 7, "finds both head tracking channels")
+	_move_axis(6, 0.5)
+	_move_axis(7, -0.25)
+	await _wait(0.6)
+	_check(absf(pilot.head_pan - 0.5) < 0.02 and absf(pilot.head_tilt - 0.25) < 0.02, "the head channels keep their scale", Vector2(pilot.head_pan, pilot.head_tilt))
+	main.camera.view = FlightCamera.View.PILOT
+	await _wait(0.1)
+	var looks := -main.camera.global_basis.z
+	_check(absf(rad_to_deg(atan2(looks.x, -looks.z)) - 45.0) < 3.0 and looks.y > 0.3, "the pilot on the ground looks right and up with the head", looks)
+	_move_axis(6, 0.0)
+	_move_axis(7, 0.0)
+	pilot.use_device(FAKE_TRANSMITTER + 1, "EdgeTX Test Joystick")
+	await _wait(0.2)
+	_check(pilot.is_flown_by_transmitter() and pilot.throttle == 0.0, "no throttle before the transmitter reports its stick", pilot.throttle)
+	pilot.use_device(FAKE_TRANSMITTER, "EdgeTX Test Joystick")
+	# Keyboard check on the same aircraft.
+	main.pilot.use_transmitter = false
+	main.start_flight("res://aircraft/extra_300_ep", Main.Start.AIR)
+	_hold(KEY_LEFT, true)
+	await _wait(0.5)
+	_check(main.aircraft.global_basis.x.y > 0.1, "the left arrow key banks left", main.aircraft.global_basis.x.y)
+	_hold(KEY_LEFT, false)
+	var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(UserFiles.path(PilotInput.PROFILE_FILE)))
+	_check(saved is Dictionary and saved.has("EdgeTX Test Joystick"), "the transmitter profile is saved")
+
+
+func _weather(folder: String) -> void:
+	main.pilot.is_overridden = true
+	for preset: String in Weather.PRESETS:
+		main.weather.settings.merge(Weather.PRESETS[preset], true)
+		main.start_flight("res://aircraft/dardo", Main.Start.AIR)
+		main.camera.view = FlightCamera.View.CHASE
+		var time := 0.0
+		while time < 3.5:
+			time += get_process_delta_time()
+			_steer(main.aircraft.rotation.y, 80.0, 11.0)
+			await get_tree().process_frame
+		await _shoot(folder, "weather_%s" % preset.validate_filename().replace(" ", "_").replace("ö", "oe").replace("ü", "ue"))
+
+
+## A glider without motor sinks in calm air and climbs when it circles in a thermal.
+func _thermal(folder: String) -> void:
+	main.pilot.is_overridden = true
+	var climbs := {}
+	for preset: String in ["Ruhiger Morgen", "Thermiktag"]:
+		main.weather.settings.merge(Weather.PRESETS[preset], true)
+		main.start_flight("res://aircraft/dardo", Main.Start.AIR)
+		var spot := Vector3(0, 1, 0)
+		for thermal in main.simulator.get_thermals(250.0):
+			if thermal.y > 0.8 and Vector2(thermal.x, thermal.z).length() < 1500.0:
+				spot = thermal
+		print("%s: %d thermals, circling at %.0f, %.0f" % [preset, main.simulator.get_thermals(250.0).size(), spot.x, spot.z])
+		var radius := 28.0
+		var begin := spot
+		var drift := 0.0
+		main.simulator.launch(Vector3(spot.x + radius, main.arena.height_at(spot.x, spot.z) + 250.0, spot.z), 0.0, 9.5)
+		main.camera.view = FlightCamera.View.CHASE
+		var time := 0.0
+		var start_height := main.simulator.get_transform().origin.y
+		while time < 22.0:
+			var delta := get_process_delta_time()
+			time += delta
+			# The thermal drifts with the wind; a pilot follows it.
+			var last := spot
+			for thermal in main.simulator.get_thermals(250.0):
+				if Vector2(thermal.x - last.x, thermal.z - last.z).length() < 15.0:
+					spot = thermal
+			drift = maxf(drift, Vector2(spot.x - begin.x, spot.z - begin.z).length())
+			var offset := main.aircraft.global_position - Vector3(spot.x, 0, spot.z)
+			# Counter-clockwise seen from above.
+			var around := atan2(offset.x, offset.z)
+			var inward := clampf((Vector2(offset.x, offset.z).length() - radius) * 0.04, -0.6, 0.6)
+			_steer(around + PI / 2 + PI + inward, 0.0, 9.5)
+			main.pilot.throttle = 0.0
+			var pitch := asin(clampf(-main.aircraft.global_basis.z.y, -1, 1))
+			main.pilot.elevator = clampf((0.09 * (main.telemetry.airspeed - 9.0) - pitch) * 1.2 + 0.12, -0.4, 0.5)
+			await get_tree().process_frame
+		climbs[preset] = (main.simulator.get_transform().origin.y - start_height) / time
+		print("%s: mean climb %.2f m/s, height above ground %.0f, thermal drifted %.0f m" % [preset, climbs[preset], main.telemetry.height_above_ground, drift])
+	await _shoot(folder, "thermal")
+	_check(climbs["Ruhiger Morgen"] < -0.2 and climbs["Ruhiger Morgen"] > -1.5, "a glider sinks in calm air", climbs["Ruhiger Morgen"])
+	_check(climbs["Thermiktag"] > 0.3, "a glider climbs in a thermal", climbs["Thermiktag"])
+	main.camera.view = FlightCamera.View.PILOT
+	main.camera.is_zooming = false
+	main.simulator.launch(Vector3(-20, 190, -400), 90.0, 11.0)
+	await _wait(1.0)
+	await _shoot(folder, "thermal_pilot")
+	main.simulator.launch(Vector3(480, main.arena.height_at(480, 330) + 45.0, 330), 90.0, 11.0)
+	main.camera.view = FlightCamera.View.CHASE
+	await _wait(1.5)
+	await _shoot(folder, "village")
+
+
+## Simple autopilot: heading by bank, height by pitch, speed by throttle.
+func _steer(heading: float, height: float, speed: float) -> void:
+	var pose := main.aircraft.global_basis
+	var pitch := asin(clampf(-pose.z.y, -1, 1))
+	var bank := atan2(-pose.x.y, pose.y.y)
+	var is_on_ground: bool = main.telemetry.on_ground
+	var heading_error := wrapf(heading - atan2(pose.z.x, pose.z.z), -PI, PI)
+	var wanted_bank := 0.0 if is_on_ground else clampf(-heading_error * 1.2, -0.7, 0.7)
+	var wanted_pitch := clampf((height - main.telemetry.height_above_ground) * 0.02, -0.15, 0.22)
+	main.pilot.aileron = clampf((wanted_bank - bank) * 0.9, -0.6, 0.6)
+	main.pilot.elevator = clampf((wanted_pitch - pitch) * 1.4 + absf(bank) * 0.18, -0.5, 0.6)
+	main.pilot.rudder = clampf(-heading_error * 1.5, -0.8, 0.8) if is_on_ground else 0.0
+	main.pilot.throttle = clampf(0.5 + (speed - main.telemetry.airspeed) * 0.12, 0.0, 1.0)
+
+
+## Close pictures of the village, the woods, a field and the mountains.
+func _surfaces(folder: String) -> void:
+	main.pilot.is_overridden = true
+	main.start_flight("res://aircraft/sonas_40", Main.Start.AIR)
+	main.hud.visible = false
+	var eye := Camera3D.new()
+	eye.far = main.camera.far
+	add_child(eye)
+	eye.make_current()
+	for view: Array in [["village", Vector2(560, 300), 6.0, Vector2(625, 335), 3.0], ["woods", Vector2(-330, -260), 2.0, Vector2(-420, -330), 3.0], ["trees", Vector2(300, 60), 5.0, Vector2(340, 110), 4.0], ["mountain", Vector2(1500, -1500), 250.0, Vector2(3500, -3500), 500.0]]:
+		var from: Vector2 = view[1]
+		var to: Vector2 = view[3]
+		eye.global_position = Vector3(from.x, main.arena.height_at(from.x, from.y) + view[2], from.y)
+		eye.look_at(Vector3(to.x, main.arena.height_at(to.x, to.y) + view[4], to.y))
+		await _wait(0.4)
+		await _shoot(folder, "surface_%s" % view[0])
+
+
+## A glider stays up in front of the dune as long as the wind blows from the sea.
+func _dune(folder: String) -> void:
+	main.pilot.is_overridden = true
+	main.set_site(1)
+	_check(main.menu._start_mode.is_item_disabled(0), "no runway on the dune")
+	var crest := main._pilot_ground().y
+	print("crest %.1f m, wind from the sea 7 m/s, gusts off:" % crest)
+	main.weather.settings.gustiness = 0.0
+	main._apply_weather()
+	for height: float in [2.0, 10.0, 20.0, 40.0]:
+		var lifts := []
+		for x: float in [-60.0, -40.0, -20.0, 0.0, 20.0]:
+			var ground := main.arena.height_at(x, 0.0)
+			lifts.append("%+.1f" % main.simulator.wind_at(Vector3(x, crest + height, 0.0)).y)
+		print("  %2.0f m above the crest, 60 40 20 0 -20 m in front of it: updraft %s m/s" % [height, " ".join(lifts)])
+	var beach := main.simulator.wind_at(Vector3(-80, main.arena.height_at(-80, 0) + 2.0, 0)).x
+	var top := main.simulator.wind_at(Vector3(-2, crest + 2.0, 0)).x
+	print("  wind 2 m above ground: beach %.1f, crest %.1f m/s" % [beach, top])
+	_check(top / beach > 1.2 and top / beach < 2.0, "the wind is faster on the crest than on the beach", top / beach)
+	main.weather.settings.gustiness = 0.6
+	var heights := {}
+	var has_picture := false
+	for case: Array in [["sea wind", 7.0, 270.0], ["oblique wind", 8.0, 310.0], ["weak wind", 0.5, 270.0], ["land wind", 7.0, 90.0]]:
+		main.weather.settings.wind_speed = case[1]
+		main.weather.settings.wind_from_deg = case[2]
+		main.start_flight("res://aircraft/dardo", Main.Start.HAND)
+		var time := 0.0
+		var leg := -1.0
+		var length := 60.0 if case[0] == "sea wind" else 30.0
+		var lowest := 1000.0
+		while time < length and not main.telemetry.crashed and not main.telemetry.on_ground:
+			time += get_process_delta_time()
+			var at := main.aircraft.global_position
+			if at.z * leg > 110.0:
+				leg = -leg
+			# First out into the lift, then along the dune.
+			_soar(leg, (main.arena as DuneCoast)._crest_at(at.z) - 20.0 - at.x, 0.25 if time < 4.0 else 1.0)
+			lowest = minf(lowest, at.y - crest)
+			await get_tree().process_frame
+			if case[0] == "sea wind" and not has_picture and time > 20.0:
+				has_picture = true
+				await _shoot(folder, "dune_pilot")
+		heights[case[0]] = main.aircraft.global_position.y - crest if time >= length else -5.0
+		print("%s: after %.0f s %.1f m above the crest, lowest %.1f m, at %.0f, %.0f, %.1f m above ground %s" % [case[0], time, main.aircraft.global_position.y - crest, lowest, main.aircraft.global_position.x, main.aircraft.global_position.z, main.telemetry.height_above_ground, main.outcome])
+	_check(heights["sea wind"] > 5.0, "soars in the wind from the sea", heights["sea wind"])
+	_check(heights["oblique wind"] > 0.0, "still soars in oblique wind", heights["oblique wind"])
+	_check(heights["weak wind"] < -3.0, "sinks when the wind is weak", heights["weak wind"])
+	_check(heights["land wind"] < -1.0, "sinks when the wind comes from the land", heights["land wind"])
+	main.start_flight("res://aircraft/dardo", Main.Start.HAND)
+	main.simulator.launch(Vector3(-250, 3, 0), 270.0, 9.0)
+	var end := Time.get_ticks_msec() + 15000
+	while Time.get_ticks_msec() < end:
+		main.pilot.elevator = -0.35
+		main.pilot.aileron = 0.0
+		if main.telemetry.crashed:
+			break
+		await get_tree().process_frame
+	_check(main.outcome.contains("Meer"), "the sea ends the flight", main.outcome)
+	main.set_site(0)
+	_check(main.arena.title == "Modellflugplatz" and not main.menu._start_mode.is_item_disabled(0), "back at the airfield")
+	main.weather.settings.merge(Weather.PRESETS["Hangwind Süd"], true)
+	main.weather.settings.gustiness = 0.0
+	main.weather.settings.convective_velocity = 0.0
+	main._apply_weather()
+	var foot := Vector3(60, 0, -440)
+	foot.y = main.arena.height_at(foot.x, foot.z) + 30.0
+	var updraft := main.simulator.wind_at(foot).y
+	_check(updraft > 1.0 and updraft < 5.0, "the ridge north of the airfield lifts in south wind", updraft)
+	main.start_flight("res://aircraft/sonas_40", Main.Start.RUNWAY)
+	await _wait(1.0)
+	_check(main.telemetry.on_ground and not main.telemetry.crashed, "stands on the runway")
+
+
+## Flies along the dune, -1 to the north or 1 to the south, and turns into the wind at the ends.
+func _soar(leg: float, to_the_east: float, along: float) -> void:
+	var pose := main.aircraft.global_basis
+	var pitch := asin(clampf(-pose.z.y, -1, 1))
+	var bank := atan2(-pose.x.y, pose.y.y)
+	var wind := main.simulator.wind_at(main.aircraft.global_position)
+	var speed := clampf(absf(wind.x) + 4.0, 9.0, 14.0)
+	var across := clampf((clampf(to_the_east * 0.12, -3.0, 3.0) - wind.x) / speed, -0.95, 0.95)
+	var direction := Vector3(across, 0, leg * along * sqrt(1.0 - across * across))
+	var heading_error := wrapf(atan2(-direction.x, -direction.z) - atan2(pose.z.x, pose.z.z), -PI, PI)
+	var wanted_bank := clampf(-heading_error * 1.2, -0.7, 0.7)
+	var wanted_pitch := clampf((main.telemetry.airspeed - speed) * 0.06, -0.2, 0.15)
+	main.pilot.aileron = clampf((wanted_bank - bank) * 0.9, -0.6, 0.6)
+	main.pilot.elevator = clampf((wanted_pitch - pitch) * 1.4 + absf(bank) * 0.18, -0.5, 0.6)
+	main.pilot.rudder = clampf(wanted_bank * 0.3, -0.3, 0.3)
+	main.pilot.throttle = 0.0
+
+
+func _dune_views(folder: String) -> void:
+	main.pilot.is_overridden = true
+	var started := Time.get_ticks_msec()
+	main.set_site(1)
+	print("site built in %d ms" % (Time.get_ticks_msec() - started))
+	main.start_flight("res://aircraft/dardo", Main.Start.HAND)
+	main.hud.visible = false
+	var eye := Camera3D.new()
+	eye.far = main.camera.far
+	add_child(eye)
+	eye.make_current()
+	for view: Array in [["sea", Vector3(3, 1.75, 0), Vector3(-100, 6, -30)], ["along", Vector3(0, 1.75, 0), Vector3(-25, 8, -100)], ["beach", Vector3(-88, 1.7, 40), Vector3(0, 14, -20)], ["high", Vector3(-170, 60, 170), Vector3(60, 0, -80)], ["inland", Vector3(10, 4, 0), Vector3(300, 0, 120)], ["surf", Vector3(-70, 1.7, 0), Vector3(-130, 0, -40)]]:
+		eye.global_position = view[1] + Vector3(0, main.arena.height_at(view[1].x, view[1].z), 0)
+		eye.look_at(view[2])
+		await _wait(0.6)
+		await _shoot(folder, "dune_%s" % view[0])
+
+
+## The FPV camera turns with the head, stops at its servo limits and stays fixed to the aircraft.
+func _fpv(folder: String) -> void:
+	main.pilot.is_overridden = true
+	main.start_flight("res://aircraft/sonas_40", Main.Start.AIR)
+	var mount := main.camera.mount
+	mount.values = FpvMount.defaults(main.aircraft.data)
+	main.camera.view = FlightCamera.View.FPV
+	await _wait(1.0)
+	await _shoot(folder, "fpv")
+	mount.values.right_limit_deg = 40.0
+	mount.values.down_limit_deg = 20.0
+	mount.values.servo_speed_deg_s = 100.0
+	main.pilot.head_pan = 1.0
+	main.pilot.head_tilt = -1.0
+	await _wait(0.2)
+	_check(mount.pan_deg > 10.0 and mount.pan_deg < 35.0, "the servo needs time to turn", mount.pan_deg)
+	await _wait(0.6)
+	_check(is_equal_approx(mount.pan_deg, 40.0) and is_equal_approx(mount.tilt_deg, -20.0), "the camera stops at its limits", Vector2(mount.pan_deg, mount.tilt_deg))
+	var looks := main.aircraft.global_basis.orthonormalized().inverse() * -main.camera.global_basis.z
+	_check(looks.x > 0.5 and looks.y < -0.3 and looks.z < -0.5, "it looks right, down and ahead", looks)
+	var distance := main.camera.global_position.distance_to(main.aircraft.global_position)
+	_check(absf(distance - Vector3(mount.values.right_mm, mount.values.up_mm, mount.values.forward_mm).length() / 1000.0) < 0.03, "it sits at its mounting place", distance)
+	await _shoot(folder, "fpv_limit")
+	main.pilot.head_pan = 0.0
+	main.pilot.head_tilt = 0.0
+	for path in main.menu.folders:
+		main.start_flight(path, Main.Start.AIR)
+		mount.values = FpvMount.defaults(main.aircraft.data)
+		main.camera.view = FlightCamera.View.FPV
+		await _wait(0.5)
+		await _shoot(folder, "fpv_%s" % path.get_file())
+	main.set_menu(true)
+	main._open_fpv_setup(main._folder)
+	await _wait(0.3)
+	await _shoot(folder, "fpv_setup")
+	main._fpv_setup.cancel()
+
+
+func _move_axis(axis: int, value: float) -> void:
+	var event := InputEventJoypadMotion.new()
+	event.device = FAKE_TRANSMITTER
+	event.axis = axis as JoyAxis
+	event.axis_value = value
+	Input.parse_input_event(event)
+
+
+func _sticks(aileron: float, elevator: float, throttle: float, rudder: float) -> void:
+	var values := [aileron, elevator, throttle, rudder]
+	for i in 4:
+		var event := InputEventJoypadMotion.new()
+		event.device = FAKE_TRANSMITTER
+		event.axis = i as JoyAxis
+		event.axis_value = values[i]
+		Input.parse_input_event(event)
+
+
+func _press(key: Key) -> void:
+	_hold(key, true)
+	_hold(key, false)
+
+
+func _hold(key: Key, is_pressed: bool) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = key
+	event.keycode = key
+	event.pressed = is_pressed
+	Input.parse_input_event(event)
+
+
+## The real INAV firmware flies: directions, levelling, holding height and flying home.
+func _inav(folder: String) -> void:
+	main.pilot.is_overridden = true
+	var pilot := main.pilot
+	var controller := main.controller
+	main.weather.settings.merge(Weather.PRESETS.values()[0], true)
+	InavFlightController.choose_for("SONAS_40", true)
+	main.start_flight("res://aircraft/sonas_40", Main.Start.AIR)
+	var started := Time.get_ticks_msec()
+	while controller.is_holding():
+		await get_tree().process_frame
+	print("INAV armed after %.1f s" % ((Time.get_ticks_msec() - started) / 1000.0))
+	_check(controller.state == InavFlightController.State.ARMED, "INAV takes over", controller.message)
+	if controller.state != InavFlightController.State.ARMED:
+		return
+	_check(controller._rejected.is_empty(), "INAV accepts every setting", "; ".join(controller._rejected))
+	var cruise := pilot.throttle
+	controller.mode = 0
+	await _wait(0.4)
+	for stick: String in ["aileron", "elevator", "rudder"]:
+		pilot.set(stick, 0.5)
+		await _wait(0.25)
+		_check(main.controls[stick] > 0.1, "manual: %s has the right direction" % stick, main.controls[stick])
+		pilot.set(stick, 0.0)
+		await _wait(0.1)
+	controller.mode = 2
+	pilot.aileron = 1.0
+	await _wait(2.0)
+	_check(_bank() > 25.0 and _bank() < 60.0, "angle: full stick banks right and stops", _bank())
+	await _shoot(folder, "inav_bank")
+	pilot.aileron = 0.0
+	await _wait(3.0)
+	_check(absf(_bank()) < 6.0, "angle: levels by itself", _bank())
+	controller.mode = 3
+	await _wait(4.0)
+	var height := main.aircraft.global_position.y
+	await _wait(12.0)
+	_check(absf(main.aircraft.global_position.y - height) < 8.0, "holds its height", main.aircraft.global_position.y - height)
+	var distance := Vector2(main.aircraft.global_position.x, main.aircraft.global_position.z).length()
+	_check(distance > 150.0, "has flown away", distance)
+	controller.mode = 5
+	for second in 12:
+		await _wait(4.0)
+		distance = Vector2(main.aircraft.global_position.x, main.aircraft.global_position.z + 70.0).length()
+		print("  returning: %.0f m away, %.0f m high, bank %.0f°, %.1f m/s, throttle %.2f" % [distance, main.telemetry.height_above_ground, _bank(), main.telemetry.airspeed, main.controls.throttle])
+	_check(distance < 170.0 and not main.telemetry.crashed, "comes home", distance)
+	controller.mode = 2
+	started = Time.get_ticks_msec()
+	_press(KEY_R)
+	await _wait(0.1)
+	while controller.is_holding():
+		await get_tree().process_frame
+	print("INAV armed again after %.1f s" % ((Time.get_ticks_msec() - started) / 1000.0))
+	_check(controller.state == InavFlightController.State.ARMED, "a new flight starts without a new firmware", controller.message)
+	pilot.throttle = cruise
+	await _wait(3.0)
+	_check(not main.telemetry.crashed and absf(_bank()) < 10.0, "flies level again", _bank())
+	InavFlightController.choose_for("SONAS_40", false)
+	main.start_flight("res://aircraft/sonas_40", Main.Start.AIR)
+	_check(not controller.is_active(), "flies without INAV when it is switched off")
+
+
+## INAV's own display in the FPV picture, and the settings panel outside of it.
+func _inav_display(folder: String) -> void:
+	main.pilot.is_overridden = true
+	main.hud.wants_inav_display = {"fpv": true, "outside": false}
+	main.weather.settings.merge(Weather.PRESETS["Leichter Wind"], true)
+	main.start_flight("res://aircraft/sonas_40", Main.Start.AIR)
+	await _wait(0.3)
+	await _shoot(folder, "settings_without_inav")
+	InavFlightController.choose_for("SONAS_40", true)
+	main.start_flight("res://aircraft/sonas_40", Main.Start.AIR)
+	var controller := main.controller
+	main.camera.view = FlightCamera.View.FPV
+	while controller.is_holding():
+		await get_tree().process_frame
+	_check(controller.state == InavFlightController.State.ARMED and controller._rejected.is_empty(), "INAV accepts the settings of its display", controller.message + "; ".join(controller._rejected))
+	await _wait(4.0)
+	print(_screen_text())
+	_check(main.hud.inav_display.visible, "INAV's display is in the FPV picture")
+	for shown: Array in [[0, "MANU"], [1, "ACRO"], [2, "ANGL"], [3, "ALTH", "AH"], [4, "LOTR", "PH"], [5, "RTH"]]:
+		controller.mode = shown[0]
+		await _wait(1.5)
+		_check(controller.is_mode_active(), "INAV confirms mode %s" % InavFlightController.MODES[shown[0]].name, controller.active_boxes.keys())
+		_check(shown.slice(1).any(func(part: String) -> bool: return _screen_text().contains(part)), "its display names the mode", _screen_text().split("\n")[15])
+	controller.mode = 3
+	main.pilot.aileron = 0.4
+	await _wait(1.5)
+	await _shoot(folder, "inav_display")
+	main.pilot.aileron = 0.0
+	var volts := main.hud.inav_display._drawn.slice(13 * InavScreen.COLUMNS + 1, 13 * InavScreen.COLUMNS + 9)
+	_check(volts.has(InavScreen.VOLT), "the battery is shown", volts)
+	_press(KEY_O)
+	await _wait(0.2)
+	_check(not main.hud.inav_display.visible, "O switches it off")
+	await _shoot(folder, "settings_fpv")
+	_press(KEY_O)
+	await _wait(0.2)
+	main.camera.view = FlightCamera.View.CHASE
+	await _wait(0.2)
+	_check(not main.hud.inav_display.visible, "from outside it is off at first")
+	await _shoot(folder, "settings_chase")
+	_press(KEY_O)
+	await _wait(0.2)
+	_check(main.hud.inav_display.visible, "O switches it on from outside")
+	await _shoot(folder, "inav_display_chase")
+	main.camera.view = FlightCamera.View.PILOT
+	await _wait(0.2)
+	await _shoot(folder, "inav_display_pilot")
+	_press(KEY_O)
+	await _wait(0.2)
+	_check(not main.hud.inav_display.visible, "and off again")
+	InavFlightController.choose_for("SONAS_40", false)
+
+
+func _screen_text() -> String:
+	var text := ""
+	for cell in main.controller.screen.characters.size():
+		var character := main.controller.screen.characters[cell]
+		text += String.chr(character) if character >= 0x20 and character < 0x60 else "~"
+		if cell % InavScreen.COLUMNS == InavScreen.COLUMNS - 1:
+			text += "\n"
+	return text
+
+
+## A picture that hangs for a moment must not leave INAV without a pilot.
+func _inav_stall() -> void:
+	main.pilot.is_overridden = true
+	main.weather.settings.merge(Weather.PRESETS["Ruhiger Morgen"], true)
+	InavFlightController.choose_for("SONAS_40", true)
+	main.start_flight("res://aircraft/sonas_40", Main.Start.AIR)
+	while main.controller.is_holding():
+		await get_tree().process_frame
+	main.controller.mode = 3
+	await _wait(3.0)
+	for stall: int in [300, 1500, 4000, 22000]:
+		OS.delay_msec(stall)
+		await _wait(2.0)
+		_check(main.controller.is_mode_active() and not main.controller.active_boxes.has(27), "INAV goes on after %d ms" % stall, _screen_text().split("\n")[15].strip_edges())
+	InavFlightController.choose_for("SONAS_40", false)
+
+
+## A badly trimmed aircraft: INAV's autotrim learns the servo centers and keeps them for the next flights.
+func _inav_autotrim(folder: String) -> void:
+	main.pilot.is_overridden = true
+	main.weather.settings.merge(Weather.PRESETS["Ruhiger Morgen"], true)
+	InavFlightController.choose_for("SONAS_40", true)
+	var controller := main.controller
+	var pilot := main.pilot
+	pilot.autotrim_switch = 0
+	await _start_mistrimmed()
+	var before := controller.servo_middles.duplicate()
+	await _wait(3.0)
+	pilot.autotrim_switch = 1
+	await _wait(1.0)
+	_check(controller.active_boxes.has(InavFlightController.AUTOTRIM_BOX) and not controller.is_autotrim_measured(), "the switch starts INAV's autotrim", controller.active_boxes.keys())
+	await _shoot(folder, "inav_autotrim")
+	await _wait(2.5)
+	var measured := controller.servo_middles.duplicate()
+	_check(controller.is_autotrim_measured() and absi(measured[0] - before[0]) > 20, "INAV has new servo centers", "%s -> %s" % [before, measured])
+	main.camera.view = FlightCamera.View.CHASE
+	await _shoot(folder, "inav_autotrim_measured")
+	pilot.autotrim_switch = 0
+	await _wait(0.5)
+	_check(controller.servo_middles == before, "switched off, the old ones are back", controller.servo_middles)
+	pilot.autotrim_switch = 1
+	await _wait(3.5)
+	measured = controller.servo_middles.duplicate()
+	await _start_mistrimmed()
+	_check(controller.state == InavFlightController.State.ARMED and not controller.wants_autotrim, "INAV arms again although the switch is still on", controller.message)
+	_check(controller.servo_middles == measured, "the restart keeps the new centers", "%s, before %s" % [controller.servo_middles, measured])
+	controller.mode = 0
+	await _wait(2.0)
+	_check(absf(_bank()) < 15.0, "without stabilisation it now flies almost level", "%.0f°" % _bank())
+	controller.mode = 2
+	controller.stop()
+	await _start_mistrimmed()
+	_check(controller.servo_middles == measured, "a new start of INAV keeps them", controller.servo_middles)
+	pilot.autotrim_switch = 0
+	_set_mistrim(-0.05)
+	await _wait(3.0)
+	pilot.autotrim_switch = 1
+	await _wait(3.5)
+	measured = controller.servo_middles.duplicate()
+	controller.stop()
+	await _start_mistrimmed()
+	_check(controller.servo_middles == measured, "quitting right after the measurement stores it too", "%s, before %s" % [controller.servo_middles, measured])
+	InavFlightController.choose_for("SONAS_40", false)
+
+
+func _start_mistrimmed() -> void:
+	main.start_flight("res://aircraft/sonas_40", Main.Start.AIR)
+	_set_mistrim(0.12)
+	main.pilot.throttle = main.simulator.trim_level_flight(main.aircraft.data.cruise_speed_m_s).throttle
+	while main.controller.is_holding():
+		await get_tree().process_frame
+	await _wait(0.5)
+
+
+func _set_mistrim(aileron: float) -> void:
+	var trim: Dictionary = main.simulator.trim_level_flight(main.aircraft.data.cruise_speed_m_s)
+	main.simulator.set_trim(trim.aileron + aileron, trim.elevator, 0.0)
+
+
+## Take-off from the runway in the levelled mode, right after the first start of the firmware.
+func _inav_takeoff(folder: String) -> void:
+	main.pilot.is_overridden = true
+	InavFlightController.choose_for("SONAS_40", true)
+	var export_file := FileAccess.open(UserFiles.path("diff_all.txt"), FileAccess.WRITE)
+	export_file.store_string("# diff all\nset fw_p_roll = 22\nset acc_hardware = BMI270\n")
+	export_file.close()
+	_check(InavFlightController.import_tuning("SONAS_40", UserFiles.path("diff_all.txt")) == 1, "reads the settings of a real aircraft")
+	main.start_flight("res://aircraft/sonas_40", Main.Start.RUNWAY)
+	while main.controller.is_holding():
+		await get_tree().process_frame
+	_check(main.controller.state == InavFlightController.State.ARMED, "INAV takes over on the ground", main.controller.message)
+	_check(main.controller._script.contains("set fw_p_roll = 22") and main.controller._rejected.is_empty(), "INAV accepts them")
+	main.pilot.throttle = 0.9
+	await _wait(2.5)
+	main.pilot.elevator = 0.4
+	await _wait(6.0)
+	_check(not main.telemetry.crashed and main.telemetry.height_above_ground > 8.0 and absf(_bank()) < 15.0, "takes off with INAV", "%.0f m, bank %.0f°" % [main.telemetry.height_above_ground, _bank()])
+	await _shoot(folder, "inav_takeoff")
+
+
+## Every aircraft with INAV's preset for airplanes, and settings taken over from a real one.
+func _inav_fleet(folder: String) -> void:
+	main.pilot.is_overridden = true
+	var real_export := "# diff all\nset fw_p_roll = 22\nset acc_hardware = BMI270\nset receiver_type = SERIAL\nset serialrx_provider = CRSF\nprofile 2\nset fw_p_roll = 40\n"
+	_check(InavFlightController.tuning_lines(real_export) == PackedStringArray(["set fw_p_roll = 22"]), "takes over the tuning, not the hardware", InavFlightController.tuning_lines(real_export))
+	main.weather.settings.merge(Weather.PRESETS["Leichter Wind"], true)
+	for path in main.menu.folders:
+		var aircraft_name: String = JSON.parse_string(FileAccess.get_file_as_string(path.path_join("aircraft.json"))).name
+		InavFlightController.choose_for(aircraft_name, true)
+		main.start_flight(path, Main.Start.AIR)
+		var throttle := main.pilot.throttle
+		while main.controller.is_holding():
+			await get_tree().process_frame
+		_check(main.controller.state == InavFlightController.State.ARMED and main.controller._rejected.is_empty(), "%s: INAV takes over" % aircraft_name, main.controller.message)
+		main.pilot.throttle = throttle
+		main.controller.mode = 3
+		await _wait(3.0)
+		var height := main.aircraft.global_position.y
+		var rates := PackedFloat32Array()
+		var strongest_bank := 0.0
+		var end := Time.get_ticks_msec() + 9000
+		while Time.get_ticks_msec() < end:
+			rates.append(main.telemetry.body_rates_deg_s.length())
+			strongest_bank = maxf(strongest_bank, absf(_bank()))
+			await get_tree().process_frame
+		rates.sort()
+		var climb := main.aircraft.global_position.y - height
+		_check(not main.telemetry.crashed and strongest_bank < 25.0 and rates[int(rates.size() * 0.9)] < 40.0 and absf(climb) < 15.0, "%s: steady flight" % aircraft_name, "height %+.1f m, bank up to %.0f°, turn rate %.0f°/s, %.1f m/s, throttle %.2f" % [climb, strongest_bank, rates[int(rates.size() * 0.9)], main.telemetry.airspeed, main.controls.throttle])
+	await _shoot(folder, "inav_fleet")
+	_press(KEY_ESCAPE)
+	await _wait(0.3)
+	await _shoot(folder, "inav_menu")
+
+
+func _bank() -> float:
+	return rad_to_deg(asin(clampf(-main.simulator.get_transform().basis.x.y, -1.0, 1.0)))
+
+
+func _check(is_true: bool, label: String, value: Variant = "") -> void:
+	failures += int(not is_true)
+	print("%s  %s %s" % ["ok  " if is_true else "FAIL", label, value])
+
+
+func _wait(seconds: float) -> void:
+	await get_tree().create_timer(seconds).timeout
+
+
+func _shoot(folder: String, label: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var start := Time.get_ticks_usec()
+	for frame in 60:
+		await get_tree().process_frame
+	var measured := 60e6 / (Time.get_ticks_usec() - start)
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(folder.path_join(label + ".png"))
+	_last_shot_frame = Engine.get_process_frames()
+	print("%s: %.0f fps" % [label, measured])

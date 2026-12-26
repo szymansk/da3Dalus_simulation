@@ -1,0 +1,426 @@
+class_name Main
+extends Node3D
+## Runs the simulation: arena, weather, aircraft, pilot and cameras.
+
+enum Start { RUNWAY, HAND, AIR }
+
+const LONGEST_FRAME := 0.05
+const CRASH_REASONS := {"terrain": "Boden", "nose": "Nase", "fuselage nose": "Rumpfnase", "fuselage belly": "Rumpf", "fuselage tail": "Heck", "canopy": "Haube", "fuselage top": "Rumpfrücken"}
+
+var arena: Arena
+var weather := Weather.new()
+var pilot := PilotInput.new()
+var camera := FlightCamera.new()
+var hud := Hud.new()
+var menu := Menu.new()
+var simulator: FlightSimulator
+var aircraft: AircraftView
+var recorder: FlightRecorder
+var telemetry := {}
+var outcome := ""
+var trim := {}
+var controller := InavFlightController.new()
+var controls := {"aileron": 0.0, "elevator": 0.0, "rudder": 0.0, "throttle": 0.0}  # what reaches the aircraft
+
+var _setup := TransmitterSetup.new()
+var _fpv_setup := FpvSetup.new()
+var _view_before_setup := FlightCamera.View.PILOT
+var _setup_layer := CanvasLayer.new()
+var _sound := FlightSound.new()
+var _folder := ""
+var _sites: Array[Arena] = [Arena.new(), DuneCoast.new()]
+var _start_mode := Start.RUNWAY
+var _is_paused := false
+var _speed_before := Vector3.ZERO
+
+
+func _ready() -> void:
+	if not OS.get_cmdline_user_args().is_empty():
+		UserFiles.use_test_folder(OS.get_cmdline_user_args()[0])
+	add_child(weather)
+	_show_site(0)
+	add_child(pilot)
+	add_child(controller)
+	controller.autotrim_changed.connect(func(text: String) -> void: hud.show_notice(text, 5.0))
+	add_child(camera)
+	add_child(hud)
+	add_child(menu)
+	menu.setup(weather.settings, _sites.map(func(site: Arena) -> String: return site.title))
+	menu.site_chosen.connect(set_site)
+	menu.start_requested.connect(func(folder: String, start_mode: int) -> void: start_flight(folder, start_mode))
+	menu.weather_changed.connect(func(_settings: Dictionary) -> void: _apply_weather())
+	menu.transmitter_requested.connect(_open_setup)
+	menu.fpv_setup_requested.connect(_open_fpv_setup)
+	menu.controller_chosen.connect(_choose_controller)
+	menu.quit_requested.connect(func() -> void: get_tree().quit())
+	_setup_layer.layer = 10
+	add_child(_setup_layer)
+	_setup.pilot = pilot
+	_setup_layer.add_child(_setup)
+	_setup_layer.add_child(_fpv_setup)
+	for panel: PanelContainer in [_setup, _fpv_setup]:
+		panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+		panel.position += Vector2(-60, 0)
+		panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+		panel.visible = false
+	_fpv_setup.finished.connect(func() -> void:
+		_fpv_setup.visible = false
+		camera.view = _view_before_setup)
+	_setup.finished.connect(func() -> void: _setup.visible = false)
+	pilot.transmitter_changed.connect(func(_name: String) -> void: _show_controls())
+	_show_controls()
+	if menu.folders.is_empty():
+		hud.show_warning("Kein Flugzeug gefunden. Erst mit dem Importer eines erzeugen.")
+		return
+	start_flight(menu.folders[0], Start.RUNWAY)
+	set_menu(true)
+	var arguments := OS.get_cmdline_user_args()
+	if not arguments.is_empty():
+		var tests: Node = load("res://tests/test_pilot.gd").new()
+		tests.set("main", self)
+		tests.set("arguments", arguments)
+		add_child(tests)
+
+
+func _exit_tree() -> void:
+	for site in _sites:
+		if site.get_parent() == null:
+			site.free()
+
+
+func start_flight(folder: String, start_mode: int) -> void:
+	_finish_recording("Flug abgebrochen")
+	if folder != _folder or aircraft == null or aircraft.is_broken:
+		var next_simulator := FlightSimulator.new()
+		var problem := next_simulator.load_aircraft(FileAccess.get_file_as_string(folder.path_join("aircraft.json")))
+		var view := AircraftView.new()
+		if problem == "":
+			problem = view.load_from(folder)
+		if problem != "":
+			view.free()
+			hud.show_warning("Flugzeug nicht geladen: %s" % problem)
+			return
+		if aircraft:
+			aircraft.queue_free()
+			_sound.reparent(self)
+		simulator = next_simulator
+		aircraft = view
+		_folder = folder
+		camera.mount.load_for(aircraft.data)
+		add_child(aircraft)
+		if _sound.get_parent():
+			_sound.reparent(aircraft, false)
+		else:
+			aircraft.add_child(_sound)
+		_hand_over_site()
+		trim = simulator.trim_level_flight(aircraft.data.cruise_speed_m_s)
+		if trim.converged:
+			simulator.set_trim(trim.aileron, trim.elevator, 0.0)
+	_apply_weather()
+	var has_wheels: bool = (aircraft.data.contacts as Array).any(func(contact: Dictionary) -> bool: return contact.is_wheel)
+	has_wheels = has_wheels and arena.runway_size.x > 0.0
+	_start_mode = (Start.HAND if start_mode == Start.RUNWAY and not has_wheels else start_mode) as Start
+	_launch()
+	if InavFlightController.is_chosen_for(aircraft.data.name):
+		controller.start(aircraft.data, trim)
+	else:
+		controller.stop()
+	recorder = FlightRecorder.new()
+	recorder.pilot_position = _pilot_ground()
+	outcome = ""
+	hud.show_warning("")
+	menu.select(folder, _start_mode)
+	menu.hide_report()
+	telemetry = simulator.get_telemetry()
+	aircraft.update(simulator, 0.0)
+	camera.follow(aircraft, simulator.get_velocity(), arena, pilot, 0.0)
+	set_menu(false)
+
+
+## Places are built when they are first needed and then kept.
+func _show_site(index: int) -> void:
+	if arena:
+		arena.visible = false
+	arena = _sites[index]
+	if arena.get_parent() == null:
+		add_child(arena)
+		arena.build(weather.cloud_shadow_texture())
+	arena.visible = true
+
+
+func set_site(index: int) -> void:
+	if arena == _sites[index]:
+		return
+	_finish_recording("Flug abgebrochen")
+	_show_site(index)
+	weather.settings.merge(Weather.PRESETS[arena.weather_preset], true)
+	menu.show_site(index, arena.weather_preset, arena.runway_size.x > 0.0)
+	if simulator:
+		_hand_over_site()
+		start_flight(_folder, _start_mode)
+		set_menu(true)
+
+
+func _hand_over_site() -> void:
+	simulator.set_terrain(arena.heights, Arena.CELLS + 1, Arena.CELLS + 1, arena.cell, -arena.half, -arena.half)
+	simulator.set_runway(arena.runway_size.x / 2.0, arena.runway_size.y / 2.0)
+	simulator.set_surroundings(arena.roughness_length, arena.has_sea)
+
+
+func _pilot_ground() -> Vector3:
+	return Vector3(arena.pilot_position.x, arena.height_at(arena.pilot_position.x, arena.pilot_position.z), arena.pilot_position.z)
+
+
+func set_menu(is_open: bool) -> void:
+	menu.visible = is_open
+	hud.visible = not is_open
+	if is_open:
+		_show_controls()
+
+
+func is_running() -> bool:
+	return aircraft != null and not menu.visible and not _is_paused
+
+
+func _launch() -> void:
+	var into_wind: float = weather.settings.wind_from_deg if weather.settings.wind_speed > 0.3 else 270.0
+	pilot.flap = 0.0
+	match _start_mode:
+		Start.RUNWAY:
+			var heading := 90.0 if cos(deg_to_rad(into_wind - 90.0)) >= 0.0 else 270.0
+			var from := -arena.runway_size.x * 0.4 if heading == 90.0 else arena.runway_size.x * 0.4
+			simulator.place_on_ground(from, 0.0, heading)
+			pilot.throttle = 0.0
+		Start.HAND:
+			var throw_speed: float = minf(aircraft.data.cruise_speed_m_s * 0.9, 9.0)
+			simulator.launch(_pilot_ground() + arena.hand_start + Vector3(0, 1.9, 0), into_wind, throw_speed)
+			pilot.throttle = 0.75
+		Start.AIR:
+			var direction := Vector3(sin(deg_to_rad(into_wind)), 0, -cos(deg_to_rad(into_wind)))
+			var at := arena.air_start - direction * 0.75 * arena.air_start.y
+			at.y += maxf(arena.height_at(at.x, at.z), _pilot_ground().y)
+			simulator.launch(at, into_wind, aircraft.data.cruise_speed_m_s)
+			pilot.throttle = trim.throttle if trim.converged else 0.5
+
+
+func _process(delta: float) -> void:
+	if aircraft == null:
+		return
+	var wind := simulator.wind_at(aircraft.global_position)
+	if is_running():
+		pilot.update(delta)
+	# Also while paused: without data INAV would assume a lost connection.
+	controller.update(simulator.get_transform(), simulator.get_velocity(), telemetry, pilot, delta)
+	if is_running():
+		if controller.is_holding():
+			hud.show_warning("INAV: %s" % controller.message)
+		else:
+			_fly(minf(delta, LONGEST_FRAME))
+	aircraft.update(simulator, delta if is_running() else 0.0)
+	var velocity := simulator.get_velocity()
+	pilot.update_head(delta)
+	camera.follow(aircraft, velocity, arena, pilot, delta)
+	arena.follow_camera(camera)
+	weather.update(simulator, delta)
+	arena.update_windsock(simulator.wind_at(arena.windsock_position + Vector3(0, arena.height_at(arena.windsock_position.x, arena.windsock_position.z) + 5.0, 0)), delta)
+	_sound.has_surf = arena.has_sea
+	_sound.update(simulator.get_propeller_speed(), telemetry, wind.length(), aircraft, camera.global_position, not is_running())
+	hud.show_flight(telemetry, wind, aircraft.global_position.y - _pilot_ground().y, aircraft.global_position.distance_to(_pilot_ground()), controls.throttle, aircraft.data.strength)
+	hud.show_status(aircraft.data.name, Engine.get_frames_per_second())
+	hud.show_settings(_active_settings())
+	hud.inav_display.screen = controller.screen
+	hud.show_inav_display(_view_kind(), telemetry, aircraft.data.propulsion.battery_capacity_ah if aircraft.data.get("propulsion") else 0.0)
+
+
+func _fly(delta: float) -> void:
+	_speed_before = simulator.get_velocity()
+	controls = {"aileron": pilot.aileron, "elevator": pilot.elevator, "rudder": pilot.rudder, "throttle": pilot.throttle}
+	if controller.state == InavFlightController.State.ARMED:
+		controls = controller.link.commands.duplicate()
+	simulator.step(delta, controls.aileron, controls.elevator, controls.rudder, controls.throttle, pilot.flap)
+	telemetry = simulator.get_telemetry()
+	if not telemetry.crashed:
+		var hit := _hit_obstacle()
+		if hit != "":
+			simulator.mark_crashed(hit)
+			telemetry = simulator.get_telemetry()
+	if outcome == "":
+		recorder.add(telemetry, simulator.get_transform().origin, pilot, controls, controller.mode_name(), delta)
+	if telemetry.crashed and outcome == "":
+		aircraft.break_apart(arena, _speed_before)
+		_sound.crash(_speed_before.length())
+		var at := simulator.get_transform().origin
+		var touched: String = "Meer" if arena.is_water(at.x, at.z) and at.y < 1.0 else CRASH_REASONS.get(telemetry.crash_reason, telemetry.crash_reason)
+		outcome = "Absturz, zuerst berührt: %s" % touched
+		if telemetry.wing_broken:
+			outcome = "Flügelbruch in der Luft, danach Absturz"
+		hud.show_warning("%s\nR startet neu, Esc zeigt den Bericht" % outcome)
+	elif telemetry.wing_broken and not telemetry.crashed:
+		aircraft.lose_wing(arena, telemetry.lost_wing_side, simulator.get_velocity())
+		hud.show_warning("Flügel gebrochen")
+	elif outcome == "":
+		if telemetry.stalled_share > 0.4 and not telemetry.on_ground:
+			hud.show_warning("Strömungsabriss")
+		elif telemetry.battery_left <= 0.05:
+			hud.show_warning("Akku fast leer")
+		elif controller.message != "":
+			hud.show_warning("INAV: %s" % controller.message)
+		else:
+			hud.show_warning("")
+
+
+func _hit_obstacle() -> String:
+	var pose := simulator.get_transform()
+	for contact: Dictionary in aircraft.data.contacts:
+		var at := pose * AircraftView.from_body(contact.position_m)
+		if at.y < 0.05 and arena.is_water(at.x, at.z):
+			return "Meer"
+		var hit := arena.obstacle_at(at)
+		if hit != "":
+			return hit
+	return ""
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key == null or not key.pressed or key.echo:
+		return
+	match key.physical_keycode:
+		KEY_ESCAPE:
+			if _fpv_setup.visible:
+				_fpv_setup.cancel()
+			elif _setup.visible:
+				_setup.visible = false
+			elif menu.visible:
+				if outcome == "":
+					set_menu(false)
+			else:
+				if telemetry.crashed or telemetry.on_ground:
+					_finish_recording("Auf dem Boden abgestellt")
+				set_menu(true)
+		KEY_R:
+			start_flight(_folder, _start_mode)
+		KEY_C:
+			camera.view = ((camera.view + 1) % FlightCamera.View.size()) as FlightCamera.View
+		KEY_Z:
+			camera.is_zooming = not camera.is_zooming
+		KEY_T:
+			camera.is_head_free = not camera.is_head_free
+		KEY_O:
+			hud.toggle_inav_display(_view_kind())
+			_announce_display()
+		KEY_P:
+			_is_paused = not _is_paused
+		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6:
+			controller.mode = key.physical_keycode - KEY_1
+		KEY_7:
+			if controller.state == InavFlightController.State.ARMED:
+				controller.set_autotrim(not controller.wants_autotrim)
+			else:
+				hud.show_notice("Autotrim geht nur im Flug mit INAV")
+		KEY_F:
+			pilot.flap = 0.0 if pilot.flap > 0.5 else 1.0
+
+
+func _finish_recording(fallback: String) -> void:
+	if recorder == null or recorder.flight_time < 1.0:
+		return
+	var text := recorder.report(aircraft.data, weather.settings, outcome if outcome != "" else fallback)
+	var folder := recorder.save(aircraft.data.name, text)
+	menu.show_report(text if folder != "" else text + "\nBericht konnte nicht gespeichert werden.", folder)
+	outcome = outcome if outcome != "" else fallback
+	recorder = FlightRecorder.new()
+
+
+func _apply_weather() -> void:
+	weather.apply()
+	if simulator:
+		simulator.set_weather(weather.settings)
+		arena.set_wind(simulator.wind_at(_pilot_ground() + Vector3(0, 10, 0)))
+
+
+func _open_setup() -> void:
+	if _fpv_setup.visible:
+		_fpv_setup.cancel()
+	_setup.visible = true
+	_setup.begin()
+
+
+## Shows the picture of the camera while it is being adjusted.
+func _open_fpv_setup(folder: String) -> void:
+	if folder != _folder:
+		start_flight(folder, _start_mode)
+		set_menu(true)
+	if aircraft == null or _fpv_setup.visible:
+		return
+	_setup.visible = false
+	menu.hide_report()
+	_view_before_setup = camera.view
+	camera.view = FlightCamera.View.FPV
+	_fpv_setup.visible = true
+	_fpv_setup.begin(camera.mount, aircraft.data)
+
+
+func _announce_display() -> void:
+	if not controller.is_active() or controller.state == InavFlightController.State.FAILED:
+		hud.show_notice("INAV-Display braucht „Mit INAV fliegen“ im Menü")
+	else:
+		hud.show_notice("INAV-Display %s" % ("an" if hud.wants_inav_display[_view_kind()] else "aus"))
+
+
+func _view_kind() -> String:
+	return "fpv" if camera.view == FlightCamera.View.FPV else "outside"
+
+
+## Lines for SettingsPanel.
+func _active_settings() -> Array:
+	var lines := []
+	if controller.is_active() and controller.state != InavFlightController.State.FAILED:
+		var modes := []
+		for i in InavFlightController.MODES.size():
+			modes.append(["%d %s" % [i + 1, InavFlightController.NAMES_ON_SCREEN[i]], i == controller.mode])
+		lines.append({"title": "INAV", "choices": modes, "is_pending": not controller.is_mode_active(), "announce": "INAV"})
+		lines.append({"title": "Trimmung", "choices": [["7 Autotrim", controller.wants_autotrim]], "is_pending": not controller.is_autotrim_measured()})
+	else:
+		lines.append({"title": "INAV", "choices": [["aus, im Menü einschaltbar" if controller.state == InavFlightController.State.OFF else "gestört", false]]})
+	var views := []
+	for i in FlightCamera.NAMES.size():
+		views.append([FlightCamera.NAMES[i], i == camera.view])
+	lines.append({"title": "Kamera (C)", "choices": views})
+	match camera.view:
+		FlightCamera.View.PILOT:
+			var options := [["Z Zoom", camera.is_zooming]]
+			if pilot.has_head_tracking():
+				options.append(["T Kopf frei", camera.is_head_free])
+			lines.append({"title": "Blick", "choices": options, "announce": "Blick"})
+		FlightCamera.View.FPV:
+			lines.append({"title": "Blick", "choices": [["Brille" if pilot.has_head_tracking() else "Tasten J L I K", true]]})
+	if controller.is_active() and controller.state != InavFlightController.State.FAILED:
+		lines.append({"title": "Anzeige", "choices": [["O INAV-Display", hud.wants_inav_display[_view_kind()]]]})
+	var control := [["Testpilot" if pilot.is_overridden else (pilot.device_name if pilot.is_flown_by_transmitter() else "Tastatur"), true]]
+	if not pilot.is_overridden and not pilot.is_flown_by_transmitter():
+		control.append(["Umschalt volle Ausschläge", Input.is_physical_key_pressed(KEY_SHIFT)])
+	lines.append({"title": "Steuerung", "choices": control})
+	if (aircraft.data.strips as Array).any(func(strip: Dictionary) -> bool: return strip.mix.get("flap", 0.0) != 0.0):
+		lines.append({"title": "Klappen (F)", "choices": [["ausgefahren", pilot.flap > 0.5]], "announce": "Klappen"})
+	lines.append({"title": "Wetter", "choices": [[Weather.preset_name(weather.settings), true], ["Böen", weather.settings.gustiness > 0.0], ["Thermik", weather.settings.convective_velocity > 0.0]]})
+	lines.append({"title": "Flug (P)", "choices": [["Pause", _is_paused]], "announce": "Flug"})
+	return lines
+
+
+func _choose_controller(aircraft_name: String, is_chosen: bool) -> void:
+	InavFlightController.choose_for(aircraft_name, is_chosen)
+	if aircraft and aircraft.data.name == aircraft_name and outcome == "":
+		# The running flight would otherwise go on with the other choice.
+		start_flight(_folder, _start_mode)
+		set_menu(true)
+
+
+func _show_controls() -> void:
+	if pilot.is_flown_by_transmitter():
+		menu.show_controls("Sender: %s" % pilot.device_name)
+	elif pilot.device >= 0:
+		menu.show_controls("Sender erkannt: %s. Bitte einmal einrichten, bis dahin steuert die Tastatur." % pilot.device_name)
+	else:
+		menu.show_controls("Tastatur. Für den Sender: per USB anschließen und „USB Joystick“ wählen.")

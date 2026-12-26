@@ -24,19 +24,70 @@ Danach `Testflug starten.command` doppelklicken. Beim ersten Mal wird der Flugke
 | W / S | Gas |
 | F | Klappen |
 | C / Z | Kamera wechseln / Zoom der Pilotensicht |
+| J / L / I / K, H | FPV-Kamera drehen, wieder geradeaus |
+| T | mit Head-Tracking am Platz: frei umsehen oder automatisch dem Flugzeug folgen |
+| 1 bis 6 | mit INAV: Manuell, Acro, Angle, Höhe halten, Position halten, Rückkehr |
+| 7 | mit INAV: Autotrim ein und aus |
+| O | mit INAV: INAV-Display ein und aus, getrennt für FPV-Bild und Außenansichten |
 | R / P / Esc | neu starten / Pause / Menü |
 
-Im Menü sind Flugzeug, Startart und Wetter einstellbar: Wind, Windrichtung, Böigkeit, Thermik, Wolkenbasis, Bewölkung, Temperatur. Die Quellwolken stehen über den Aufwinden, die der Flugkern rechnet. Südwind trägt am Hang nördlich des Platzes.
+Oben links steht, was gerade aktiv ist: INAV-Modus, Kamera, Steuerung, Klappen und Wetter. Blau heißt aktiv. Orange heißt: gewählt, aber von INAV noch nicht bestätigt.
+
+![Aktive Einstellungen oben links](docs/images/einstellungen.jpg)
+
+![INAV-Display im FPV-Bild](docs/images/inav_display.jpg)
+
+Im Menü sind Flugzeug, Ort, Startart und Wetter einstellbar: Wind, Windrichtung, Böigkeit, Thermik, Wolkenbasis, Bewölkung, Temperatur. Die Quellwolken stehen über den Aufwinden, die der Flugkern rechnet. Südwind trägt am Hang nördlich des Platzes.
 
 Nach einer Landung oder einem Absturz zeigt Esc den Flugbericht. Bericht (`.md`) und Messwerte (`.csv`, 20 je Sekunde) liegen im Ordner, den die Schaltfläche öffnet.
+
+## Orte
+
+- **Modellflugplatz:** Graspiste, Dorf, Wald, Hang im Norden, Berge.
+- **Düne am Meer:** Du stehst auf einer 17 m hohen Düne und schaust aufs Meer. Der Seewind steigt vor der Düne auf. Der Aufwind ergibt sich aus Windstärke, Windrichtung und Dünenform: am stärksten vor der oberen Hälfte des Hangs, hinter dem Kamm geht es abwärts. Start aus der Hand. Gut zum Soaren ist der Segler DARDO bei 5 bis 8 m/s aus 230 bis 310°. Dreht der Wind auf Land, trägt die Düne nicht mehr.
+
+![Düne am Meer](docs/images/duene.jpg)
 
 ## Sender mit EdgeTX
 
 1. Am Sender ein Modell ohne Mischer verwenden: ein Kanal je Funktion. Delta- und V-Leitwerk-Mischer rechnet die Simulation selbst.
-2. Sender einschalten, per USB-Datenkabel anschließen, am Sender „USB Joystick“ wählen.
+2. Sender einschalten, per USB-Datenkabel anschließen, am Sender „USB Joystick“ wählen. Simulation über `Testflug starten.command` öffnen: Das Skript setzt `SDL_JOYSTICK_MFI=0`, ohne diese Einstellung findet Godot den Sender auf dem Mac nicht.
 3. Im Menü „Sender einrichten“ und den Anweisungen folgen. Reihenfolge und Richtung der Kanäle werden dabei erkannt, das Profil bleibt gespeichert.
 
 Funktionen müssen auf den Kanälen 1 bis 8 liegen. Die Kanäle ab 9 sendet EdgeTX als Tasten. Expo und Dual Rate aus dem Sender wirken unverändert.
+
+## FPV und Head-Tracking
+
+![FPV-Kamera](docs/images/fpv.jpg)
+
+Taste C wechselt bis zur FPV-Kamera. „FPV-Kamera einstellen“ im Menü legt je Flugzeug fest, wo der Drehpunkt sitzt, wie weit die Linse davor liegt, wie die Kamera eingebaut ist und wie groß ihr Bildwinkel ist. Für die Servos sind Tempo und Anschläge nach links, rechts, oben und unten einstellbar. Am Anschlag bleibt die Kamera stehen. Das Bild im Hintergrund zeigt jede Änderung sofort.
+
+Head-Tracking kommt über den Sender:
+
+1. Die Brille mit dem Trainer-Eingang des Senders verbinden.
+2. Im Mischer Schwenken und Neigen auf zwei freie Kanäle zwischen 1 und 8 legen, Quelle `TR1`, `TR2` und so weiter. EdgeTX sendet im klassischen USB-Modus nur diese Kanäle stufenlos ([Quelltext](https://github.com/EdgeTX/edgetx/blob/v2.12.6/radio/src/usb_joystick.cpp#L592-L622)).
+3. „Sender einrichten“ noch einmal durchlaufen. Die letzten beiden Schritte lernen die Kopfkanäle.
+
+„Drehung bei 100 % Kanal“ muss zu dem passen, was die Brille bei vollem Kanal meldet. Am Platz stehend lenkt der Kopf den Blick ohne Servogrenzen. Mit einer echten Brille ist das noch nicht erprobt.
+
+## Mit INAV fliegen
+
+![INAV im Menü](docs/images/inav.jpg)
+
+Je Flugzeug lässt sich im Menü „Mit INAV fliegen“ einschalten. Dann steuert die echte INAV-Firmware das Modell: Sie bekommt Lage, Drehraten, Beschleunigung, GPS, Luftdruck und Fahrt aus der Simulation und gibt Ruder und Gas zurück. Voraussetzung ist der [INAV Configurator](https://github.com/iNavFlight/inav-configurator/releases) ab Version 8 in „Programme“, er bringt INAV als Programm für den Mac mit. Geprüft ist INAV 8.0.1.
+
+- Der erste Start mit einem Flugzeug dauert etwa zehn Sekunden, weil INAV eingerichtet wird und seine Sensoren abgleicht. Bis dahin steht das Flugzeug still.
+- Die Modi liegen auf den Tasten 1 bis 6. Am Sender lernt „Sender einrichten“ einen Schalter mit drei Stellungen an: Manuell, Angle, Rückkehr.
+- Grundlage ist die Voreinstellung „Airplane with a Tail“ des Configurators. Fluggeschwindigkeit und Reisegas kommen aus dem Flugzeug.
+- **Echtes Flugzeug vergleichen:** In der INAV-Kommandozeile des echten Flugzeugs `diff all` als Textdatei speichern und mit „Einstellungen laden“ übernehmen. Übernommen werden Regler, Raten und Navigation aus dem ersten Profil. Mischer, Schalter und Sensoren bleiben die der Simulation.
+- Der INAV Configurator kann sich während des Flugs über TCP mit `127.0.0.1:5760` verbinden. Dort gespeicherte Änderungen bleiben für dieses Flugzeug erhalten.
+- **Autotrim:** INAVs Modus SERVO AUTOTRIM lässt sich mit einem Schalter am Sender oder mit Taste 7 einschalten. Geradeaus fliegen, einschalten und gut zwei Sekunden ruhig weiterfliegen: INAV mittelt die Servostellungen und nimmt sie als neue Mitten. Eingeschaltet lassen und neu starten (R) speichert sie, vorher ausschalten verwirft sie. Den Schalter ordnet „Sender einrichten“ zu, bei einem schon eingerichteten Sender mit „Nur Autotrim-Schalter zuordnen“.
+- **INAV-Display:** Im FPV-Bild erscheint das Display (OSD), das INAV selbst zeichnet, mit der klassischen Schrift aus dem installierten Configurator. Taste O schaltet es ab, und in den Ansichten von außen an. Die Anordnung lässt sich im Configurator unter „OSD“ ändern. Spannung, Strom und Verbrauch setzt die Simulation ein. Die Höhe zählt INAV ab dem Scharfschalten, beim Start in der Luft also ab der Starthöhe.
+- Die Messwerte (`.csv`) enthalten Knüppel, Ruderausschläge nach INAV und den Modus.
+
+Die Einstellungen und das Protokoll liegen im Unterordner `inav` neben den Flugberichten. INAV steht unter GPL 3, läuft als eigenes Programm und ist hier nicht enthalten.
+
+Grenzen: Die Lage bekommt INAV direkt, nicht aus verrauschten Sensoren. Sensorrauschen, Vibrationen und Einbaufehler fehlen also. Der Austausch läuft einmal je Bild. Die Akkuspannung ist in INAV 8.0.1 fest 16,8 V und der Strom null, Warnungen und Restlaufzeiten von INAV zum Akku stimmen also nicht. Klappen steuert weiter der Pilot, nicht INAV. Mit einem echten INAV-Flugzeug ist noch nichts verglichen.
 
 ## Flugzeuge einlesen
 
@@ -73,10 +124,18 @@ build/flight_core_tests && uv run pytest
 ./Testflug\ starten.command --windowed -- circuit /tmp
 ```
 
-Statt `circuit` (Platzrunde und Absturz) gehen auch `transmitter` (nachgeahmter Sender), `thermal` (Segler im Aufwind), `weather` und `tour`. Jeder Lauf fliegt selbstständig, prüft das Ergebnis und legt Bilder im angegebenen Ordner ab.
+Eigenbewegungen und Taumelschwingung eines Flugzeugs rechnet `uv run python -m importer.flying_qualities <dokument.airplane.json>` ohne Bild und gibt JSON aus. Dazu kommen Abriss, Abfangen, Rollen, Start, Looping und Böen. Mit `--key-figures` entsteht der mit da3Dalus vereinbarte Datensatz mit Einheit, Bedingungen und Kennzeichnung geschätzter Eingaben.
+
+Statt `circuit` (Platzrunde und Absturz) gehen auch `transmitter` (nachgeahmter Sender), `thermal` (Segler im Aufwind), `weather`, `fpv`, `inav` (Modi und Rückkehr), `inav_display` (INAV-Display und Einstellungen), `inav_autotrim` (Autotrim lernen und speichern), `inav_stall` (INAV nach einem hängenden Bild), `inav_takeoff`, `inav_fleet` (alle Flugzeuge mit INAV), `dune` (Soaren an der Düne), `dune_views`, `surfaces` (Nahaufnahmen) und `tour`. Jeder Lauf fliegt selbstständig, prüft das Ergebnis und legt Bilder im angegebenen Ordner ab.
 
 Rechenmodell, Quellen, Vergleich mit da3Dalus und bekannte Grenzen: [docs/flugphysik.md](docs/flugphysik.md).
 
 ## Herkunft der Modelldaten
 
-Die sechs mitgelieferten Flugzeuge sind aus den Referenzdokumenten in [da3Dalus](https://github.com/szymansk/da3Dalus) (`aero_kernel/reference`, Apache License 2.0) abgeleitet. Gelände, Bäume, Häuser, Himmel und Klänge entstehen beim Start im Programm.
+Sechs der sieben mitgelieferten Flugzeuge sind aus den Referenzdokumenten in [da3Dalus](https://github.com/szymansk/da3Dalus) (`aero_kernel/reference`, Apache License 2.0) abgeleitet. BRYAN stammt aus einem digitalisierten Bauplan, seine Massen sind je Baugruppe aus der Konstruktion gerechnet. Für BRYAN ist keine Lizenz festgelegt. Gelände, Bäume, Häuser, Himmel und Klänge entstehen beim Start im Programm.
+
+Die Oberflächen in `game/textures` sind mit Blender selbst erzeugt, fremde Bilder sind nicht enthalten. Neu berechnen (Blender 5.3):
+
+```bash
+blender --background --factory-startup --python textures/make_textures.py -- game/textures
+```
