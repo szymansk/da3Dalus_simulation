@@ -107,7 +107,15 @@ Die Einstellungen und das Protokoll liegen im Unterordner `inav` neben den Flugb
 
 Grenzen: Die Lage bekommt INAV direkt, nicht aus verrauschten Sensoren. Sensorrauschen, Vibrationen und Einbaufehler fehlen also. Der Austausch läuft einmal je Bild. Die Akkuspannung ist in INAV 8.0.1 fest 16,8 V und der Strom null, Warnungen und Restlaufzeiten von INAV zum Akku stimmen also nicht. Klappen steuert weiter der Pilot, nicht INAV. Mit einem echten INAV-Flugzeug ist noch nichts verglichen.
 
-## Flugzeuge einlesen
+## Flugzeuge
+
+37 Flugzeuge sind dabei, alle aus den Geometriedokumenten von da3Dalus: Segler wie ALBATROS 4 und SPIRIT 100, Trainer und Kunstflugmodelle wie AVISTAR ELITE und EXTRA 300, Warbirds wie BF109 E und P39 und Nurflügler wie LITTLE PLANK III und ME 163B.
+
+![Alle Flugzeuge](docs/images/flotte.jpg)
+
+Nicht dabei sind drei Modelle, die mit den vorhandenen Daten nicht brauchbar fliegen: AERONCA CHAMP (kein Höhenruder im Dokument), SPECTRE (die Ruder reichen beim angegebenen Schwerpunkt nicht für den Horizontalflug) und VOODOO (kaum Richtungsstabilität). Die kleinen Warbirds mit 75 cm Spannweite ziehen bei Vollgas deutlich nach links, weil Motor und Propeller geschätzt sind und das Drehmoment bei 360 g stark wirkt. Auch die ME 163B rollt mit viel Gas bei geringer Fahrt nach links weg; bis etwa halbes Gas fliegt sie ruhig.
+
+### Flugzeuge einlesen
 
 Aus dem laufenden da3Dalus oder aus einer Datei im Format AIRPLANE-GEOMETRY:
 
@@ -122,6 +130,8 @@ uv run python -m importer da3dalus JAGUAR
 ```bash
 uv run python -m importer file pfad/zu/modell.airplane.json --strength structure_strength.json
 ```
+
+Fehlt im Dokument das Fluggewicht, setzt `--mass 0.45` es in Kilogramm.
 
 Das Ergebnis liegt in `game/aircraft/<name>/` und steht beim nächsten Start im Menü. Was im Dokument fehlt (meist Motor, Akku, Propeller und Fahrwerk), schätzt der Importer. Jede Schätzung steht im Menü und im Flugbericht.
 
@@ -144,7 +154,7 @@ build/flight_core_tests && uv run pytest
 
 Eigenbewegungen und Taumelschwingung eines Flugzeugs rechnet `uv run python -m importer.flying_qualities <dokument.airplane.json>` ohne Bild und gibt JSON aus. Dazu kommen Abriss, Abfangen, Rollen, Start, Looping und Böen. Mit `--key-figures` entsteht der mit da3Dalus vereinbarte Datensatz mit Einheit, Bedingungen und Kennzeichnung geschätzter Eingaben.
 
-Statt `circuit` (Platzrunde und Absturz) gehen auch `transmitter` (nachgeahmter Sender), `thermal` (Segler im Aufwind), `weather`, `fpv`, `inav` (Modi und Rückkehr), `inav_display` (INAV-Display und Einstellungen), `inav_autotrim` (Autotrim lernen und speichern), `inav_stall` (INAV nach einem hängenden Bild), `inav_takeoff`, `inav_fleet` (alle Flugzeuge mit INAV), `dune` (Soaren an der Düne), `dune_views`, `surfaces` (Nahaufnahmen), `region_views` und `region_flight` (Karlsruhe), `region_download`, `map` (Übersichtskarte), `places` (eigener Startpunkt und Markierungen), `loading` (Ladebalken), `loading_often` (viele Ortswechsel hintereinander) und `tour`. Jeder Lauf fliegt selbstständig, prüft das Ergebnis und legt Bilder im angegebenen Ordner ab.
+Statt `circuit` (Platzrunde und Absturz) gehen auch `transmitter` (nachgeahmter Sender), `thermal` (Segler im Aufwind), `weather`, `fpv`, `inav` (Modi und Rückkehr), `inav_display` (INAV-Display und Einstellungen), `inav_autotrim` (Autotrim lernen und speichern), `inav_stall` (INAV nach einem hängenden Bild), `inav_takeoff`, `inav_fleet` (alle Flugzeuge mit INAV), `dune` (Soaren an der Düne), `dune_views`, `surfaces` (Nahaufnahmen), `region_views` und `region_flight` (Karlsruhe), `region_download`, `map` (Übersichtskarte), `places` (eigener Startpunkt und Markierungen), `fleet` (jedes Flugzeug fliegt geradeaus und kurvt, mit `DA3DALUS_FLEET=dardo,bryan` nur diese), `gallery` (Bild jedes Flugzeugs), `loading` (Ladebalken), `loading_often` (viele Ortswechsel hintereinander) und `tour`. Jeder Lauf fliegt selbstständig, prüft das Ergebnis und legt Bilder im angegebenen Ordner ab.
 
 Rechenmodell, Quellen, Vergleich mit da3Dalus und bekannte Grenzen: [docs/flugphysik.md](docs/flugphysik.md).
 

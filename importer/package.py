@@ -173,6 +173,29 @@ def neutral_point_x(package: dict[str, Any], center_x: float) -> float:
     return center_x + margin * package["reference"]["chord_m"]
 
 
+def raise_cruise_speed_to_trim(package: dict[str, Any]) -> None:
+    """Flying wings with little elevon travel cannot hold the high lift of the usual cruise speed; they fly faster."""
+    from .flight_core import FlightCore
+
+    core = FlightCore(package)
+    for factor in (1.0, 1.1, 1.2, 1.3, 1.4, 1.5):
+        speed = factor * package["cruise_speed_m_s"]
+        if core.trim(speed)["converged"]:
+            package["cruise_speed_m_s"] = speed
+            return
+
+
+def give_v_tail_a_rudder(surfaces: list[Surface], assumptions: list[str]) -> None:
+    """Documents may call the devices of a V tail elevators. If nothing else can turn the aircraft, they must be ruddervators."""
+    devices = [(surface, device) for surface in surfaces for device in surface.devices]
+    if any(device.role not in ("elevator", "flap") for _, device in devices):
+        return
+    for surface, device in devices:
+        if surface.role == "v_tail" and device.role == "elevator":
+            device.role = "ruddervator"
+            assumptions.append(f"Klappen an {surface.name} steuern Höhe und Seite, das Dokument nennt nur Höhenruder")
+
+
 def read_strength(path: Path | None) -> dict[str, float] | None:
     """Root bending limits from a structure_strength file of the construction plugin."""
     if path is None:
@@ -186,6 +209,7 @@ def read_strength(path: Path | None) -> dict[str, float] | None:
 def build_package(document: dict[str, Any], strength_file: Path | None = None) -> tuple[dict[str, Any], list[Node], np.ndarray]:
     assumptions: list[str] = []
     surfaces = [read_surface(name, wing, assumptions) for name, wing in document["wings"].items()]
+    give_v_tail_a_rudder(surfaces, assumptions)
     wing = next(s for s in surfaces if s.role == "main_wing")
     bodies = read_bodies(document)
     chord, chord_leading_edge = mean_chord(wing)
@@ -251,6 +275,8 @@ def build_package(document: dict[str, Any], strength_file: Path | None = None) -
         assumptions.append("Spornradfahrwerk ergänzt, im Dokument steht keines")
     if package["strength"] is None:
         assumptions.append("Festigkeit unbekannt: Der Flügel kann in der Simulation nicht brechen")
+
+    raise_cruise_speed_to_trim(package)
 
     nodes = [node for s in surfaces for node in surface_nodes(s)] + [body_node(b) for b in bodies]
     strips = package["strips"]

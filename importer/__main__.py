@@ -25,6 +25,7 @@ def main() -> None:
     for command in (from_file, from_service):
         command.add_argument("--output", type=Path, default=GAME_AIRCRAFT)
         command.add_argument("--strength", type=Path, help="structure_strength file of the construction plugin")
+        command.add_argument("--mass", type=float, help="flying mass in kg, if the document has none or a wrong one")
     arguments = parser.parse_args()
     if arguments.command == "list":
         for aircraft in list_da3dalus_aircraft(arguments.url):
@@ -35,6 +36,8 @@ def main() -> None:
     else:
         documents = [load_document_from_da3dalus(name, arguments.url) for name in arguments.aircraft]
     for document in documents:
+        if arguments.mass:
+            document["total_mass_kg"] = arguments.mass
         folder = arguments.output / re.sub(r"[^a-z0-9]+", "_", document["name"].lower()).strip("_")
         package = write_package(document, folder, arguments.strength)
         print(f"{document['name']}: {package['mass_kg']:.2f} kg, {len(package['strips'])} strips -> {folder}")

@@ -48,6 +48,10 @@ func _ready() -> void:
 			await _loading(arguments[1])
 		"loading_often":
 			await _loading_often()
+		"gallery":
+			await _gallery(arguments[1])
+		"fleet":
+			await _fleet(arguments[1])
 		"places":
 			await _places(arguments[1])
 		"map":
@@ -522,6 +526,78 @@ func _loading_often() -> void:
 		region.free()
 		count += 1
 	_check(count > 10, "built the region without getting stuck", count)
+
+
+## Every aircraft flies level and turns both ways. DA3DALUS_FLEET=1/5 flies the second fifth only, DA3DALUS_FLEET=dardo,bryan these two.
+func _fleet(folder: String) -> void:
+	main.pilot.is_overridden = true
+	main.weather.settings.merge(Weather.PRESETS["Leichter Wind"], true)
+	var choice := OS.get_environment("DA3DALUS_FLEET")
+	var part := choice.split_floats("/", false)
+	for index in main.menu.folders.size():
+		var path := main.menu.folders[index]
+		if part.size() == 2 and index % int(part[1]) != int(part[0]) or part.size() != 2 and choice != "" and not path.get_file() in choice.split(","):
+			continue
+		main.start_flight(path, Main.Start.AIR)
+		main.set_menu(false)
+		main.camera.view = FlightCamera.View.CHASE
+		var has_ailerons: bool = main.aircraft.data.strips.any(func(strip: Dictionary) -> bool: return strip.mix.has("aileron"))
+		var throttle := 0.0 if main.aircraft.data.is_glider else 0.7 if path.get_file() == "little_plank_iii" else 0.55  # the plank stalls in turns with less
+		var reached: Array[float] = []
+		for wanted: float in [0.0, 0.6, -0.6]:
+			var time := 0.0
+			var mean := 0.0
+			var samples := 0
+			var duration := 5.0 if has_ailerons else 9.0  # the rudder turns slowly
+			while time < duration and not main.telemetry.crashed:
+				_hold_attitude(wanted, 0.0, throttle)
+				if not has_ailerons:
+					main.pilot.rudder = clampf((wanted - _bank_angle()) * 1.2, -1.0, 1.0)
+				await get_tree().process_frame
+				time += get_process_delta_time()
+				if time > duration - 2.0:
+					mean += rad_to_deg(_bank_angle())
+					samples += 1
+			reached.append(mean / maxi(samples, 1))
+			if wanted == 0.0:
+				await _shoot(folder, "fleet_" + path.get_file())
+		var is_fine: bool = main.trim.converged and not main.telemetry.crashed and absf(reached[0]) < 25.0 and reached[1] - reached[0] > 12.0 and reached[2] - reached[0] < -12.0
+		_check(is_fine, "%s flies and turns" % path.get_file(), "bank %.0f, %.0f, %.0f°, %.1f m/s, trim %s" % [reached[0], reached[1], reached[2], main.telemetry.airspeed, main.trim.converged])
+
+
+## A picture of every aircraft from above and the front.
+func _gallery(folder: String) -> void:
+	main.pilot.is_overridden = true
+	var eye := Camera3D.new()
+	eye.fov = 40.0
+	add_child(eye)
+	var choice := OS.get_environment("DA3DALUS_FLEET")
+	for path in main.menu.folders:
+		if choice != "" and not path.get_file() in choice.split(","):
+			continue
+		main.start_flight(path, Main.Start.AIR)
+		main.set_menu(false)
+		main.set_process(false)
+		main.set_physics_process(false)
+		main.hud.visible = false
+		eye.make_current()
+		var pose := main.aircraft.global_transform
+		eye.global_position = pose.origin + (pose.basis * Vector3(-0.75, 0.6, -1.0)).normalized() * main.aircraft.span * 1.75
+		eye.look_at(pose.origin)
+		await get_tree().process_frame
+		await _shoot(folder, "gallery_" + path.get_file())
+		main.set_process(true)
+		main.set_physics_process(true)
+	main.camera.make_current()
+	main.set_menu(true)
+	main.menu._aircraft.show_popup()
+	await _wait(0.4)
+	await _shoot(folder, "gallery_menu")
+
+
+func _bank_angle() -> float:
+	var pose := main.simulator.get_transform().basis
+	return atan2(-pose.x.y, pose.y.y)
 
 
 ## Own start and markers, chosen with the mouse on the large map.

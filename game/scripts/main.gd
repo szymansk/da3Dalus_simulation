@@ -4,6 +4,7 @@ extends Node3D
 
 enum Start { RUNWAY, HAND, AIR }
 
+const FIRST_AIRCRAFT := "res://aircraft/bryan"
 const LONGEST_FRAME := 0.05
 const CRASH_REASONS := {"terrain": "Boden", "nose": "Nase", "fuselage nose": "Rumpfnase", "fuselage belly": "Rumpf", "fuselage tail": "Heck", "canopy": "Haube", "fuselage top": "Rumpfrücken"}
 
@@ -93,7 +94,7 @@ func _ready() -> void:
 	if menu.folders.is_empty():
 		hud.show_warning("Kein Flugzeug gefunden. Erst mit dem Importer eines erzeugen.")
 		return
-	start_flight(menu.folders[0], Start.RUNWAY)
+	start_flight(FIRST_AIRCRAFT if FIRST_AIRCRAFT in menu.folders else menu.folders[0], Start.RUNWAY)
 	set_menu(true)
 	var arguments := OS.get_cmdline_user_args()
 	if not arguments.is_empty():

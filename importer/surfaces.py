@@ -87,6 +87,8 @@ def read_surface(name: str, wing: dict[str, Any], assumptions: list[str]) -> Sur
         if not source or not source.get("role"):
             continue
         role = source["role"]
+        if role == "other" and source.get("name") in ("aileron", "elevator", "rudder", "elevon", "flaperon", "ruddervator", "flap"):
+            role = source["name"]
         inner = source.get("rel_chord_root")
         inner = 0.75 if inner is None else float(inner)
         outer = source.get("rel_chord_tip")
