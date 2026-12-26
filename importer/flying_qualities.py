@@ -467,7 +467,7 @@ def key_figures(package: dict[str, Any], result: dict[str, Any], geometry_sha256
             "confidence": "ok" if is_confirmed else "not_confirmed", "core_version": version,
         }
         sensitivity = {label: look_up(tree, path) for label, tree in varied.items()}
-        if path.startswith("linear") and any(value is not None for value in sensitivity.values()):
+        if path.startswith("linear") and sensitivity and None not in sensitivity.values():  # a motion can change its kind
             figure["sensitivity"] = sensitivity
         figures.append(figure)
     return {"geometry_sha256": geometry_sha256, "aircraft": package["name"], "figures": figures}
