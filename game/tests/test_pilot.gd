@@ -40,6 +40,8 @@ func _ready() -> void:
 			await _dune(arguments[1])
 		"dune_views":
 			await _dune_views(arguments[1])
+		"region_views":
+			await _region_views(arguments[1])
 		"thermal":
 			await _thermal(arguments[1])
 	print("%d failures" % failures)
@@ -418,6 +420,51 @@ func _dune_views(folder: String) -> void:
 		eye.look_at(view[2])
 		await _wait(0.6)
 		await _shoot(folder, "dune_%s" % view[0])
+
+
+## Pictures at every start place, then a fast flight across the region that must stay smooth.
+func _region_views(folder: String) -> void:
+	main.pilot.is_overridden = true
+	var started := Time.get_ticks_msec()
+	main.set_site(2)
+	print("site built in %d ms" % (Time.get_ticks_msec() - started))
+	var region := main.arena as RegionArena
+	main.start_flight("res://aircraft/dardo", Main.Start.AIR)
+	main.set_menu(true)
+	main.menu.visible = false
+	var eye := Camera3D.new()
+	eye.far = main.camera.far
+	add_child(eye)
+	eye.make_current()
+	main.set_process(false)
+	for index in region.places.size():
+		region.choose_place(index)
+		for height: float in [1.75, 60.0, 250.0]:
+			var ground := region.height_at(region.pilot_position.x, region.pilot_position.z)
+			eye.global_position = region.pilot_position + Vector3(0, ground + height, 0)
+			eye.look_at(eye.global_position + region.home_direction * Vector3(1, 0, 1) - Vector3(0, 0.0 if height < 2.0 else 0.25, 0))
+			for i in 60:
+				region.follow_camera(eye)
+				await get_tree().process_frame
+			print("%s, %d m: %d fps, %d triangles" % [region.places[index].title, height, Engine.get_frames_per_second(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
+			await _shoot(folder, "region_%d_%d" % [index, height])
+	var longest := 0.0
+	var from: Vector3 = Vector3(region.places[0].pilot[0], 0, region.places[0].pilot[1])
+	var to: Vector3 = Vector3(region.places[-1].pilot[0], 0, region.places[-1].pilot[1])
+	var frames := 900
+	var before := Time.get_ticks_usec()
+	for i in frames:
+		var at := from.lerp(to, float(i) / frames)
+		at.y = region.height_at(at.x, at.z) + 70.0
+		eye.global_position = at
+		eye.look_at(at + (to - from).normalized() - Vector3(0, 0.2, 0))
+		region.follow_camera(eye)
+		await get_tree().process_frame
+		var now := Time.get_ticks_usec()
+		longest = maxf(longest, (now - before) / 1000.0)
+		before = now
+	print("longest frame %.0f ms, video memory %.0f MB" % [longest, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1e6])
+	_check(longest < 60.0, "loading does not stop the picture", longest)
 
 
 ## The FPV camera turns with the head, stops at its servo limits and stays fixed to the aircraft.

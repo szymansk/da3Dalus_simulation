@@ -28,7 +28,7 @@ var _view_before_setup := FlightCamera.View.PILOT
 var _setup_layer := CanvasLayer.new()
 var _sound := FlightSound.new()
 var _folder := ""
-var _sites: Array[Arena] = [Arena.new(), DuneCoast.new()]
+var _sites: Array[Arena] = [Arena.new(), DuneCoast.new()]  # and the regions on this computer
 var _start_mode := Start.RUNWAY
 var _is_paused := false
 var _speed_before := Vector3.ZERO
@@ -37,6 +37,8 @@ var _speed_before := Vector3.ZERO
 func _ready() -> void:
 	if not OS.get_cmdline_user_args().is_empty():
 		UserFiles.use_test_folder(OS.get_cmdline_user_args()[0])
+	for folder in RegionArena.folders():
+		_sites.append(RegionArena.new(folder))
 	add_child(weather)
 	_show_site(0)
 	add_child(pilot)
@@ -47,6 +49,7 @@ func _ready() -> void:
 	add_child(menu)
 	menu.setup(weather.settings, _sites.map(func(site: Arena) -> String: return site.title))
 	menu.site_chosen.connect(set_site)
+	menu.place_chosen.connect(set_place)
 	menu.start_requested.connect(func(folder: String, start_mode: int) -> void: start_flight(folder, start_mode))
 	menu.weather_changed.connect(func(_settings: Dictionary) -> void: _apply_weather())
 	menu.transmitter_requested.connect(_open_setup)
@@ -147,6 +150,7 @@ func _show_site(index: int) -> void:
 		add_child(arena)
 		arena.build(weather.cloud_shadow_texture())
 	arena.visible = true
+	weather.set_shadow_size(arena.cloud_shadow_size)
 
 
 func set_site(index: int) -> void:
@@ -155,17 +159,22 @@ func set_site(index: int) -> void:
 	_finish_recording("Flug abgebrochen")
 	_show_site(index)
 	weather.settings.merge(Weather.PRESETS[arena.weather_preset], true)
-	menu.show_site(index, arena.weather_preset, arena.runway_size.x > 0.0)
+	menu.show_site(index, arena.weather_preset, arena.runway_size.x > 0.0, arena.places)
 	if simulator:
 		_hand_over_site()
 		start_flight(_folder, _start_mode)
 		set_menu(true)
 
 
+func set_place(index: int) -> void:
+	_finish_recording("Flug abgebrochen")
+	arena.choose_place(index)
+	start_flight(_folder, _start_mode)
+	set_menu(true)
+
+
 func _hand_over_site() -> void:
-	simulator.set_terrain(arena.heights, Arena.CELLS + 1, Arena.CELLS + 1, arena.cell, -arena.half, -arena.half)
-	simulator.set_runway(arena.runway_size.x / 2.0, arena.runway_size.y / 2.0)
-	simulator.set_surroundings(arena.roughness_length, arena.has_sea)
+	arena.hand_over(simulator)
 
 
 func _pilot_ground() -> Vector3:
@@ -251,7 +260,7 @@ func _fly(delta: float) -> void:
 		aircraft.break_apart(arena, _speed_before)
 		_sound.crash(_speed_before.length())
 		var at := simulator.get_transform().origin
-		var touched: String = "Meer" if arena.is_water(at.x, at.z) and at.y < 1.0 else CRASH_REASONS.get(telemetry.crash_reason, telemetry.crash_reason)
+		var touched: String = arena.water_name if arena.is_water(at.x, at.z) and at.y < arena.height_at(at.x, at.z) + 1.0 else CRASH_REASONS.get(telemetry.crash_reason, telemetry.crash_reason)
 		outcome = "Absturz, zuerst berührt: %s" % touched
 		if telemetry.wing_broken:
 			outcome = "Flügelbruch in der Luft, danach Absturz"
@@ -274,8 +283,8 @@ func _hit_obstacle() -> String:
 	var pose := simulator.get_transform()
 	for contact: Dictionary in aircraft.data.contacts:
 		var at := pose * AircraftView.from_body(contact.position_m)
-		if at.y < 0.05 and arena.is_water(at.x, at.z):
-			return "Meer"
+		if arena.is_in_water(at):
+			return arena.water_name
 		var hit := arena.obstacle_at(at)
 		if hit != "":
 			return hit

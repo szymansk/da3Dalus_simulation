@@ -36,6 +36,11 @@ func cloud_shadow_texture() -> Texture2D:
 	return _shadow_map.get_texture()
 
 
+## Side of the square that the shadows of the clouds cover.
+func set_shadow_size(size: float) -> void:
+	_shadow_material.set_shader_parameter("map_size", size)
+
+
 func _set_cloud_parameter(parameter: StringName, value: Variant) -> void:
 	_sky_material.set_shader_parameter(parameter, value)
 	_shadow_material.set_shader_parameter(parameter, value)
@@ -103,6 +108,7 @@ func apply() -> void:
 
 
 func update(simulator: FlightSimulator, delta: float) -> void:
+	var aircraft := simulator.get_transform().origin
 	var base: float = settings.mixing_height
 	var wind := simulator.wind_at(Vector3(0, minf(base, 300.0), 0))
 	_drift += Vector2(wind.x, wind.z) * delta
@@ -112,7 +118,7 @@ func update(simulator: FlightSimulator, delta: float) -> void:
 	var count := 0
 	if settings.convective_velocity > 0.6:
 		var thermals := Array(simulator.get_thermals(base))
-		thermals.sort_custom(func(a: Vector3, b: Vector3) -> bool: return Vector2(a.x, a.z).length_squared() < Vector2(b.x, b.z).length_squared())
+		thermals.sort_custom(func(a: Vector3, b: Vector3) -> bool: return Vector2(a.x - aircraft.x, a.z - aircraft.z).length_squared() < Vector2(b.x - aircraft.x, b.z - aircraft.z).length_squared())
 		for thermal: Vector3 in thermals:
 			if count == MOST_CUMULUS or thermal.y < 0.05:
 				continue

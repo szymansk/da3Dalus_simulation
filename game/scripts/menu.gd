@@ -4,6 +4,7 @@ extends CanvasLayer
 
 signal start_requested(folder: String, start_mode: int)
 signal site_chosen(index: int)
+signal place_chosen(index: int)
 signal weather_changed(settings: Dictionary)
 signal transmitter_requested
 signal fpv_setup_requested(folder: String)
@@ -30,6 +31,7 @@ var _load_tuning := Button.new()
 var _tuning_dialog := FileDialog.new()
 var _aircraft_name := ""
 var _site := OptionButton.new()
+var _place := OptionButton.new()  # start places of a region
 var _has_runway := true
 var _start_mode := OptionButton.new()
 var _preset := OptionButton.new()
@@ -72,6 +74,9 @@ func setup(weather: Dictionary, sites: Array) -> void:
 		_site.add_item(text)
 	_site.item_selected.connect(func(index: int) -> void: site_chosen.emit(index))
 	column.add_child(_site)
+	_place.item_selected.connect(func(index: int) -> void: place_chosen.emit(index))
+	_place.visible = false
+	column.add_child(_place)
 	for text: String in STARTS:
 		_start_mode.add_item(text)
 	column.add_child(_start_mode)
@@ -151,7 +156,11 @@ func select(folder: String, start_mode: int) -> void:
 	_show_details()
 
 
-func show_site(index: int, preset: String, has_runway: bool) -> void:
+func show_site(index: int, preset: String, has_runway: bool, places: Array) -> void:
+	_place.clear()
+	for place: Dictionary in places:
+		_place.add_item("Start: %s" % place.title)
+	_place.visible = not places.is_empty()
 	_has_runway = has_runway
 	_site.select(index)
 	_start_mode.set_item_disabled(0, not has_runway)

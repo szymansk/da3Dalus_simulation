@@ -24,6 +24,9 @@ var hand_start := Vector3(-2.0, 0, -6.0)  # seen from the pilot
 var air_start := Vector3(0, 80.0, -70)
 var windsock_position := Vector3(26, 0, -14)
 var has_sea := false  # at height 0
+var water_name := "Meer"
+var places := []  # start places to choose from
+var cloud_shadow_size := 12000.0
 var roughness_length := 0.05  # m, open grassland
 var tree_candidates := 62000
 var grass_shader := "grass"
@@ -39,6 +42,7 @@ var _ridged := FastNoiseLite.new()
 var _forest := FastNoiseLite.new()
 var _random := RandomNumberGenerator.new()
 var _obstacles := {}  # Vector2i -> Array of obstacle dictionaries
+var _windsock_pole: MeshInstance3D
 var _windsock: Node3D
 var _windsock_cloth: MeshInstance3D
 var _vegetation_materials: Array[ShaderMaterial] = []
@@ -63,6 +67,13 @@ func _init() -> void:
 	_ridged.seed = 13
 	_ridged.frequency = 0.00042
 	_ridged.fractal_type = FastNoiseLite.FRACTAL_NONE
+
+
+## Ground and wind of the flight core.
+func hand_over(simulator: FlightSimulator) -> void:
+	simulator.set_terrain(heights, CELLS + 1, CELLS + 1, cell, -half, -half)
+	simulator.set_runway(runway_size.x / 2.0, runway_size.y / 2.0)
+	simulator.set_surroundings(roughness_length, has_sea)
 
 
 func build(cloud_shadow: Texture2D) -> void:
@@ -144,6 +155,14 @@ func height_at(x: float, z: float) -> float:
 
 func is_water(x: float, z: float) -> bool:
 	return has_sea and height_at(x, z) <= 0.01
+
+
+func is_in_water(at: Vector3) -> bool:
+	return is_water(at.x, at.z) and at.y < height_at(at.x, at.z) + 0.05
+
+
+func choose_place(_index: int) -> void:
+	pass
 
 
 func slope_at(x: float, z: float) -> float:
@@ -348,6 +367,7 @@ func _build_windsock(at: Vector3) -> void:
 	steel.albedo_color = Color(0.8, 0.8, 0.82)
 	pole.material_override = steel
 	add_child(pole)
+	_windsock_pole = pole
 	_add_box_obstacle(at, Vector3(0.08, 2.5, 0.08), 0.0, 0.0, "Windsackmast")
 	_windsock = Node3D.new()
 	_windsock.position = at + Vector3(0, 4.95, 0)
