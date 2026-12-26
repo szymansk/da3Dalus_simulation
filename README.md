@@ -32,6 +32,8 @@ Danach `Testflug starten.command` doppelklicken. Beim ersten Mal wird der Flugke
 
 Oben links steht, was gerade aktiv ist: INAV-Modus, Kamera, Steuerung, Klappen und Wetter. Blau heißt aktiv. Orange heißt: gewählt, aber von INAV noch nicht bestätigt.
 
+![Aktive Einstellungen oben links](docs/images/einstellungen.jpg)
+
 ![INAV-Display im FPV-Bild](docs/images/inav_display.jpg)
 
 Im Menü sind Flugzeug, Ort, Startart und Wetter einstellbar: Wind, Windrichtung, Böigkeit, Thermik, Wolkenbasis, Bewölkung, Temperatur. Die Quellwolken stehen über den Aufwinden, die der Flugkern rechnet. Südwind trägt am Hang nördlich des Platzes.
