@@ -388,6 +388,17 @@ def evaluate(package: dict[str, Any], speed: float | None = None) -> dict[str, A
     return rounded(result)
 
 
+def package_with_cg(document: dict[str, Any], cg_x_m: float | None = None) -> dict[str, Any]:
+    """The aircraft with its centre of gravity moved, as by shifting the battery."""
+    document = copy.deepcopy(document)
+    if cg_x_m is not None:
+        document["design_requirements"] = (document.get("design_requirements") or {}) | {"cg_target": {"x_forward_m": cg_x_m, "x_aft_m": cg_x_m}}
+    package = build_package(document)[0]
+    if cg_x_m is not None and abs(package["center_of_gravity_document_m"][0] - cg_x_m) > 1e-4:
+        raise SystemExit("Alle Massen im Dokument sind bekannt, der Schwerpunkt folgt aus ihnen und lässt sich nicht vorgeben")
+    return package
+
+
 def estimated_inputs(package: dict[str, Any]) -> list[str]:
     signs = {"inertia": "Trägheitsmomente", "missing_mass": "Ohne Masse", "propulsion": "nicht im Dokument, geschätzt", "landing_gear": "fahrwerk ergänzt"}
     return [name for name, sign in signs.items() if any(sign in line for line in package["assumptions"])]
@@ -465,10 +476,12 @@ def main() -> None:
     parser.add_argument("document", type=Path)
     parser.add_argument("--inertia", nargs=4, type=float, metavar=("IXX", "IYY", "IZZ", "IXZ"), help="tensor entries in kg m^2")
     parser.add_argument("--speed", type=float, help="airspeed in m/s, default 1.5 times the stall speed")
+    parser.add_argument("--cg", type=float, metavar="X", help="x of the centre of gravity in m in the axes of the document, default the middle of its target range")
     parser.add_argument("--key-figures", action="store_true", help="only the record for da3Dalus")
     parser.add_argument("--geometry-sha256", help="state of the geometry in da3Dalus the document was exported from")
     arguments = parser.parse_args()
-    package = build_package(copy.deepcopy(load_document_file(arguments.document)))[0]
+    document = load_document_file(arguments.document)
+    package = package_with_cg(document, arguments.cg)
     if arguments.inertia:
         package = with_inertia(package, *arguments.inertia)
     result = evaluate(package, arguments.speed)
