@@ -87,6 +87,7 @@ Damit ist die schwache Richtungsstabilität von FORCE_5 erklärt: Das Seitenleit
 - Die Entlastung der Flügelwurzel rechnet mit geschätzter Flügelmasse (30 % der Flugmasse), wenn das Dokument keine nennt.
 - Nur die Biegung an der Flügelwurzel kann zum Bruch führen. Torsion, Leitwerke, Rumpf und Flattern fehlen.
 - Der dynamische Abriss ist eine einfache Verzögerung, der Ablösewirbel an der Nase fehlt. Trudeln ist nur grob wiedergegeben.
-- Die Trägheitsmomente sind geschätzt, damit auch die Trägheit um alle Achsen im Kunstflug.
+- Die Trägheitsmomente sind geschätzt, damit auch die Trägheit um alle Achsen im Kunstflug. Die Schätzung ist auf die gemessenen Werte des Ultra Stick 120 (NASA) abgestimmt. Bei BRYAN mit gerechneten Trägheiten aus der Konstruktion läge sie beim Rollen noch um mehr als das Doppelte zu hoch. Nennt das Dokument Trägheiten je Baugruppe (Format 8), nimmt der Import diese.
+- Die Dämpfung der Taumelschwingung ist wahrscheinlich zu schwach: rund 0,13 gegen 0,33 im Flug am Ultra Stick 25e. Verglichen wurde mit einem verkleinerten Ultra Stick 120, weil es vom 25e kein Dokument gibt.
 - Die Hügelumströmung ist linear gerechnet. Bei Hängen über etwa 20° sind Aufwind und Windzunahme nur Näherungen.
 - Bäume und Häuser bremsen den Wind nicht und erzeugen keine Wirbel.

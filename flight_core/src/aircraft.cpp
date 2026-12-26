@@ -99,6 +99,8 @@ Aircraft Aircraft::from_json(const std::string &text) {
         strip.all_moving = s.value("all_moving", false);
         strip.span_station = s.at("span_station_m");
         strip.is_main_wing = s.value("is_main_wing", false);
+        strip.body_image_z = s.value("body_image_z_m", 0.0);
+        strip.body_image_share = s.value("body_image_share", 0.0);
         a.strips.push_back(strip);
     }
     for (const auto &b : j.at("body_segments")) {

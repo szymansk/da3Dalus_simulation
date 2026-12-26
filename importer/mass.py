@@ -9,9 +9,11 @@ import numpy as np
 from .bodies import Body
 from .surfaces import Surface
 
-# Estimated shares of the flying mass (own estimate for electric balsa or foam models, no reference).
-WING_SHARE, BODY_SHARE, MOTOR_SHARE, EQUIPMENT_SHARE = 0.30, 0.22, 0.12, 0.10
-TAIL_AREA_DENSITY_RATIO = 0.75
+# Estimated shares of the flying mass (own estimate for electric balsa or foam models). Set so that the three moments
+# of the Ultra Stick 120 come out within a few percent of the measured ones (0.496, 0.656, 1.164 slug ft2).
+WING_SHARE, BODY_SHARE, MOTOR_SHARE, EQUIPMENT_SHARE = 0.235, 0.20, 0.12, 0.12
+TAIL_AREA_DENSITY_RATIO = 0.55
+LARGEST_UNPLACED_SHARE = 0.3
 
 
 def surface_points(surface: Surface, count: int = 16) -> tuple[np.ndarray, np.ndarray]:
@@ -40,18 +42,28 @@ def inertia_tensor(points: np.ndarray, masses: np.ndarray, center: np.ndarray) -
     return np.einsum("i,ijk->jk", masses, np.einsum("ij,ij->i", r, r)[:, None, None] * np.eye(3) - r[:, :, None] * r[:, None, :])
 
 
-def from_document(document: dict[str, Any], surfaces: list[Surface], bodies: list[Body]) -> tuple[float, np.ndarray, np.ndarray] | None:
-    """Sum the placed parts and airframe masses, if the document covers the whole aircraft."""
+def from_document(document: dict[str, Any], surfaces: list[Surface], bodies: list[Body], target: np.ndarray | None, assumptions: list[str]) -> tuple[float, np.ndarray, np.ndarray] | None:
+    """Sum the placed parts and airframe masses, if the document covers the airframe.
+
+    Parts without a mass are allowed when the total mass and the centre of gravity are known: what is missing
+    becomes one point on the longitudinal axis, placed so that the known centre of gravity comes out.
+    """
     structure = document.get("structure_mass") or []
     installations = document.get("installations") or []
     covered = {entry["attached_to"] for entry in structure if not entry.get("device")}
     needed = {s.name for s in surfaces} | {b.name for b in bodies if b.role == "fuselage"}
-    if not installations or not needed <= covered or any(p.get("position_m") is None or p.get("mass_kg") is None for p in installations):
+    if not installations or not needed <= covered:
         return None
-    points, masses = [], []
+    without_mass = [p["name"] for p in installations if p.get("position_m") is None or p.get("mass_kg") is None]
+    points, masses, own = [], [], np.zeros((3, 3))
     by_name = {s.name: s for s in surfaces}
     for entry in structure:
-        if entry["attached_to"] in by_name and not entry.get("device"):
+        if entry.get("inertia_kg_m2"):
+            t = entry["inertia_kg_m2"]
+            own += np.array([[t["ixx"], t["ixy"], t["ixz"]], [t["ixy"], t["iyy"], t["iyz"]], [t["ixz"], t["iyz"], t["izz"]]])
+            points.append(np.array(entry["cg_m"], dtype=float))
+            masses.append(entry["mass_kg"])
+        elif entry["attached_to"] in by_name and not entry.get("device"):
             spread, weights = surface_points(by_name[entry["attached_to"]])
             spread = spread + (np.array(entry["cg_m"]) - weights @ spread)
             points.extend(spread)
@@ -60,11 +72,25 @@ def from_document(document: dict[str, Any], surfaces: list[Surface], bodies: lis
             points.append(np.array(entry["cg_m"], dtype=float))
             masses.append(entry["mass_kg"])
     for part in installations:
+        if part["name"] in without_mass:
+            continue
         points.append(np.array(part["position_m"], dtype=float))
         masses.append(part["mass_kg"] * part.get("quantity", 1))
+    placed_mass = float(sum(masses))
+    if without_mass:
+        total = document.get("total_mass_kg")
+        if not total or target is None or not 0 < total - placed_mass < LARGEST_UNPLACED_SHARE * total:
+            return None
+        rest = total - placed_mass
+        x = (total * target[0] - np.array(masses) @ np.array(points)[:, 0]) / rest
+        if not min(b.centers[0, 0] for b in bodies) - 0.05 <= x <= max(b.centers[-1, 0] for b in bodies):
+            return None
+        points.append(np.array([x, 0.0, target[2]]))
+        masses.append(rest)
+        assumptions.append(f"Ohne Masse im Dokument: {', '.join(without_mass)}. Die fehlenden {rest * 1000:.0f} g sitzen als Punkt dort, wo der angegebene Schwerpunkt herauskommt")
     points, masses = np.array(points), np.array(masses)
     center = masses @ points / masses.sum()
-    return float(masses.sum()), center, inertia_tensor(points, masses, center)
+    return float(masses.sum()), center, inertia_tensor(points, masses, center) + own
 
 
 def estimate_inertia(mass_kg: float, center: np.ndarray, surfaces: list[Surface], bodies: list[Body], nose: np.ndarray, assumptions: list[str]) -> np.ndarray:

@@ -79,7 +79,7 @@ def build_propulsion(document: dict[str, Any], mass_kg: float, nose_m: np.ndarra
     battery_specs = (battery or {}).get("specs") or {}
     propeller_specs = (propeller or {}).get("specs") or {}
 
-    power_w = (150.0 if is_glider else 260.0) * mass_kg  # electrical input power
+    power_w = motor_specs.get("max_power_w") or (150.0 if is_glider else 260.0) * mass_kg  # electrical input power
     cells = battery_specs.get("cells") or int(np.clip(round(1.9 + 1.0 * np.sqrt(mass_kg)), 2, 12))
     volts = 3.7 * cells
     if "diameter_in" in propeller_specs:

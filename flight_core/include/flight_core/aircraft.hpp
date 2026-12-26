@@ -32,6 +32,7 @@ struct Strip {
     bool all_moving = false;
     double span_station = 0;  // signed distance from the symmetry plane, m
     bool is_main_wing = false;
+    double body_image_z = 0, body_image_share = 0;  // fin on a body: height of its root and strength of its image
 };
 
 struct BodySegment {

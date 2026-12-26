@@ -20,6 +20,7 @@ SEA_LEVEL_DENSITY = 1.225
 ASSUMED_WING_LOADING_KG_M2 = 4.0
 GLIDER_ASPECT_RATIO = 8.5
 ALL_MOVING_HINGE = 0.03
+FIN_IMAGE_SHARE = 0.75  # reaches the yaw stability of the Ultra Stick 120 in the wind tunnel, 0.053 per rad
 
 
 def to_body(vector: np.ndarray, origin: np.ndarray | float = 0.0) -> list[float]:
@@ -82,6 +83,27 @@ def build_strips(surface: Surface, surface_index: int, center: np.ndarray, polar
                 }
             )
     return strips
+
+
+def add_fin_images(strips: list[dict[str, Any]], surfaces: list[Surface], bodies: list[Body], center: np.ndarray) -> None:
+    """A fin that stands on the fuselage gets an image below its root, because the body keeps air from flowing around it.
+
+    Fins that reach down behind the body start with a short chord; their area below is already part of the surface.
+    """
+    for index, surface in enumerate(surfaces):
+        root, tip = surface.leading_edge[0], surface.leading_edge[-1]
+        height = abs(tip[2] - root[2])
+        if surface.symmetric or abs(tip[1] - root[1]) > 0.2 * height or abs(root[1]) > 0.01 or surface.chord[0] < 0.3 * surface.chord.max():
+            continue
+        for body in (b for b in bodies if b.role == "fuselage"):
+            x = np.linspace(root[0], root[0] + surface.chord[0], 9)
+            x = x[(x >= body.centers[0, 0]) & (x <= body.centers[-1, 0])]
+            if not len(x):
+                continue
+            bottom, top = (np.interp(x, body.centers[:, 0], body.centers[:, 2] + edge(body.outlines[:, :, 1], axis=1)) for edge in (np.min, np.max))
+            if bottom.min() - 0.01 <= root[2] <= top.max() + 0.2 * height:
+                for strip in (s for s in strips if s["surface"] == index):
+                    strip["body_image_z_m"], strip["body_image_share"] = float(center[2] - root[2]), FIN_IMAGE_SHARE
 
 
 def build_contacts(surfaces: list[Surface], bodies: list[Body], center: np.ndarray, mass_kg: float, propulsion: dict, has_wheels: bool) -> tuple[list[dict], float]:
@@ -170,7 +192,7 @@ def build_package(document: dict[str, Any], strength_file: Path | None = None) -
     span = 2 * float(wing.leading_edge[-1, 1])
     aspect_ratio = span**2 / wing.area
 
-    documented = mass_model.from_document(document, surfaces, bodies)
+    documented = mass_model.from_document(document, surfaces, bodies, reference_center(document, []), assumptions)
     mass_kg = documented[0] if documented else document.get("total_mass_kg")
     if not mass_kg:
         mass_kg = ASSUMED_WING_LOADING_KG_M2 * wing.area * max(0.4, min(1.6, span / 1.5))
@@ -196,6 +218,7 @@ def build_package(document: dict[str, Any], strength_file: Path | None = None) -
         polars: list[dict] = []
         polar_index: dict = {}
         strips = [strip for i, s in enumerate(surfaces) for strip in build_strips(s, i, center, polars, polar_index)]
+        add_fin_images(strips, surfaces, bodies, center)
         tensor = documented[2] if documented else mass_model.estimate_inertia(mass_kg, center, surfaces, bodies, np.array(nose), [])
         contacts, gear_drag = build_contacts(surfaces, bodies, center, mass_kg, propulsion, has_wheels=not is_glider)
         body_segments = []

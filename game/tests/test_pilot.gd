@@ -215,6 +215,8 @@ func _thermal(folder: String) -> void:
 				spot = thermal
 		print("%s: %d thermals, circling at %.0f, %.0f" % [preset, main.simulator.get_thermals(250.0).size(), spot.x, spot.z])
 		var radius := 28.0
+		var begin := spot
+		var drift := 0.0
 		main.simulator.launch(Vector3(spot.x + radius, main.arena.height_at(spot.x, spot.z) + 250.0, spot.z), 0.0, 9.5)
 		main.camera.view = FlightCamera.View.CHASE
 		var time := 0.0
@@ -222,8 +224,14 @@ func _thermal(folder: String) -> void:
 		while time < 22.0:
 			var delta := get_process_delta_time()
 			time += delta
+			# The thermal drifts with the wind; a pilot follows it.
+			var last := spot
+			for thermal in main.simulator.get_thermals(250.0):
+				if Vector2(thermal.x - last.x, thermal.z - last.z).length() < 15.0:
+					spot = thermal
+			drift = maxf(drift, Vector2(spot.x - begin.x, spot.z - begin.z).length())
 			var offset := main.aircraft.global_position - Vector3(spot.x, 0, spot.z)
-			# Counter-clockwise seen from above; the wind is ignored within this short time.
+			# Counter-clockwise seen from above.
 			var around := atan2(offset.x, offset.z)
 			var inward := clampf((Vector2(offset.x, offset.z).length() - radius) * 0.04, -0.6, 0.6)
 			_steer(around + PI / 2 + PI + inward, 0.0, 9.5)
@@ -232,7 +240,7 @@ func _thermal(folder: String) -> void:
 			main.pilot.elevator = clampf((0.09 * (main.telemetry.airspeed - 9.0) - pitch) * 1.2 + 0.12, -0.4, 0.5)
 			await get_tree().process_frame
 		climbs[preset] = (main.simulator.get_transform().origin.y - start_height) / time
-		print("%s: mean climb %.2f m/s, height above ground %.0f" % [preset, climbs[preset], main.telemetry.height_above_ground])
+		print("%s: mean climb %.2f m/s, height above ground %.0f, thermal drifted %.0f m" % [preset, climbs[preset], main.telemetry.height_above_ground, drift])
 	await _shoot(folder, "thermal")
 	_check(climbs["Ruhiger Morgen"] < -0.2 and climbs["Ruhiger Morgen"] > -1.5, "a glider sinks in calm air", climbs["Ruhiger Morgen"])
 	_check(climbs["Thermiktag"] > 0.3, "a glider climbs in a thermal", climbs["Thermiktag"])

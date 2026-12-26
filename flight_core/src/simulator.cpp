@@ -63,6 +63,13 @@ void Simulator::build_influence_matrix() {
             };
             Vec3 v = trailing(p);
             v += finite_filament(a, b, p, core);
+            // The body closes the root of a fin: an image of the fin below it, weaker than behind an endless wall.
+            const bool has_image = same_surface && strips[j].body_image_share > 0;
+            const Vec3 image_left{b.x, b.y, 2 * strips[j].body_image_z - b.z}, image_right{a.x, a.y, 2 * strips[j].body_image_z - a.z};
+            const auto image_trailing = [&](const Vec3 &at) {
+                return (semi_infinite_filament(image_right, downstream, at, core) - semi_infinite_filament(image_left, downstream, at, core)) * strips[j].body_image_share;
+            };
+            if (has_image) v += image_trailing(p) + finite_filament(image_left, image_right, p, core) * strips[j].body_image_share;
             if (i == j) v += strips[i].normal_dir * (1 / (kPi * strips[i].chord));
             // Body axes (x forward, z down) are a rotation of the geometry frame, so signs carry over.
             influence_[i * n + j] = v;
@@ -70,6 +77,7 @@ void Simulator::build_influence_matrix() {
             const Vec3 &q = strips[i].quarter_chord;
             Vec3 at_bound = trailing(q);
             if (!same_surface) at_bound += finite_filament(a, b, q, core);
+            if (has_image) at_bound += image_trailing(q);
             force_influence_[i * n + j] = at_bound;
         }
     }

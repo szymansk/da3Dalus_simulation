@@ -114,6 +114,8 @@ build/flight_core_tests && uv run pytest
 ./Testflug\ starten.command --windowed -- circuit /tmp
 ```
 
+Eigenbewegungen und Taumelschwingung eines Flugzeugs rechnet `uv run python -m importer.flying_qualities <dokument.airplane.json>` ohne Bild und gibt JSON aus.
+
 Statt `circuit` (Platzrunde und Absturz) gehen auch `transmitter` (nachgeahmter Sender), `thermal` (Segler im Aufwind), `weather`, `fpv`, `inav` (Modi und Rückkehr), `inav_takeoff`, `inav_fleet` (alle Flugzeuge mit INAV), `dune` (Soaren an der Düne), `dune_views`, `surfaces` (Nahaufnahmen) und `tour`. Jeder Lauf fliegt selbstständig, prüft das Ergebnis und legt Bilder im angegebenen Ordner ab.
 
 Rechenmodell, Quellen, Vergleich mit da3Dalus und bekannte Grenzen: [docs/flugphysik.md](docs/flugphysik.md).
