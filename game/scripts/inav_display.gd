@@ -11,7 +11,7 @@ const BLINK_PERIOD_MSEC := 500
 var screen: InavScreen
 var telemetry := {}
 var battery_capacity_ah := 0.0
-var covered := Rect2():  # place of the settings panel, where nothing is drawn
+var covered: Array[Rect2] = []:  # places of the settings and the map, where nothing is drawn
 	set(value):
 		if value != covered:
 			covered = value
@@ -58,7 +58,7 @@ func _draw() -> void:
 			continue
 		var at := Vector2(cell % InavScreen.COLUMNS * GLYPH.x, cell / InavScreen.COLUMNS * GLYPH.y)
 		var place := Rect2(origin + at * magnification, Vector2(GLYPH) * magnification)
-		if not covered.intersects(place):
+		if not covered.any(func(area: Rect2) -> bool: return area.intersects(place)):
 			draw_texture_rect_region(_font, place, Rect2(_place_in_atlas(character), GLYPH))
 
 

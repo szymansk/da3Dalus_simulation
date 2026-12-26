@@ -6,6 +6,7 @@ const NOTICE_TIME := 1.8
 const CHOICES_FILE := "display.json"
 
 var inav_display := InavDisplay.new()
+var overview_map := OverviewMap.new()
 ## Chosen separately for the FPV picture and for the views from outside, and kept for the next start.
 var wants_inav_display := {"fpv": true, "outside": false}
 
@@ -24,6 +25,10 @@ func _ready() -> void:
 		wants_inav_display.merge(saved, true)
 	add_child(inav_display)
 	add_child(_settings)
+	add_child(overview_map)
+	overview_map.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	overview_map.position += Vector2(-16, 14)
+	overview_map.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_settings.position = Vector2(16, 42)
 	_settings.changed.connect(func(text: String) -> void: show_notice(text))
 	_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -39,7 +44,7 @@ func _ready() -> void:
 	_warning.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_warning.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
-	_hint.text = "Esc Menü · R neu starten · C Kamera · Z Zoom · P Pause · F Klappen\nPfeile Quer/Höhe · A/D Seite · W/S Gas · Umschalt volle Ausschläge\nMit INAV: 1 Manuell · 2 Acro · 3 Angle · 4 Höhe · 5 Position · 6 Rückkehr · 7 Autotrim\nJ/L/I/K FPV-Kamera drehen · H gerade · T Kopf oder automatisch folgen · O INAV-Display"
+	_hint.text = "Esc Menü · R neu starten · C Kamera · Z Zoom · P Pause · F Klappen\nPfeile Quer/Höhe · A/D Seite · W/S Gas · Umschalt volle Ausschläge\nMit INAV: 1 Manuell · 2 Acro · 3 Angle · 4 Höhe · 5 Position · 6 Rückkehr · 7 Autotrim\nJ/L/I/K FPV-Kamera drehen · H gerade · T Kopf oder automatisch folgen · O INAV-Display\nM Karte · + und − Kartenmaßstab"
 
 
 func show_flight(telemetry: Dictionary, wind: Vector3, height: float, distance: float, throttle: float, strength: Variant) -> void:
@@ -92,7 +97,12 @@ func show_inav_display(view_kind: String, telemetry: Dictionary, battery_capacit
 		part.visible = not inav_display.visible
 	for part: Control in [_status, _settings]:
 		part.visible = not inav_display.visible or view_kind != "fpv"
-	inav_display.covered = _settings.get_rect() if _settings.visible else Rect2()
+	# In the goggles only the map itself stays, if it is wanted.
+	overview_map.visible = overview_map.is_shown or not inav_display.visible or view_kind != "fpv"
+	var taken: Array[Rect2] = [overview_map.covered_area()]
+	if _settings.visible:
+		taken.append(_settings.get_rect())
+	inav_display.covered = taken
 	_warning.position.y = 170.0 if inav_display.visible else 90.0
 	if inav_display.visible:
 		inav_display.telemetry = telemetry

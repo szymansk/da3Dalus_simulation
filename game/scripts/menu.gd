@@ -83,9 +83,14 @@ func setup(weather: Dictionary, sites: Array) -> void:
 	_region_state.add_theme_font_size_override("font_size", 13)
 	column.add_child(_region_state)
 	_source.visible = false
-	_source.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_source.add_theme_font_size_override("font_size", 11)
-	column.add_child(_source)
+	add_child(_source)
+	_source.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_source.position += Vector2(-14, -10)
+	_source.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_source.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_source.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
+	_source.add_theme_constant_override("outline_size", 4)
 	for text: String in STARTS:
 		_start_mode.add_item(text)
 	column.add_child(_start_mode)

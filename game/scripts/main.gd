@@ -21,6 +21,8 @@ var outcome := ""
 var trim := {}
 var controller := InavFlightController.new()
 var region_download := RegionDownload.new()
+var loading := LoadingScreen.new()
+var wants_loading_bar := OS.get_cmdline_user_args().is_empty()  # the test pilot changes places at once
 var controls := {"aileron": 0.0, "elevator": 0.0, "rudder": 0.0, "throttle": 0.0}  # what reaches the aircraft
 
 var _setup := TransmitterSetup.new()
@@ -32,6 +34,7 @@ var _folder := ""
 var _sites: Array[Arena] = [Arena.new(), DuneCoast.new()]  # and the regions on this computer
 var _start_mode := Start.RUNWAY
 var _is_paused := false
+var _handing_over := -1  # task id
 var _speed_before := Vector3.ZERO
 
 
@@ -41,6 +44,7 @@ func _ready() -> void:
 	for folder in RegionArena.folders():
 		_sites.append(RegionArena.new(folder))
 	add_child(weather)
+	add_child(loading)
 	_show_site(0)
 	add_child(pilot)
 	add_child(controller)
@@ -93,6 +97,8 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if _handing_over >= 0:
+		WorkerThreadPool.wait_for_task_completion(_handing_over)
 	for site in _sites:
 		if site.get_parent() == null:
 			site.free()
@@ -147,29 +153,53 @@ func start_flight(folder: String, start_mode: int) -> void:
 	set_menu(false)
 
 
-## Places are built when they are first needed and then kept.
+## Places are built when they are first needed and then kept. The old one stays until the new one is complete.
 func _show_site(index: int) -> void:
+	var next := _sites[index]
+	if next.get_parent() == null:
+		next.visible = arena == null
+		next.shows_progress = loading.visible
+		if not next.progressed.is_connected(loading.advance):
+			next.progressed.connect(loading.advance)
+		add_child(next)
+		await next.build(weather.cloud_shadow_texture())
 	if arena:
 		arena.visible = false
-	arena = _sites[index]
-	if arena.get_parent() == null:
-		add_child(arena)
-		arena.build(weather.cloud_shadow_texture())
+	arena = next
 	arena.visible = true
 	weather.set_shadow_size(arena.cloud_shadow_size)
 
 
 func set_site(index: int) -> void:
-	if arena == _sites[index]:
+	if arena == _sites[index] or loading.visible:
 		return
 	_finish_recording("Flug abgebrochen")
-	_show_site(index)
+	await _begin_loading(_sites[index].title)
+	await _show_site(index)
 	weather.settings.merge(Weather.PRESETS[arena.weather_preset], true)
 	menu.show_site(index, arena.weather_preset, arena.runway_size.x > 0.0, arena.places, arena.get("source") if arena is RegionArena else "")
 	if simulator:
-		_hand_over_site()
+		await _hand_over_site_in_background()
 		start_flight(_folder, _start_mode)
 		set_menu(true)
+	await _end_loading()
+
+
+func _begin_loading(title: String) -> void:
+	if wants_loading_bar:
+		loading.begin(title)
+		get_viewport().gui_release_focus()
+		for frame in 2:
+			await get_tree().process_frame
+
+
+## The first pictures of a new place take longest, so the bar stays until they are there.
+func _end_loading() -> void:
+	if loading.visible:
+		loading.advance(0.95)
+		for frame in 4:
+			await get_tree().process_frame
+		loading.finish()
 
 
 func _add_region(folder: String) -> void:
@@ -178,10 +208,15 @@ func _add_region(folder: String) -> void:
 
 
 func set_place(index: int) -> void:
+	if loading.visible:
+		return
 	_finish_recording("Flug abgebrochen")
-	arena.choose_place(index)
+	await _begin_loading(arena.places[index].title)
+	arena.shows_progress = loading.visible
+	await arena.choose_place(index)
 	start_flight(_folder, _start_mode)
 	set_menu(true)
+	await _end_loading()
 
 
 func _hand_over_site() -> void:
@@ -224,8 +259,18 @@ func _launch() -> void:
 			pilot.throttle = trim.throttle if trim.converged else 0.5
 
 
+## The wind over a large region takes half a second. Nothing else may use the simulator meanwhile.
+func _hand_over_site_in_background() -> void:
+	loading.advance(0.9)
+	_handing_over = WorkerThreadPool.add_task(_hand_over_site)
+	while loading.visible and not WorkerThreadPool.is_task_completed(_handing_over):
+		await get_tree().process_frame
+	WorkerThreadPool.wait_for_task_completion(_handing_over)
+	_handing_over = -1
+
+
 func _process(delta: float) -> void:
-	if aircraft == null:
+	if aircraft == null or _handing_over >= 0:
 		return
 	var wind := simulator.wind_at(aircraft.global_position)
 	if is_running():
@@ -249,6 +294,7 @@ func _process(delta: float) -> void:
 	hud.show_flight(telemetry, wind, aircraft.global_position.y - _pilot_ground().y, aircraft.global_position.distance_to(_pilot_ground()), controls.throttle, aircraft.data.strength)
 	hud.show_status(aircraft.data.name, Engine.get_frames_per_second())
 	hud.show_settings(_active_settings())
+	hud.overview_map.show_position(arena, simulator.get_transform(), arena.pilot_position)
 	hud.inav_display.screen = controller.screen
 	hud.show_inav_display(_view_kind(), telemetry, aircraft.data.propulsion.battery_capacity_ah if aircraft.data.get("propulsion") else 0.0)
 
@@ -304,8 +350,14 @@ func _hit_obstacle() -> String:
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
-	if key == null or not key.pressed or key.echo:
+	if key == null or not key.pressed or key.echo or loading.visible:
 		return
+	# Plus and minus lie elsewhere on every keyboard, so the printed sign counts.
+	match key.keycode:
+		KEY_PLUS, KEY_EQUAL, KEY_KP_ADD:
+			hud.overview_map.change_scale(-1)
+		KEY_MINUS, KEY_KP_SUBTRACT:
+			hud.overview_map.change_scale(1)
 	match key.physical_keycode:
 		KEY_ESCAPE:
 			if _fpv_setup.visible:
@@ -330,6 +382,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_O:
 			hud.toggle_inav_display(_view_kind())
 			_announce_display()
+		KEY_M:
+			hud.overview_map.toggle()
 		KEY_P:
 			_is_paused = not _is_paused
 		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6:

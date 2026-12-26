@@ -3,6 +3,8 @@ extends Node3D
 ## Flying site: grass runway, village, woods, a soaring ridge and mountains.
 ## World axes: x east, y up, z south. The runway runs east-west through the origin at height 0.
 
+signal progressed(share: float)
+
 const CELLS := 512
 const CHUNK_CELLS := 64
 const FAR_CELLS := 240
@@ -26,10 +28,13 @@ var windsock_position := Vector3(26, 0, -14)
 var has_sea := false  # at height 0
 var water_name := "Meer"
 var places := []  # start places to choose from
+var map_names := []  # name, at [x, z], is_landmark; the important ones first
 var cloud_shadow_size := 12000.0
 var roughness_length := 0.05  # m, open grassland
 var tree_candidates := 62000
 var grass_shader := "grass"
+
+var shows_progress := false  # building then leaves room for a picture between its steps
 
 var half := 0.0
 var heights := PackedFloat32Array()  # rows from south to north, columns from west to east; the sea counts as ground
@@ -57,6 +62,7 @@ var _windsock_time := 0.0
 
 func _init() -> void:
 	_random.seed = 20
+	map_names = [{"name": "Dorf", "at": [VILLAGE.x, VILLAGE.y], "is_landmark": false}, {"name": "Hang", "at": [60, -540], "is_landmark": false}]
 	for setup: Array in [[_rolling, 11, 0.0011, 3], [_detail, 12, 0.006, 3], [_forest, 14, 0.0032, 2]]:
 		var noise: FastNoiseLite = setup[0]
 		noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
@@ -76,6 +82,14 @@ func hand_over(simulator: FlightSimulator) -> void:
 	simulator.set_surroundings(roughness_length, has_sea)
 
 
+func _step(share: float) -> void:
+	if shows_progress:
+		progressed.emit(share)
+		await get_tree().process_frame
+		await get_tree().process_frame
+
+
+## Without progress everything is done when this returns.
 func build(cloud_shadow: Texture2D) -> void:
 	half = cell * CELLS / 2.0
 	_cloud_shadow = cloud_shadow
@@ -87,12 +101,18 @@ func build(cloud_shadow: Texture2D) -> void:
 		var file := "roof_tiles" if surface == "roof" else surface
 		_building_material.set_shader_parameter(surface + "_texture", surface_texture(file))
 		_building_material.set_shader_parameter(surface + "_normal", surface_texture(file + "_normal"))
+	await _step(0.05)
 	_build_heights()
+	await _step(0.3)
 	_build_terrain()
+	await _step(0.5)
 	_build_far_terrain()
+	await _step(0.65)
 	_build_airfield()
 	_build_village()
+	await _step(0.7)
 	_build_trees()
+	await _step(0.88)
 	_grass.setup(self, _noise, _cloud_shadow)
 	var woodland := ImageTexture.create_from_image(_woodland)
 	for material in _ground_materials:
@@ -163,6 +183,48 @@ func is_in_water(at: Vector3) -> bool:
 
 func choose_place(_index: int) -> void:
 	pass
+
+
+## East-west and north-south, around the origin.
+func map_size() -> Vector2:
+	return Vector2(half, half) * 2.0
+
+
+## Photos for the overview map: [texture, area with x east and y south]. Without any the map is painted.
+func map_layers(_width: float) -> Array:
+	return []
+
+
+## Overview map from the heights, north up. Runs on a worker thread.
+func paint_map() -> Image:
+	var picture := Image.create_empty(CELLS, CELLS, false, Image.FORMAT_RGB8)
+	var nodes := CELLS + 1
+	var woods_per_cell := WOODLAND_CELLS / CELLS
+	for y in CELLS:
+		var row := CELLS - 1 - y
+		for x in CELLS:
+			var i := row * nodes + x
+			var slope := Vector2(_bed[i + 1] - _bed[i], _bed[i] - _bed[i + nodes]) / cell  # to the east and south
+			var color := _map_color(_bed[i], slope.length())
+			color = color.lerp(Color(0.13, 0.25, 0.1), 0.85 * _woodland.get_pixel(x * woods_per_cell, y * woods_per_cell).r)
+			if not has_sea or _bed[i] > 0.0:
+				color *= clampf(1.0 + 0.9 * (slope.x + slope.y), 0.45, 1.5)  # light from the north-west
+			picture.set_pixel(x, y, color)
+	var middle := Vector2(CELLS, CELLS) / 2.0
+	picture.fill_rect(Rect2i(Vector2i(middle - runway_size / 2.0 / cell), Vector2i((runway_size / cell).ceil())), Color(0.62, 0.72, 0.4))
+	for cell_obstacles: Array in _obstacles.values():
+		for obstacle: Dictionary in cell_obstacles:
+			if obstacle.kind == "box" and obstacle.half.x > 2.0:
+				var spread := maxf(obstacle.half.x, obstacle.half.z) / cell
+				var corner := Vector2(obstacle.position.x, obstacle.position.z) / cell + middle - Vector2(spread, spread)
+				picture.fill_rect(Rect2i(Vector2i(corner), Vector2i.ONE * ceili(spread * 2.0)), Color(0.6, 0.3, 0.22))
+	return picture
+
+
+func _map_color(height: float, slope: float) -> Color:
+	if has_sea and height <= 0.0:
+		return Color(0.3, 0.55, 0.62).lerp(Color(0.1, 0.28, 0.42), clampf(-height / 6.0, 0.0, 1.0))
+	return Color(0.36, 0.48, 0.2).lerp(Color(0.5, 0.47, 0.42), smoothstep(0.55, 0.9, slope))
 
 
 func slope_at(x: float, z: float) -> float:

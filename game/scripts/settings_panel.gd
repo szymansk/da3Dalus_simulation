@@ -31,7 +31,8 @@ func _ready() -> void:
 func show_lines(lines: Array) -> void:
 	var shape := lines.map(func(line: Dictionary) -> Array: return [line.title, line.choices.map(func(choice: Array) -> String: return choice[0])])
 	var states := lines.map(func(line: Dictionary) -> Array: return [line.get("is_pending", false), line.choices.map(func(choice: Array) -> bool: return choice[1])])
-	if shape != _shape:
+	var is_new := shape != _shape
+	if is_new:
 		_build(lines)
 	elif states == _states:
 		return
@@ -44,6 +45,8 @@ func show_lines(lines: Array) -> void:
 	for i in lines.size():
 		for j in lines[i].choices.size():
 			_color(_chips[i][j], lines[i].choices[j][1], states[i][0])
+	if is_new:
+		reset_size()  # only now the chips have their margins
 
 
 func _announcement(line: Dictionary, now: Array, before: Array) -> String:
@@ -78,7 +81,6 @@ func _build(lines: Array) -> void:
 			row.add_child(chip)
 			chips.append(chip)
 		_chips.append(chips)
-	reset_size()
 
 
 func _color(chip: Label, is_on: bool, is_pending: bool) -> void:

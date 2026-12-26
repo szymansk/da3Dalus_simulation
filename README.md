@@ -29,11 +29,16 @@ Danach `Testflug starten.command` doppelklicken. Beim ersten Mal wird der Flugke
 | 1 bis 6 | mit INAV: Manuell, Acro, Angle, Höhe halten, Position halten, Rückkehr |
 | 7 | mit INAV: Autotrim ein und aus |
 | O | mit INAV: INAV-Display ein und aus, getrennt für FPV-Bild und Außenansichten |
+| M, + / − | Übersichtskarte ein und aus, Maßstab ändern (auch mit dem Mausrad) |
 | R / P / Esc | neu starten / Pause / Menü |
 
 Oben links steht, was gerade aktiv ist: INAV-Modus, Kamera, Steuerung, Klappen und Wetter. Blau heißt aktiv. Orange heißt: gewählt, aber von INAV noch nicht bestätigt.
 
 ![Aktive Einstellungen oben links](docs/images/einstellungen.jpg)
+
+Oben rechts zeigt die Übersichtskarte (Norden oben) das Flugzeug als roten Pfeil mit seiner Spur, den Piloten als blauen Punkt und die wichtigsten Orte. Liegt der Pilot außerhalb des Ausschnitts, zeigt ein blauer Pfeil am Rand zu ihm. Ganz herausgezoomt zeigt sie das ganze Gebiet.
+
+![Übersichtskarte](docs/images/karte.jpg)
 
 ![INAV-Display im FPV-Bild](docs/images/inav_display.jpg)
 
@@ -132,7 +137,7 @@ build/flight_core_tests && uv run pytest
 
 Eigenbewegungen und Taumelschwingung eines Flugzeugs rechnet `uv run python -m importer.flying_qualities <dokument.airplane.json>` ohne Bild und gibt JSON aus. Dazu kommen Abriss, Abfangen, Rollen, Start, Looping und Böen. Mit `--key-figures` entsteht der mit da3Dalus vereinbarte Datensatz mit Einheit, Bedingungen und Kennzeichnung geschätzter Eingaben.
 
-Statt `circuit` (Platzrunde und Absturz) gehen auch `transmitter` (nachgeahmter Sender), `thermal` (Segler im Aufwind), `weather`, `fpv`, `inav` (Modi und Rückkehr), `inav_display` (INAV-Display und Einstellungen), `inav_autotrim` (Autotrim lernen und speichern), `inav_stall` (INAV nach einem hängenden Bild), `inav_takeoff`, `inav_fleet` (alle Flugzeuge mit INAV), `dune` (Soaren an der Düne), `dune_views`, `surfaces` (Nahaufnahmen), `region_views` und `region_flight` (Karlsruhe), `region_download` und `tour`. Jeder Lauf fliegt selbstständig, prüft das Ergebnis und legt Bilder im angegebenen Ordner ab.
+Statt `circuit` (Platzrunde und Absturz) gehen auch `transmitter` (nachgeahmter Sender), `thermal` (Segler im Aufwind), `weather`, `fpv`, `inav` (Modi und Rückkehr), `inav_display` (INAV-Display und Einstellungen), `inav_autotrim` (Autotrim lernen und speichern), `inav_stall` (INAV nach einem hängenden Bild), `inav_takeoff`, `inav_fleet` (alle Flugzeuge mit INAV), `dune` (Soaren an der Düne), `dune_views`, `surfaces` (Nahaufnahmen), `region_views` und `region_flight` (Karlsruhe), `region_download`, `map` (Übersichtskarte), `loading` (Ladebalken), `loading_often` (viele Ortswechsel hintereinander) und `tour`. Jeder Lauf fliegt selbstständig, prüft das Ergebnis und legt Bilder im angegebenen Ordner ab.
 
 Rechenmodell, Quellen, Vergleich mit da3Dalus und bekannte Grenzen: [docs/flugphysik.md](docs/flugphysik.md).
 
@@ -140,7 +145,7 @@ Rechenmodell, Quellen, Vergleich mit da3Dalus und bekannte Grenzen: [docs/flugph
 
 Sechs der sieben mitgelieferten Flugzeuge sind aus den Referenzdokumenten in [da3Dalus](https://github.com/szymansk/da3Dalus) (`aero_kernel/reference`, Apache License 2.0) abgeleitet. BRYAN stammt aus einem digitalisierten Bauplan, seine Massen sind je Baugruppe aus der Konstruktion gerechnet. Für BRYAN ist keine Lizenz festgelegt. Gelände, Bäume, Häuser, Himmel und Klänge entstehen beim Start im Programm.
 
-Das Gebiet Karlsruhe bis Pfinztal beruht auf DGM1, DOM1, LoD2-Gebäuden und Luftbildern: LGL-BW (2026) [Datenlizenz Deutschland – Namensnennung – Version 2.0](https://www.govdata.de/dl-de/by-2-0), [www.lgl-bw.de](https://www.lgl-bw.de), Daten geändert. Umgerechnet hat sie `regions/karlsruhe.py` (`uv run --group regions python -m regions.karlsruhe <Rohdaten> <Zielordner>`).
+Das Gebiet Karlsruhe bis Pfinztal beruht auf DGM1, DOM1, LoD2-Gebäuden und Luftbildern: LGL-BW (2026) [Datenlizenz Deutschland – Namensnennung – Version 2.0](https://www.govdata.de/dl-de/by-2-0), [www.lgl-bw.de](https://www.lgl-bw.de), Daten geändert. Die Ortsnamen auf der Karte kommen aus [Wikidata](https://www.wikidata.org) (CC0). Umgerechnet hat sie `regions/karlsruhe.py` (`uv run --group regions python -m regions.karlsruhe <Rohdaten> <Zielordner>`).
 
 Die Oberflächen in `game/textures` sind mit Blender selbst erzeugt, fremde Bilder sind nicht enthalten. Neu berechnen (Blender 5.3):
 

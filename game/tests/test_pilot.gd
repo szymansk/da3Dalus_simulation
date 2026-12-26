@@ -44,6 +44,12 @@ func _ready() -> void:
 			await _region_download()
 		"region_flight":
 			await _region_flight(arguments[1])
+		"loading":
+			await _loading(arguments[1])
+		"loading_often":
+			await _loading_often()
+		"map":
+			await _map(arguments[1])
 		"region_views":
 			await _region_views(arguments[1])
 		"thermal":
@@ -449,6 +455,114 @@ func _region_download() -> void:
 	_check(main._sites.size() == 3 and not main.menu._region_state.visible, "the region is there after loading")
 	main.set_site(2)
 	_check(main.arena.title == "Testregion" and main.menu._place.visible, "the region can be chosen")
+
+
+## Changing the place with the bar: it moves, the picture goes on, and in the end the new place is there.
+func _loading(folder: String) -> void:
+	main.pilot.is_overridden = true
+	main.wants_loading_bar = true
+	main.start_flight("res://aircraft/dardo", Main.Start.AIR)
+	main.set_menu(true)
+	for index in range(1, main._sites.size()):
+		main.set_site(index)
+		await _watch_bar(folder, "loading_%d" % index)
+		_check(main.arena == main._sites[index] and main.arena.visible and not main._sites[index - 1].visible, "%s is there" % main.arena.title)
+	main.set_place(3)
+	await _watch_bar(folder, "loading_place")
+	await _wait(0.3)
+	await _shoot(folder, "menu_region")
+	main.set_site(0)
+	await _watch_bar(folder, "")
+	_check(main.arena == main._sites[0], "back at the airfield")
+
+
+func _watch_bar(folder: String, label: String) -> void:
+	var started := Time.get_ticks_msec()
+	var last := started
+	var longest := 0
+	var seen := {}
+	while main.loading.visible:
+		await get_tree().process_frame
+		var now := Time.get_ticks_msec()
+		if now - last > 150:
+			print("%d ms without a picture up to %.0f %%" % [now - last, 100.0 * main.loading._bar.value])
+		longest = maxi(longest, now - last)
+		last = now
+		if not seen.has(main.loading._bar.value):
+			seen[main.loading._bar.value] = true
+			if label != "" and seen.size() == 5 and DisplayServer.get_name() != "headless":
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(folder.path_join(label + ".png"))
+	_check(longest < 1500, "%s: %d ms, %d steps" % [main.arena.title, last - started, seen.size()], longest)
+
+
+## Changes the place again and again without a pause, as fast as the threads allow. It must never get stuck.
+func _loading_often() -> void:
+	main.pilot.is_overridden = true
+	main.start_flight("res://aircraft/dardo", Main.Start.AIR)
+	main.set_site(2)
+	var started := Time.get_ticks_msec()
+	var count := 0
+	while Time.get_ticks_msec() - started < 15000:
+		main.set_place(count % 4)
+		for frame in count % 7:
+			await get_tree().process_frame
+		count += 1
+	_check(count > 20, "changed the place without getting stuck", count)
+	count = 0
+	started = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - started < 40000:
+		var region := RegionArena.new(RegionArena.folders()[0])
+		main.add_child(region)
+		region.build(main.weather.cloud_shadow_texture())
+		if count % 2 == 0:
+			await get_tree().process_frame
+		region.free()
+		count += 1
+	_check(count > 10, "built the region without getting stuck", count)
+
+
+## Overview map at every site: position, heading, scale, keys and what is kept for the next start.
+func _map(folder: String) -> void:
+	main.pilot.is_overridden = true
+	var map := main.hud.overview_map
+	for index in main._sites.size():
+		main.set_site(index)
+		main.start_flight("res://aircraft/dardo", Main.Start.AIR)
+		main.camera.view = FlightCamera.View.CHASE
+		var time := 0.0
+		while time < 9.0:
+			_hold_attitude(0.4 if time > 4.0 else 0.0, 0.1, 0.9)
+			await get_tree().process_frame
+			time += get_process_delta_time()
+		var place := main.simulator.get_transform().origin
+		_check(map._aircraft.distance_to(Vector2(place.x, place.z)) < 1.0 and map._track.size() > 5, "the map follows the aircraft at %s" % main.arena.title)
+		var velocity := main.simulator.get_velocity()
+		_check(absf(angle_difference(map._heading, atan2(velocity.x, -velocity.z))) < 0.5, "the arrow points where the aircraft flies", rad_to_deg(map._heading))
+		var widths := map._widths()
+		for i in widths.size():
+			map.width = widths[i]
+			await _wait(0.1)
+			await _shoot(folder, "map_%d_%d" % [index, i])
+		map.width = 2500.0
+		_press(KEY_PLUS)
+		await _wait(0.1)
+		_check(map.width == 1000.0, "plus shows more detail", map.width)
+		_press(KEY_MINUS)
+		_press(KEY_MINUS)
+		await _wait(0.1)
+		_check(map.width > 2500.0 or map.width == widths[-1], "minus shows more land", map.width)
+	_press(KEY_M)
+	await _wait(0.2)
+	_check(not map._sheet.visible and map.covered_area() == Rect2(), "M hides the map")
+	await _shoot(folder, "map_off")
+	var next := OverviewMap.new()
+	main.hud.add_child(next)
+	_check(not next.is_shown and next.width == map.width, "the choice is kept")
+	next.queue_free()
+	_press(KEY_M)
+	await _wait(0.2)
+	_check(map._sheet.visible, "M shows the map again")
 
 
 ## Real flights in the region: hand launch at every place, water, a building, a tree and a turn over the city.

@@ -15,6 +15,7 @@ var _sea_material := ShaderMaterial.new()
 func _init() -> void:
 	super()
 	title = "Düne am Meer"
+	map_names = [{"name": "Dorf", "at": [HAMLET.x, HAMLET.y], "is_landmark": false}, {"name": "Leuchtturm", "at": [LIGHTHOUSE.x, LIGHTHOUSE.y], "is_landmark": true}]
 	weather_preset = "Seewind"
 	cell = 3.0
 	far_cell = 20.0
@@ -31,7 +32,7 @@ func _init() -> void:
 
 
 func build(cloud_shadow: Texture2D) -> void:
-	super(cloud_shadow)
+	await super(cloud_shadow)
 	_build_sea()
 
 
@@ -72,6 +73,12 @@ func _ground_material() -> ShaderMaterial:
 	for surface: String in ["soil", "meadow"]:
 		material.set_shader_parameter(surface + "_texture", surface_texture(surface))
 	return material
+
+
+func _map_color(height: float, slope: float) -> Color:
+	if height <= 0.0:
+		return super(height, slope)
+	return Color(0.82, 0.74, 0.54).lerp(Color(0.42, 0.48, 0.28), smoothstep(2.5, 7.0, height) * (1.0 - smoothstep(0.35, 0.6, slope)))
 
 
 func set_wind(wind: Vector3) -> void:

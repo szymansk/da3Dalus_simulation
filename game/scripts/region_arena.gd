@@ -13,6 +13,9 @@ const TREE_LEVELS := [[0.0, 130.0], [130.0, 420.0], [420.0, TREE_DISTANCE * 1.05
 
 enum Part { PHOTO, BUILDINGS, TREES }
 
+## Names of places for the map, one file for each region.
+const NAME_FILES := ["res://places/karlsruhe.json"]
+
 var source := ""
 
 var _folder := ""
@@ -24,6 +27,7 @@ var _water := PackedByteArray()
 var _chunks := {}  # Vector2i (column from the west, row from the south) -> RegionChunk
 var _shared := {}  # shader parameters of ground and buildings
 var _tree_meshes := []
+var _task := -1  # one piece of work while the region is built
 var _jobs := {}  # [chunk key, part] -> task id
 
 
@@ -56,6 +60,11 @@ func _init(folder := "") -> void:
 	title = _description.title
 	source = _description.source
 	places = _description.places  # title, pilot [x, z], look [x, z]
+	map_names = places.map(func(place: Dictionary) -> Dictionary: return {"name": place.title, "at": place.pilot, "is_landmark": true})
+	for file: String in NAME_FILES:
+		var known: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(file))
+		if known.region == title:
+			map_names = known.names
 	water_name = "Wasser"
 	cloud_shadow_size = 26000.0
 	cell = _description.cell
@@ -70,6 +79,8 @@ func _init(folder := "") -> void:
 
 
 func _exit_tree() -> void:
+	if _task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_task)
 	for job: Array in _jobs.keys():
 		WorkerThreadPool.wait_for_task_completion(_jobs[job])
 		var node: Node = _chunks[job[0]].nodes.get(job[1])
@@ -87,7 +98,7 @@ func choose_place(index: int) -> void:
 	windsock_position = pilot_position + look.rotated(Vector3.UP, 1.1) * 14.0
 	if _windsock:
 		_place_windsock()
-		finish_loading(Vector2(pilot_position.x, pilot_position.z), 1500.0)
+		await finish_loading(Vector2(pilot_position.x, pilot_position.z), 1500.0)
 
 
 func hand_over(simulator: FlightSimulator) -> void:
@@ -99,13 +110,19 @@ func hand_over(simulator: FlightSimulator) -> void:
 func build(cloud_shadow: Texture2D) -> void:
 	_cloud_shadow = cloud_shadow
 	_noise = _noise_texture()
-	var sections := _read_sections(_folder.path_join("ground.bin"))
+	await _step(0.03)
+	var sections: Array[PackedByteArray] = []
+	await _work(func() -> void: sections.assign(_read_sections(_folder.path_join("ground.bin"))))
+	await _step(0.12)
 	heights = sections[0].to_float32_array()
 	_water = sections[2]
 	var canopy_size := Vector2i(_region_size / float(_description.canopy_cell)) + Vector2i.ONE
-	var photo := Image.load_from_file(_folder.path_join("photo.jpg"))
-	photo.generate_mipmaps()
-	photo.compress(Image.COMPRESS_S3TC)
+	var photo := Image.new()
+	await _work(func() -> void:
+		photo.load(_folder.path_join("photo.jpg"))
+		photo.generate_mipmaps()
+		photo.compress(Image.COMPRESS_S3TC))
+	await _step(0.4)
 	_shared = {
 		"height_map": _data_texture(_columns, _rows, Image.FORMAT_RF, sections[0]),
 		"slope_map": _data_texture(_columns, _rows, Image.FORMAT_RG8, sections[1]),
@@ -116,6 +133,7 @@ func build(cloud_shadow: Texture2D) -> void:
 		"meadow_texture": surface_texture("meadow"), "soil_texture": surface_texture("soil"), "plaster_texture": surface_texture("plaster"),
 	}
 	_build_tree_kinds()
+	await _step(0.45)
 	var fine := _ground_mesh(int(CHUNK / cell))
 	var coarse := _ground_mesh(int(CHUNK / 20.0))
 	for column in int(_description.chunk_columns):
@@ -123,7 +141,8 @@ func build(cloud_shadow: Texture2D) -> void:
 			_add_chunk(Vector2i(column, row), fine, coarse)
 	_build_windsock(windsock_position)
 	_place_windsock()
-	finish_loading(Vector2(pilot_position.x, pilot_position.z), 1500.0)
+	await _step(0.5)
+	await finish_loading(Vector2(pilot_position.x, pilot_position.z), 1500.0)
 
 
 ## Waits until everything near a place is there.
@@ -133,8 +152,23 @@ func finish_loading(at: Vector2, distance: float) -> void:
 			var job := [chunk.key, part]
 			if _distance(chunk, at) < distance and not chunk.is_loaded.get(part, false) and not _jobs.has(job):
 				_start_job(chunk, part)
+	var count := _jobs.size()
+	while shows_progress and not _jobs.is_empty():
+		for job: Array in _jobs.keys():
+			if WorkerThreadPool.is_task_completed(_jobs[job]):
+				_finish_job(job)
+		await _step(lerpf(0.5, 0.88, 1.0 - float(_jobs.size()) / count))
 	for job: Array in _jobs.keys():
 		_finish_job(job)
+
+
+## Runs on a worker thread, while the picture goes on when progress is shown.
+func _work(piece: Callable) -> void:
+	_task = WorkerThreadPool.add_task(piece)
+	while shows_progress and not WorkerThreadPool.is_task_completed(_task):
+		await get_tree().process_frame
+	WorkerThreadPool.wait_for_task_completion(_task)
+	_task = -1
 
 
 func height_at(x: float, z: float) -> float:
@@ -166,6 +200,20 @@ func obstacle_at(point: Vector3) -> String:
 		return ""
 	_obstacles = chunk.tree_obstacles
 	return super(point)
+
+
+func map_size() -> Vector2:
+	return _region_size
+
+
+## Near the aircraft the sharper photos of the squares lie on top, as far as they are loaded.
+func map_layers(width: float) -> Array:
+	var layers := [[_shared.region_photo, Rect2(-_region_size / 2.0, _region_size)]]
+	if width < 2000.0:
+		for chunk: RegionChunk in _chunks.values():
+			if chunk.is_loaded.get(Part.PHOTO, false):
+				layers.append([chunk.ground_material.get_shader_parameter("chunk_photo"), Rect2(_corner(chunk.key), Vector2(CHUNK, CHUNK))])
+	return layers
 
 
 func set_wind(wind: Vector3) -> void:
