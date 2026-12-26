@@ -28,6 +28,8 @@ func _ready() -> void:
 			await _inav(arguments[1])
 		"inav_display":
 			await _inav_display(arguments[1])
+		"inav_stall":
+			await _inav_stall()
 		"inav_takeoff":
 			await _inav_takeoff(arguments[1])
 		"inav_fleet":
@@ -533,6 +535,7 @@ func _inav(folder: String) -> void:
 ## INAV's own display in the FPV picture, and the settings panel outside of it.
 func _inav_display(folder: String) -> void:
 	main.pilot.is_overridden = true
+	main.hud.wants_inav_display = {"fpv": true, "outside": false}
 	main.weather.settings.merge(Weather.PRESETS["Leichter Wind"], true)
 	main.start_flight("res://aircraft/sonas_40", Main.Start.AIR)
 	await _wait(0.3)
@@ -564,10 +567,21 @@ func _inav_display(folder: String) -> void:
 	_check(not main.hud.inav_display.visible, "O switches it off")
 	await _shoot(folder, "settings_fpv")
 	_press(KEY_O)
+	await _wait(0.2)
 	main.camera.view = FlightCamera.View.CHASE
 	await _wait(0.2)
-	_check(not main.hud.inav_display.visible, "only in the FPV picture")
+	_check(not main.hud.inav_display.visible, "from outside it is off at first")
 	await _shoot(folder, "settings_chase")
+	_press(KEY_O)
+	await _wait(0.2)
+	_check(main.hud.inav_display.visible, "O switches it on from outside")
+	await _shoot(folder, "inav_display_chase")
+	main.camera.view = FlightCamera.View.PILOT
+	await _wait(0.2)
+	await _shoot(folder, "inav_display_pilot")
+	_press(KEY_O)
+	await _wait(0.2)
+	_check(not main.hud.inav_display.visible, "and off again")
 	InavFlightController.choose_for("SONAS_40", false)
 
 
@@ -579,6 +593,23 @@ func _screen_text() -> String:
 		if cell % InavScreen.COLUMNS == InavScreen.COLUMNS - 1:
 			text += "\n"
 	return text
+
+
+## A picture that hangs for a moment must not leave INAV without a pilot.
+func _inav_stall() -> void:
+	main.pilot.is_overridden = true
+	main.weather.settings.merge(Weather.PRESETS["Ruhiger Morgen"], true)
+	InavFlightController.choose_for("SONAS_40", true)
+	main.start_flight("res://aircraft/sonas_40", Main.Start.AIR)
+	while main.controller.is_holding():
+		await get_tree().process_frame
+	main.controller.mode = 3
+	await _wait(3.0)
+	for stall: int in [300, 1500, 4000, 22000]:
+		OS.delay_msec(stall)
+		await _wait(2.0)
+		_check(main.controller.is_mode_active() and not main.controller.active_boxes.has(27), "INAV goes on after %d ms" % stall, _screen_text().split("\n")[15].strip_edges())
+	InavFlightController.choose_for("SONAS_40", false)
 
 
 ## Take-off from the runway in the levelled mode, right after the first start of the firmware.

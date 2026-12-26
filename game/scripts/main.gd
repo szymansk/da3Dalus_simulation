@@ -229,7 +229,7 @@ func _process(delta: float) -> void:
 	hud.show_status(aircraft.data.name, Engine.get_frames_per_second())
 	hud.show_settings(_active_settings())
 	hud.inav_display.screen = controller.screen
-	hud.show_inav_display(camera.view == FlightCamera.View.FPV, telemetry, aircraft.data.propulsion.battery_capacity_ah if aircraft.data.get("propulsion") else 0.0)
+	hud.show_inav_display(_view_kind(), telemetry, aircraft.data.propulsion.battery_capacity_ah if aircraft.data.get("propulsion") else 0.0)
 
 
 func _fly(delta: float) -> void:
@@ -307,7 +307,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_T:
 			camera.is_head_free = not camera.is_head_free
 		KEY_O:
-			hud.wants_inav_display = not hud.wants_inav_display
+			hud.toggle_inav_display(_view_kind())
 			_announce_display()
 		KEY_P:
 			_is_paused = not _is_paused
@@ -357,12 +357,14 @@ func _open_fpv_setup(folder: String) -> void:
 
 
 func _announce_display() -> void:
-	if camera.view != FlightCamera.View.FPV:
-		hud.show_notice("INAV-Display %s (nur im FPV-Bild)" % ("an" if hud.wants_inav_display else "aus"))
-	elif not controller.is_active() or controller.state == InavFlightController.State.FAILED:
+	if not controller.is_active() or controller.state == InavFlightController.State.FAILED:
 		hud.show_notice("INAV-Display braucht „Mit INAV fliegen“ im Menü")
 	else:
-		hud.show_notice("INAV-Display %s" % ("an" if hud.wants_inav_display else "aus"))
+		hud.show_notice("INAV-Display %s" % ("an" if hud.wants_inav_display[_view_kind()] else "aus"))
+
+
+func _view_kind() -> String:
+	return "fpv" if camera.view == FlightCamera.View.FPV else "outside"
 
 
 ## Lines for SettingsPanel.
@@ -386,7 +388,9 @@ func _active_settings() -> Array:
 				options.append(["T Kopf frei", camera.is_head_free])
 			lines.append({"title": "Blick", "choices": options, "announce": "Blick"})
 		FlightCamera.View.FPV:
-			lines.append({"title": "Blick", "choices": [["Brille" if pilot.has_head_tracking() else "Tasten J L I K", true], ["O INAV-Display", hud.wants_inav_display]]})
+			lines.append({"title": "Blick", "choices": [["Brille" if pilot.has_head_tracking() else "Tasten J L I K", true]]})
+	if controller.is_active() and controller.state != InavFlightController.State.FAILED:
+		lines.append({"title": "Anzeige", "choices": [["O INAV-Display", hud.wants_inav_display[_view_kind()]]]})
 	var control := [["Testpilot" if pilot.is_overridden else (pilot.device_name if pilot.is_flown_by_transmitter() else "Tastatur"), true]]
 	if not pilot.is_overridden and not pilot.is_flown_by_transmitter():
 		control.append(["Umschalt volle Ausschläge", Input.is_physical_key_pressed(KEY_SHIFT)])

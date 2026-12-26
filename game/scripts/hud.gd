@@ -1,11 +1,13 @@
 class_name Hud
 extends CanvasLayer
-## Flight data and active settings on screen. In the FPV picture INAV's own display can take their place.
+## Flight data and active settings on screen. INAV's own display can take the place of the flight data.
 
 const NOTICE_TIME := 1.8
+const CHOICES_FILE := "display.json"
 
 var inav_display := InavDisplay.new()
-var wants_inav_display := true
+## Chosen separately for the FPV picture and for the views from outside, and kept for the next start.
+var wants_inav_display := {"fpv": true, "outside": false}
 
 var _values := Label.new()
 var _status := Label.new()
@@ -17,13 +19,15 @@ var _notice_left := 0.0
 
 
 func _ready() -> void:
+	var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(UserFiles.path(CHOICES_FILE))) if FileAccess.file_exists(UserFiles.path(CHOICES_FILE)) else null
+	if saved is Dictionary:
+		wants_inav_display.merge(saved, true)
 	add_child(inav_display)
 	add_child(_settings)
 	_settings.position = Vector2(16, 42)
 	_settings.changed.connect(show_notice)
-	_place(_notice, Control.PRESET_CENTER_BOTTOM, Vector2(0, -150), 26)
+	_place(_notice, Control.PRESET_CENTER_TOP, Vector2(0, 255), 26)
 	_notice.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_notice.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_place(_values, Control.PRESET_BOTTOM_LEFT, Vector2(18, -18), 19)
 	_place(_status, Control.PRESET_TOP_LEFT, Vector2(18, 14), 16)
 	_place(_hint, Control.PRESET_BOTTOM_RIGHT, Vector2(-18, -18), 14)
@@ -73,11 +77,21 @@ func _process(delta: float) -> void:
 	_notice.visible = _notice_left > 0.0
 
 
-## INAV's display replaces everything else in the FPV picture, as in real goggles.
-func show_inav_display(is_fpv: bool, telemetry: Dictionary, battery_capacity_ah: float) -> void:
-	inav_display.visible = is_fpv and wants_inav_display and inav_display.is_available()
-	for part: Control in [_values, _status, _hint, _settings]:
+func toggle_inav_display(view_kind: String) -> void:
+	wants_inav_display[view_kind] = not wants_inav_display[view_kind]
+	var file := FileAccess.open(UserFiles.path(CHOICES_FILE), FileAccess.WRITE)
+	if file:
+		file.store_string(JSON.stringify(wants_inav_display, "\t"))
+
+
+## In the FPV picture INAV's display replaces everything else, as in real goggles. From outside the settings stay.
+func show_inav_display(view_kind: String, telemetry: Dictionary, battery_capacity_ah: float) -> void:
+	inav_display.visible = wants_inav_display[view_kind] and inav_display.is_available()
+	for part: Control in [_values, _hint]:
 		part.visible = not inav_display.visible
+	for part: Control in [_status, _settings]:
+		part.visible = not inav_display.visible or view_kind != "fpv"
+	inav_display.covered = _settings.get_rect() if _settings.visible else Rect2()
 	_warning.position.y = 170.0 if inav_display.visible else 90.0
 	if inav_display.visible:
 		inav_display.telemetry = telemetry

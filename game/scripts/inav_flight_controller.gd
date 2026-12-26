@@ -356,7 +356,8 @@ func _configuration(data: Dictionary, trim: Dictionary) -> PackedStringArray:
 		lines.append("set nav_fw_cruise_thr = %d" % cruise_throttle)
 	if FileAccess.file_exists(tuning_path(_aircraft_name)):
 		lines.append_array(tuning_lines(FileAccess.get_file_as_string(tuning_path(_aircraft_name))))
-	for setting: String in ["receiver_type = SIM (SITL)", "gps_provider = FAKE", "pitot_hardware = FAKE", "inav_auto_mag_decl = OFF", "mag_declination = 0", "failsafe_procedure = NONE", "inav_reset_home = EACH_ARM", "inav_reset_altitude = EACH_ARM", "nav_extra_arming_safety = ALLOW_BYPASS", "fixed_wing_auto_arm = OFF"]:
+	# When the picture hangs, no stick positions arrive. INAV waits for them and goes on without a movement of the sticks.
+	for setting: String in ["failsafe_delay = 200", "failsafe_recovery_delay = 0", "failsafe_stick_threshold = 0", "receiver_type = SIM (SITL)", "gps_provider = FAKE", "pitot_hardware = FAKE", "inav_auto_mag_decl = OFF", "mag_declination = 0", "failsafe_procedure = NONE", "inav_reset_home = EACH_ARM", "inav_reset_altitude = EACH_ARM", "nav_extra_arming_safety = ALLOW_BYPASS", "fixed_wing_auto_arm = OFF"]:
 		lines.append("set " + setting)
 	# UART3 (number 2) sends the display, function MSP_OSD of io/serial.h.
 	lines.append_array(["feature OSD", "serial 2 33554432 115200 115200 0 115200", "set osd_video_system = HDZERO", "set osd_units = METRIC", "set name = %s" % _aircraft_name.left(16)])

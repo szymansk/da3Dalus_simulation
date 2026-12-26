@@ -1,6 +1,6 @@
 class_name InavDisplay
 extends Control
-## Draws INAV's characters over the FPV picture, with the classic font of the installed INAV Configurator.
+## Draws INAV's characters over the picture, with the classic font of the installed INAV Configurator.
 
 const GLYPH := Vector2i(12, 18)
 const GLYPHS := 512
@@ -11,6 +11,11 @@ const BLINK_PERIOD_MSEC := 500
 var screen: InavScreen
 var telemetry := {}
 var battery_capacity_ah := 0.0
+var covered := Rect2():  # place of the settings panel, where nothing is drawn
+	set(value):
+		if value != covered:
+			covered = value
+			queue_redraw()
 
 var _font: Texture2D
 var _drawn := PackedInt32Array()
@@ -52,7 +57,9 @@ func _draw() -> void:
 		if character == InavScreen.BLANK or character >= GLYPHS or (_was_dark and screen.is_blinking[cell]):
 			continue
 		var at := Vector2(cell % InavScreen.COLUMNS * GLYPH.x, cell / InavScreen.COLUMNS * GLYPH.y)
-		draw_texture_rect_region(_font, Rect2(origin + at * magnification, Vector2(GLYPH) * magnification), Rect2(_place_in_atlas(character), GLYPH))
+		var place := Rect2(origin + at * magnification, Vector2(GLYPH) * magnification)
+		if not covered.intersects(place):
+			draw_texture_rect_region(_font, place, Rect2(_place_in_atlas(character), GLYPH))
 
 
 static func _place_in_atlas(character: int) -> Vector2i:
