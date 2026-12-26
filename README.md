@@ -113,7 +113,7 @@ Grenzen: Die Lage bekommt INAV direkt, nicht aus verrauschten Sensoren. Sensorra
 
 ![Alle Flugzeuge](docs/images/flotte.jpg)
 
-Nicht dabei sind vier Modelle, die mit den vorhandenen Daten nicht brauchbar fliegen: AERONCA CHAMP (kein Höhenruder im Dokument), SPECTRE (die Ruder reichen beim angegebenen Schwerpunkt nicht für den Horizontalflug) und VOODOO (kaum Richtungsstabilität). Die kleinen Warbirds mit 75 cm Spannweite ziehen bei Vollgas deutlich nach links, weil Motor und Propeller geschätzt sind und das Drehmoment bei 360 g stark wirkt. Auch die ME 163B rollt mit viel Gas bei geringer Fahrt nach links weg; bis etwa halbes Gas fliegt sie ruhig. LITTLE PLANK III fehlt, weil der Schwerpunkt im Dokument fast auf dem Neutralpunkt liegt und sich das Modell überschlägt. Ob ein Flugzeug fliegbar ist, prüft `uv run python -m importer.flyability game/aircraft/<name>` mit einem einfachen simulierten Piloten.
+Nicht dabei sind vier Modelle, die mit den vorhandenen Daten nicht brauchbar fliegen: AERONCA CHAMP (kein Höhenruder im Dokument), SPECTRE (die Ruder reichen beim angegebenen Schwerpunkt nicht für den Horizontalflug) und VOODOO (kaum Richtungsstabilität). Die kleinen Warbirds mit 75 cm Spannweite ziehen mit Motor etwas nach links und brauchen dort Querruder, weil ihre Ruder klein sind und das Drehmoment bei 360 g stark wirkt. LITTLE PLANK III fehlt, weil der Schwerpunkt im Dokument fast auf dem Neutralpunkt liegt und sich das Modell überschlägt. Ob ein Flugzeug fliegbar ist, prüft `uv run python -m importer.flyability game/aircraft/<name>` mit einem einfachen simulierten Piloten.
 
 ### Flugzeuge einlesen
 

@@ -17,7 +17,7 @@
     "mass"
    ],
    "confidence": "ok",
-   "core_version": "v0.14.2-dirty",
+   "core_version": "v0.14.2",
    "sensitivity": {
     "inertia_minus_30_percent": 5.134,
     "inertia_plus_30_percent": 5.258
@@ -38,7 +38,7 @@
     "mass"
    ],
    "confidence": "ok",
-   "core_version": "v0.14.2-dirty",
+   "core_version": "v0.14.2",
    "sensitivity": {
     "inertia_minus_30_percent": -0.02405,
     "inertia_plus_30_percent": -0.08324
@@ -60,7 +60,7 @@
     "inertia"
    ],
    "confidence": "ok",
-   "core_version": "v0.14.2-dirty",
+   "core_version": "v0.14.2",
    "sensitivity": {
     "inertia_minus_30_percent": 6.794,
     "inertia_plus_30_percent": 5.09
@@ -82,7 +82,7 @@
     "inertia"
    ],
    "confidence": "ok",
-   "core_version": "v0.14.2-dirty",
+   "core_version": "v0.14.2",
    "sensitivity": {
     "inertia_minus_30_percent": 0.4781,
     "inertia_plus_30_percent": 0.6116
@@ -104,7 +104,7 @@
     "inertia"
    ],
    "confidence": "ok",
-   "core_version": "v0.14.2-dirty",
+   "core_version": "v0.14.2",
    "sensitivity": {
     "inertia_minus_30_percent": 0.04873,
     "inertia_plus_30_percent": 0.08746
@@ -125,7 +125,7 @@
     "mass"
    ],
    "confidence": "ok",
-   "core_version": "v0.14.2-dirty",
+   "core_version": "v0.14.2",
    "sensitivity": {
     "inertia_minus_30_percent": 5.493,
     "inertia_plus_30_percent": 5.996
@@ -147,7 +147,7 @@
     "inertia"
    ],
    "confidence": "ok",
-   "core_version": "v0.14.2-dirty",
+   "core_version": "v0.14.2",
    "sensitivity": {
     "inertia_minus_30_percent": 0.8757,
     "inertia_plus_30_percent": 1.156
@@ -169,7 +169,7 @@
     "inertia"
    ],
    "confidence": "not_confirmed",
-   "core_version": "v0.14.2-dirty",
+   "core_version": "v0.14.2",
    "sensitivity": {
     "inertia_minus_30_percent": 0.1307,
     "inertia_plus_30_percent": 0.08083
@@ -191,7 +191,7 @@
     "inertia"
    ],
    "confidence": "ok",
-   "core_version": "v0.14.2-dirty"
+   "core_version": "v0.14.2"
   },
   {
    "name": "time_to_60_deg_bank",
@@ -210,7 +210,7 @@
     "control_effectiveness"
    ],
    "confidence": "not_confirmed",
-   "core_version": "v0.14.2-dirty"
+   "core_version": "v0.14.2"
   },
   {
    "name": "steady_roll_rate",
@@ -228,7 +228,7 @@
     "control_effectiveness"
    ],
    "confidence": "not_confirmed",
-   "core_version": "v0.14.2-dirty"
+   "core_version": "v0.14.2"
   },
   {
    "name": "dive_recovery_time",
@@ -245,7 +245,7 @@
     "mass"
    ],
    "confidence": "ok",
-   "core_version": "v0.14.2-dirty"
+   "core_version": "v0.14.2"
   },
   {
    "name": "dive_recovery_height_loss",
@@ -262,7 +262,7 @@
     "mass"
    ],
    "confidence": "ok",
-   "core_version": "v0.14.2-dirty"
+   "core_version": "v0.14.2"
   },
   {
    "name": "stall_height_loss",
@@ -280,7 +280,7 @@
     "inertia"
    ],
    "confidence": "ok",
-   "core_version": "v0.14.2-dirty"
+   "core_version": "v0.14.2"
   },
   {
    "name": "stall_bank_after_1_s",
@@ -298,7 +298,7 @@
     "inertia"
    ],
    "confidence": "not_confirmed",
-   "core_version": "v0.14.2-dirty"
+   "core_version": "v0.14.2"
   },
   {
    "name": "ground_run_heading_change",
@@ -317,7 +317,7 @@
     "landing_gear"
    ],
    "confidence": "not_confirmed",
-   "core_version": "v0.14.2-dirty"
+   "core_version": "v0.14.2"
   },
   {
    "name": "hand_launch_height_loss",
@@ -334,7 +334,7 @@
     "mass"
    ],
    "confidence": "ok",
-   "core_version": "v0.14.2-dirty"
+   "core_version": "v0.14.2"
   },
   {
    "name": "climb_angle",
@@ -351,7 +351,7 @@
     "mass"
    ],
    "confidence": "not_confirmed",
-   "core_version": "v0.14.2-dirty"
+   "core_version": "v0.14.2"
   },
   {
    "name": "loop_entry_speed",
@@ -368,7 +368,7 @@
     "mass"
    ],
    "confidence": "not_confirmed",
-   "core_version": "v0.14.2-dirty"
+   "core_version": "v0.14.2"
   },
   {
    "name": "gust_bank_scatter",
@@ -386,7 +386,7 @@
     "inertia"
    ],
    "confidence": "ok",
-   "core_version": "v0.14.2-dirty"
+   "core_version": "v0.14.2"
   },
   {
    "name": "gust_yaw_rate_scatter",
@@ -404,7 +404,7 @@
     "inertia"
    ],
    "confidence": "not_confirmed",
-   "core_version": "v0.14.2-dirty"
+   "core_version": "v0.14.2"
   }
  ]
 }

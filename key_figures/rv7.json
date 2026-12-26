@@ -17,7 +17,7 @@
     "mass"
    ],
    "confidence": "ok",
-   "core_version": "v0.14.2-dirty",
+   "core_version": "v0.14.2",
    "sensitivity": {
     "inertia_minus_30_percent": 5.783,
     "inertia_plus_30_percent": 5.806
@@ -38,7 +38,7 @@
     "mass"
    ],
    "confidence": "ok",
-   "core_version": "v0.14.2-dirty",
+   "core_version": "v0.14.2",
    "sensitivity": {
     "inertia_minus_30_percent": 0.05196,
     "inertia_plus_30_percent": 0.02639
@@ -60,7 +60,7 @@
     "inertia"
    ],
    "confidence": "ok",
-   "core_version": "v0.14.2-dirty",
+   "core_version": "v0.14.2",
    "sensitivity": {
     "inertia_minus_30_percent": 11.65,
     "inertia_plus_30_percent": 8.593
@@ -82,7 +82,7 @@
     "inertia"
    ],
    "confidence": "ok",
-   "core_version": "v0.14.2-dirty",
+   "core_version": "v0.14.2",
    "sensitivity": {
     "inertia_minus_30_percent": 0.6736,
     "inertia_plus_30_percent": 0.6977
@@ -104,7 +104,7 @@
     "inertia"
    ],
    "confidence": "ok",
-   "core_version": "v0.14.2-dirty",
+   "core_version": "v0.14.2",
    "sensitivity": {
     "inertia_minus_30_percent": 0.04025,
     "inertia_plus_30_percent": 0.07155
@@ -125,7 +125,7 @@
     "mass"
    ],
    "confidence": "ok",
-   "core_version": "v0.14.2-dirty",
+   "core_version": "v0.14.2",
    "sensitivity": {
     "inertia_minus_30_percent": 8.377,
     "inertia_plus_30_percent": 8.758
@@ -147,7 +147,7 @@
     "inertia"
    ],
    "confidence": "ok",
-   "core_version": "v0.14.2-dirty",
+   "core_version": "v0.14.2",
    "sensitivity": {
     "inertia_minus_30_percent": 0.4838,
     "inertia_plus_30_percent": 0.6375
@@ -169,7 +169,7 @@
     "inertia"
    ],
    "confidence": "not_confirmed",
-   "core_version": "v0.14.2-dirty",
+   "core_version": "v0.14.2",
    "sensitivity": {
     "inertia_minus_30_percent": 0.361,
     "inertia_plus_30_percent": 0.2654
@@ -191,7 +191,7 @@
     "inertia"
    ],
    "confidence": "ok",
-   "core_version": "v0.14.2-dirty"
+   "core_version": "v0.14.2"
   },
   {
    "name": "time_to_60_deg_bank",
@@ -210,7 +210,7 @@
     "control_effectiveness"
    ],
    "confidence": "not_confirmed",
-   "core_version": "v0.14.2-dirty"
+   "core_version": "v0.14.2"
   },
   {
    "name": "steady_roll_rate",
@@ -228,7 +228,7 @@
     "control_effectiveness"
    ],
    "confidence": "not_confirmed",
-   "core_version": "v0.14.2-dirty"
+   "core_version": "v0.14.2"
   },
   {
    "name": "dive_recovery_time",
@@ -245,7 +245,7 @@
     "mass"
    ],
    "confidence": "ok",
-   "core_version": "v0.14.2-dirty"
+   "core_version": "v0.14.2"
   },
   {
    "name": "dive_recovery_height_loss",
@@ -262,7 +262,7 @@
     "mass"
    ],
    "confidence": "ok",
-   "core_version": "v0.14.2-dirty"
+   "core_version": "v0.14.2"
   },
   {
    "name": "stall_height_loss",
@@ -280,7 +280,7 @@
     "inertia"
    ],
    "confidence": "ok",
-   "core_version": "v0.14.2-dirty"
+   "core_version": "v0.14.2"
   },
   {
    "name": "stall_bank_after_1_s",
@@ -298,7 +298,7 @@
     "inertia"
    ],
    "confidence": "not_confirmed",
-   "core_version": "v0.14.2-dirty"
+   "core_version": "v0.14.2"
   },
   {
    "name": "ground_run_heading_change",
@@ -318,7 +318,7 @@
     "landing_gear"
    ],
    "confidence": "not_confirmed",
-   "core_version": "v0.14.2-dirty"
+   "core_version": "v0.14.2"
   },
   {
    "name": "hand_launch_height_loss",
@@ -336,7 +336,7 @@
     "propulsion"
    ],
    "confidence": "ok",
-   "core_version": "v0.14.2-dirty"
+   "core_version": "v0.14.2"
   },
   {
    "name": "flare_elevator_reserve",
@@ -353,7 +353,7 @@
     "mass"
    ],
    "confidence": "ok",
-   "core_version": "v0.14.2-dirty"
+   "core_version": "v0.14.2"
   },
   {
    "name": "climb_angle",
@@ -371,7 +371,7 @@
     "propulsion"
    ],
    "confidence": "not_confirmed",
-   "core_version": "v0.14.2-dirty"
+   "core_version": "v0.14.2"
   },
   {
    "name": "loop_entry_speed",
@@ -389,7 +389,7 @@
     "propulsion"
    ],
    "confidence": "not_confirmed",
-   "core_version": "v0.14.2-dirty"
+   "core_version": "v0.14.2"
   },
   {
    "name": "gust_bank_scatter",
@@ -407,7 +407,7 @@
     "inertia"
    ],
    "confidence": "ok",
-   "core_version": "v0.14.2-dirty"
+   "core_version": "v0.14.2"
   },
   {
    "name": "gust_yaw_rate_scatter",
@@ -425,7 +425,7 @@
     "inertia"
    ],
    "confidence": "not_confirmed",
-   "core_version": "v0.14.2-dirty"
+   "core_version": "v0.14.2"
   }
  ]
 }
