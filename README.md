@@ -77,10 +77,12 @@ Beim ersten Start lädt die Simulation das Gebiet einmalig herunter (358 MB) und
 
 F3F ist Hangflug auf Zeit: zehn Strecken zu je 100 m zwischen zwei Wendemarken, immer an der Hangkante entlang. Wähle als Ort die Düne und darunter „F3F-Training gegen die Uhr“ oder „F3F-Wettbewerb, 4 Durchgänge, 3 Gegner“.
 
+![F3F an der Düne](docs/images/f3f.jpg)
+
 1. Du hast 30 s bis zum Wurf. Die Leertaste wirft das Modell, am Sender der Gasknüppel nach vorn. Der Motor bleibt immer aus, INAV auch.
 2. Fliege innerhalb von 30 s über Basis A (rote Flaggen) hinaus und kehre um. Mit dem Überflug Richtung Basis B (blaue Flaggen) läuft die Zeit, sonst nach Ablauf der 30 s.
 3. An jeder Wendemarke ertönt ein Signal, sobald ein Teil des Modells die Marke passiert hat. Vor der letzten Strecke sind es zwei Töne.
-4. Nach der zehnten Strecke muss das ganze Modell innerhalb von 5 s über deine Standhöhe steigen und danach im Umkreis von 200 m an Land landen.
+4. Nach der zehnten Strecke muss das ganze Modell innerhalb von 5 s über deine Standhöhe steigen und danach im Umkreis von 200 m an Land landen. Eine Bruchlandung an Land zählt noch, denn der Regeltext straft nur Teile, die in der Luft verloren gehen.
 
 Die orange Leine hinter der Kante ist die Sicherheitslinie. Jeder Überflug während des Zeitflugs kostet 100 Punkte. Der Schnellste eines Durchgangs bekommt 1000 Punkte, die anderen anteilig. Nach vier Durchgängen wird der schlechteste gestrichen. Liegt der Wind 20 s lang außerhalb von 3 bis 25 m/s oder mehr als 45° schräg, wird der Flug wiederholt.
 

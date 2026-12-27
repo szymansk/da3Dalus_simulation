@@ -592,7 +592,7 @@ func _active_settings() -> Array:
 		lines.append({"title": "INAV", "choices": modes, "is_pending": not controller.is_mode_active(), "announce": "INAV"})
 		lines.append({"title": "Trimmung", "choices": [["7 Autotrim", controller.wants_autotrim]], "is_pending": not controller.is_autotrim_measured()})
 	else:
-		lines.append({"title": "INAV", "choices": [["aus, im Menü einschaltbar" if controller.state == InavFlightController.State.OFF else "gestört", false]]})
+		lines.append({"title": "INAV", "choices": [["in F3F nicht erlaubt" if contest.is_active() else "aus, im Menü einschaltbar" if controller.state == InavFlightController.State.OFF else "gestört", false]]})
 	var views := []
 	for i in FlightCamera.NAMES.size():
 		views.append([FlightCamera.NAMES[i], i == camera.view])
