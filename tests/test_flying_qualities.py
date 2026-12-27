@@ -35,6 +35,7 @@ def test_yaw_inertia_lengthens_the_dutch_roll(package):
 def test_flown_manoeuvres_give_plausible_values(package):
     result = evaluate(package)
     assert 0.05 < result["elevator_step"]["load_factor_per_degree_of_angle_of_attack"] < 0.4
+    assert 3 < result["trim"]["static_load_factor_per_alpha_g_rad"] < 20
     gentle, full = result["aileron_steps"]
     assert full["largest_roll_rate_deg_s"] > 2 * gentle["largest_roll_rate_deg_s"]
     assert result["dive_test"]["behaviour"] == "pulls out"

@@ -156,6 +156,14 @@ def fly_steps(core: FlightCore, speed: float, seconds: float, stick, trim: dict[
     return states
 
 
+def trimmed_flight(core: FlightCore, speed: float) -> dict[str, float]:
+    """Elevator for level flight and the load factor per angle of attack there, q CL_alpha / (W/S), with the elevator held."""
+    trim = core.trim(speed)
+    lift_slope = np.subtract(*(core.coefficients(speed, trim["alpha_deg"] + step, elevator=trim["elevator"])["CL"] for step in (1, -1))) / np.radians(2)
+    level_lift = core.coefficients(speed, trim["alpha_deg"], elevator=trim["elevator"])["CL"]  # carries the weight, so the load factor is 1
+    return {"elevator_share": trim["elevator"], "static_load_factor_per_alpha_g_rad": lift_slope / level_lift}
+
+
 def elevator_step(core: FlightCore, speed: float, size: float = 0.1) -> dict[str, Any]:
     """S2: a small pull, as the difference to the flight without it."""
     trim = core.trim(speed)
@@ -368,7 +376,7 @@ def rounded(value: Any) -> Any:
 def evaluate(package: dict[str, Any], speed: float | None = None) -> dict[str, Any]:
     speed = speed or package["cruise_speed_m_s"]
     linear = linear_modes(FlightCore(package), speed)
-    result = {"mass_kg": package["mass_kg"], "inertia_kg_m2": package["inertia_kg_m2"], "linear": linear, "trim": {"elevator_share": FlightCore(package).trim(speed)["elevator"]}}
+    result = {"mass_kg": package["mass_kg"], "inertia_kg_m2": package["inertia_kg_m2"], "linear": linear, "trim": trimmed_flight(FlightCore(package), speed)}
     if "dutch_roll" in linear:
         result["rudder_doublet"] = rudder_doublet(FlightCore(package), speed, linear["dutch_roll"]["period_s"])
     result["elevator_step"] = elevator_step(FlightCore(package), speed)
@@ -424,6 +432,7 @@ KEY_FIGURES = {
     "dutch_roll_period": ("linear.dutch_roll.period_s", "s", "S5", MASS_INPUTS, True),
     "dutch_roll_damping_ratio": ("linear.dutch_roll.damping_ratio", "1", "S5", MASS_INPUTS, False),
     "load_factor_per_degree": ("elevator_step.load_factor_per_degree_of_angle_of_attack", "g/deg", "S2", MASS_INPUTS, True),
+    "static_load_factor_per_alpha": ("trim.static_load_factor_per_alpha_g_rad", "g/rad", "S2", (), True),
     "time_to_60_deg_bank": ("aileron_steps.1.time_to_60_deg_bank_s", "s", "S4", (*MASS_INPUTS, CONTROL_EFFECTIVENESS), False),
     "steady_roll_rate": ("steady_roll.roll_rate_deg_s", "deg/s", "S4", (CONTROL_EFFECTIVENESS,), False),
     "dive_recovery_time": ("dive_test.time_to_level_s", "s", "S7", (), True),
