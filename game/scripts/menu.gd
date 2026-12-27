@@ -23,6 +23,8 @@ const SLIDERS := [
 	["temperature_c", "Temperatur", "°C", -10.0, 38.0, 1.0],
 ]
 
+const CONTESTS := ["Frei fliegen", "F3F-Training gegen die Uhr", "F3F-Wettbewerb, 4 Durchgänge, 3 Gegner"]  # as SlopeContest.Kind
+
 var folders: PackedStringArray = []
 
 var _aircraft := OptionButton.new()
@@ -40,6 +42,13 @@ var _region_state := Label.new()
 var _source := Label.new()  # who made the data of a real region; its licence asks for this line
 var _has_runway := true
 var _start_mode := OptionButton.new()
+var _contest := OptionButton.new()  # where there is a course for it
+var _contest_objection := Label.new()
+var _ballast_row := HBoxContainer.new()
+var _ballast := HSlider.new()
+var _ballast_label := Label.new()
+var _rules := SlopeRace.new([], 0)
+var _aircraft_data := {}
 var _preset := OptionButton.new()
 var _controls := Label.new()
 var _sliders := {}
@@ -111,6 +120,7 @@ func setup(weather: Dictionary, sites: Array) -> void:
 	_start_mode.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	start_row.add_child(_start_mode)
 	_button(start_row, "Karte und Markierungen", func() -> void: map_requested.emit())
+	_add_contest_choice(column)
 	_heading(column, "Wetter", 18)
 	for text: String in Weather.PRESETS:
 		_preset.add_item(text)
@@ -224,10 +234,14 @@ func show_region_state(text: String) -> void:
 	_region_state.visible = text != ""
 
 
-func show_site(index: int, preset: String, has_runway: bool, source: String) -> void:
+func show_site(index: int, preset: String, has_runway: bool, has_slope_course: bool, source: String) -> void:
 	_source.text = "Daten: %s" % source
 	_source.visible = source != ""
 	_has_runway = has_runway
+	_contest.visible = has_slope_course
+	if not has_slope_course:
+		_contest.select(0)
+	_show_contest()
 	_site.select(index)
 	_start_mode.set_item_disabled(0, not has_runway)
 	_show_weather()
@@ -283,9 +297,58 @@ func _show_details() -> void:
 		_details.text = "Flugzeugdatei nicht lesbar"
 		return
 	_aircraft_name = data.name
+	_aircraft_data = data
+	_show_contest()
 	_show_controller_choice()
 	if _start_mode.selected == 0 and not (_has_runway and (data.contacts as Array).any(func(contact: Dictionary) -> bool: return contact.is_wheel)):
 		_start_mode.select(1)
+
+
+func contest_kind() -> SlopeContest.Kind:
+	return _contest.selected as SlopeContest.Kind if _contest.visible and _rules.objection(_aircraft_data) == "" else SlopeContest.Kind.NONE
+
+
+func ballast_kg() -> float:
+	return _ballast.value
+
+
+func _add_contest_choice(parent: Control) -> void:
+	for text: String in CONTESTS:
+		_contest.add_item(text)
+	_contest.visible = false
+	_contest.item_selected.connect(func(_index: int) -> void: _show_contest())
+	parent.add_child(_contest)
+	_contest_objection.add_theme_font_size_override("font_size", 13)
+	parent.add_child(_contest_objection)
+	parent.add_child(_ballast_row)
+	_ballast.custom_minimum_size = Vector2(200, 24)
+	_ballast.step = 0.05
+	_ballast.value_changed.connect(func(_value: float) -> void: _show_ballast())
+	var label := Label.new()
+	label.text = "Ballast"
+	_ballast_row.add_child(label)
+	_ballast_row.add_child(_ballast)
+	_ballast_row.add_child(_ballast_label)
+
+
+func _show_contest() -> void:
+	if _aircraft_data.is_empty():
+		return
+	var objection := _rules.objection(_aircraft_data)
+	var is_wanted := _contest.visible and _contest.selected > 0
+	_contest_objection.text = "Für F3F nicht zugelassen: %s" % objection
+	_contest_objection.visible = is_wanted and objection != ""
+	_ballast_row.visible = is_wanted and objection == ""
+	_start_mode.disabled = is_wanted and objection == ""
+	_ballast.max_value = _rules.largest_ballast(_aircraft_data)
+	_ballast.value = _rules.sensible_ballast(_aircraft_data, _weather.wind_speed)
+	_show_ballast()
+	_panel.reset_size()
+
+
+func _show_ballast() -> void:
+	var mass: float = _aircraft_data.mass_kg + _ballast.value
+	_ballast_label.text = with_commas("%.2f kg, zusammen %.0f g/dm²" % [_ballast.value, mass * 10.0 / _aircraft_data.reference.area_m2])
 
 
 ## Whether the INAV firmware flies this aircraft, and with which settings.
@@ -325,6 +388,7 @@ func _use_preset(index: int) -> void:
 	if index < Weather.PRESETS.size():
 		_weather.merge(Weather.PRESETS.values()[index], true)
 		_show_weather()
+		_show_contest()
 		weather_changed.emit(_weather)
 
 
@@ -341,6 +405,8 @@ func _change(entry: Array, value: float) -> void:
 	_slider_labels[entry[0]].text = with_commas("%.*f %s" % [digits, value, entry[2]])
 	if not _is_updating:
 		_weather[entry[0]] = value
+		if entry[0] == "wind_speed":
+			_show_contest()
 		_preset.select(Weather.PRESETS.size())
 		weather_changed.emit(_weather)
 

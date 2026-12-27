@@ -11,6 +11,8 @@ var _blade_noise := AudioStreamPlayer3D.new()  # rushing of the blades, once per
 var _motor := AudioStreamPlayer3D.new()
 var _air := AudioStreamPlayer3D.new()
 var _impact := AudioStreamPlayer3D.new()
+var _signal := AudioStreamPlayer.new()
+var _last_leg_signal := AudioStreamPlayer.new()
 var _time := 0.0
 var has_surf := false
 var _surf := AudioStreamPlayer.new()
@@ -61,6 +63,8 @@ func _ready() -> void:
 		player.volume_db = -80.0
 		add_child(player)
 		player.play()
+	_make_signal(_signal, 1)
+	_make_signal(_last_leg_signal, 2)
 	_make_impact(random)
 	_make_surroundings(random)
 	_make_surf(random)
@@ -69,6 +73,23 @@ func _ready() -> void:
 func crash(speed: float) -> void:
 	_impact.volume_db = linear_to_db(clampf(speed / 15.0, 0.1, 1.5))
 	_impact.play()
+
+
+## The judge at the turning plane presses a button.
+func signal_base(is_last_leg: bool) -> void:
+	(_last_leg_signal if is_last_leg else _signal).play()
+
+
+func _make_signal(player: AudioStreamPlayer, beeps: int) -> void:
+	var values := PackedFloat32Array()
+	for beep in beeps:
+		for i in int(RATE * 0.22):
+			var time := float(i) / RATE
+			var loudness := smoothstep(0.0, 0.005, time) * (1.0 - smoothstep(0.15, 0.17, time))
+			values.append(loudness * (0.3 * sin(TAU * 1150.0 * time) + 0.12 * sin(TAU * 3450.0 * time)))
+	player.stream = _loop(values)
+	(player.stream as AudioStreamWAV).loop_mode = AudioStreamWAV.LOOP_DISABLED
+	add_child(player)
 
 
 func update(propeller_speed: float, telemetry: Dictionary, wind_speed: float, aircraft: Node3D, listener: Vector3, is_paused: bool) -> void:

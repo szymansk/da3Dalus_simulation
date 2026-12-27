@@ -51,7 +51,8 @@ public:
     void step(double dt, const Commands &commands);
     void reset(const State &state);
     void set_state(const State &state) { state_ = state; }  // keeps the air flow, for tests and tools
-    void launch(const Vec3 &position, double heading_rad, double speed);
+    void launch(const Vec3 &position, double heading_rad, double airspeed);
+    void throw_by_hand(const Vec3 &position, double heading_rad, double ground_speed);  // the wind comes on top of the throw
     void place_on_ground(double north, double east, double heading_rad);
 
     // Steady aerodynamic loads without propeller, ground and wind. Angular velocity in rad/s.
@@ -73,6 +74,7 @@ public:
     Atmosphere atmosphere;
 
 private:
+    Vec3 mean_wind_at(const Vec3 &position) const;
     struct Slipstream { double axial = 0, swirl = 0, radius = 0; };
     void build_influence_matrix();
     void substep(double dt, const Commands &commands);

@@ -12,9 +12,9 @@ fc::Vec3 to_ned(const Vector3 &v) { return {-v.z, v.x, -v.y}; }
 
 }  // namespace
 
-String FlightSimulator::load_aircraft(const String &aircraft_json) {
+String FlightSimulator::load_aircraft(const String &aircraft_json, int seed) {
     try {
-        auto next = std::make_unique<fc::Simulator>(fc::Aircraft::from_json(aircraft_json.utf8().get_data()), 7);
+        auto next = std::make_unique<fc::Simulator>(fc::Aircraft::from_json(aircraft_json.utf8().get_data()), static_cast<uint32_t>(seed));
         next->atmosphere.terrain = terrain_;
         next->atmosphere.set_weather(weather_);
         simulator_ = std::move(next);
@@ -52,8 +52,12 @@ void FlightSimulator::set_weather(const Dictionary &w) {
     if (simulator_) simulator_->atmosphere.set_weather(weather_);
 }
 
-void FlightSimulator::launch(const Vector3 &position, double heading_deg, double speed) {
-    if (simulator_) simulator_->launch(to_ned(position), heading_deg * fc::kDegToRad, speed);
+void FlightSimulator::launch(const Vector3 &position, double heading_deg, double airspeed) {
+    if (simulator_) simulator_->launch(to_ned(position), heading_deg * fc::kDegToRad, airspeed);
+}
+
+void FlightSimulator::throw_by_hand(const Vector3 &position, double heading_deg, double ground_speed) {
+    if (simulator_) simulator_->throw_by_hand(to_ned(position), heading_deg * fc::kDegToRad, ground_speed);
 }
 
 void FlightSimulator::place_on_ground(double east, double south, double heading_deg) {
@@ -163,12 +167,13 @@ PackedVector3Array FlightSimulator::get_thermals(double height) const {
 }
 
 void FlightSimulator::_bind_methods() {
-    ClassDB::bind_method(D_METHOD("load_aircraft", "aircraft_json"), &FlightSimulator::load_aircraft);
+    ClassDB::bind_method(D_METHOD("load_aircraft", "aircraft_json", "seed"), &FlightSimulator::load_aircraft, DEFVAL(7));
     ClassDB::bind_method(D_METHOD("set_terrain", "heights", "rows", "columns", "cell_size", "origin_north", "origin_east", "flow_step"), &FlightSimulator::set_terrain, DEFVAL(1));
     ClassDB::bind_method(D_METHOD("set_runway", "half_length_east", "half_width_north"), &FlightSimulator::set_runway);
     ClassDB::bind_method(D_METHOD("set_surroundings", "roughness_length", "has_sea"), &FlightSimulator::set_surroundings);
     ClassDB::bind_method(D_METHOD("set_weather", "weather"), &FlightSimulator::set_weather);
-    ClassDB::bind_method(D_METHOD("launch", "position", "heading_deg", "speed"), &FlightSimulator::launch);
+    ClassDB::bind_method(D_METHOD("launch", "position", "heading_deg", "airspeed"), &FlightSimulator::launch);
+    ClassDB::bind_method(D_METHOD("throw_by_hand", "position", "heading_deg", "ground_speed"), &FlightSimulator::throw_by_hand);
     ClassDB::bind_method(D_METHOD("place_on_ground", "east", "south", "heading_deg"), &FlightSimulator::place_on_ground);
     ClassDB::bind_method(D_METHOD("trim_level_flight", "airspeed"), &FlightSimulator::trim_level_flight);
     ClassDB::bind_method(D_METHOD("rotation_response", "airspeed"), &FlightSimulator::rotation_response);

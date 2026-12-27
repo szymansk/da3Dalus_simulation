@@ -70,6 +70,21 @@ Nach einer Landung oder einem Absturz zeigt Esc den Flugbericht. Bericht (`.md`)
 
 Beim ersten Start lädt die Simulation das Gebiet einmalig herunter (358 MB) und legt es im Benutzerordner ab. Das Menü zeigt den Fortschritt, geflogen werden kann währenddessen an den anderen Orten. Fassadenfarben, Fenster und Baumarten sind erfunden, weil die Daten sie nicht enthalten. Westlich der Landesgrenze am Rhein fehlen Daten, dort ist die Landschaft aufgefüllt.
 
+## F3F-Wettbewerb an der Düne
+
+F3F ist Hangflug auf Zeit: zehn Strecken zu je 100 m zwischen zwei Wendemarken, immer an der Hangkante entlang. Wähle als Ort die Düne und darunter „F3F-Training gegen die Uhr“ oder „F3F-Wettbewerb, 4 Durchgänge, 3 Gegner“.
+
+1. Du hast 30 s bis zum Wurf. Die Leertaste wirft das Modell, am Sender der Gasknüppel nach vorn. Der Motor bleibt immer aus, INAV auch.
+2. Fliege innerhalb von 30 s über Basis A (rote Flaggen) hinaus und kehre um. Mit dem Überflug Richtung Basis B (blaue Flaggen) läuft die Zeit, sonst nach Ablauf der 30 s.
+3. An jeder Wendemarke ertönt ein Signal, sobald ein Teil des Modells die Marke passiert hat. Vor der letzten Strecke sind es zwei Töne.
+4. Nach der zehnten Strecke muss das ganze Modell innerhalb von 5 s über deine Standhöhe steigen und danach im Umkreis von 200 m an Land landen.
+
+Die orange Leine hinter der Kante ist die Sicherheitslinie. Jeder Überflug während des Zeitflugs kostet 100 Punkte. Der Schnellste eines Durchgangs bekommt 1000 Punkte, die anderen anteilig. Nach vier Durchgängen wird der schlechteste gestrichen. Liegt der Wind 20 s lang außerhalb von 3 bis 25 m/s oder mehr als 45° schräg, wird der Flug wiederholt.
+
+**Ballast** macht das Modell schwerer und damit schneller, erlaubt sind bis unter 75 g/dm² und 5 kg. Das Menü schlägt passend zum Wind etwas vor. **Die Gegner** fliegen dasselbe Flugzeug mit eigenem Ballast durch dieselbe Flugphysik. Sie sind keine vorgegebenen Zeiten und machen auch Fehler. Im Wettbewerb sind Fahrt- und Höhenanzeige ausgeblendet und du fliegst vom Hang aus, weil die Regeln Flugdaten verbieten. Im Training bleibt beides frei. Tasten: Eingabe oder R nächster Flug, G Flug aufgeben. Die Bestzeit je Flugzeug wird gespeichert.
+
+Die Zahlen stammen aus dem FAI Sporting Code, Section 4, Volume F3 Soaring, Ausgabe 2025 Version 2, und stehen mit Paragrafen in `game/competitions/f3f.json`. Vereinfacht sind: keine Vorbereitungszeit und keine Gruppen, keine Strafe für Berührungen hinter der Sicherheitslinie, Elektrosegler sind mit stehendem Motor zugelassen, und die Größe des Landefelds ist frei gewählt, weil die Regeln sie dem Veranstalter überlassen.
+
 ## Sender mit EdgeTX
 
 1. Am Sender ein Modell ohne Mischer verwenden: ein Kanal je Funktion. Delta- und V-Leitwerk-Mischer rechnet die Simulation selbst.
@@ -158,7 +173,7 @@ build/flight_core_tests && uv run pytest
 
 Eigenbewegungen und Taumelschwingung eines Flugzeugs rechnet `uv run python -m importer.flying_qualities <dokument.airplane.json>` ohne Bild und gibt JSON aus. Dazu kommen Abriss, Abfangen, Rollen, Start, Looping und Böen. Mit `--key-figures` entsteht der mit da3Dalus vereinbarte Datensatz mit Einheit, Bedingungen und Kennzeichnung geschätzter Eingaben.
 
-Statt `circuit` (Platzrunde und Absturz) gehen auch `transmitter` (nachgeahmter Sender), `thermal` (Segler im Aufwind), `weather`, `fpv`, `inav` (Modi und Rückkehr), `inav_display` (INAV-Display und Einstellungen), `inav_autotrim` (Autotrim lernen und speichern), `inav_stall` (INAV nach einem hängenden Bild), `inav_takeoff`, `inav_fleet` (alle Flugzeuge mit INAV), `inav_tremble` (Zittern mit INAV bis Vollgas), `dune` (Soaren an der Düne), `dune_views`, `surfaces` (Nahaufnahmen), `region_views` und `region_flight` (Karlsruhe), `region_download`, `map` (Übersichtskarte), `places` (eigener Startpunkt und Markierungen), `fleet` (jedes Flugzeug fliegt geradeaus und kurvt, mit `DA3DALUS_FLEET=dardo,bryan` nur diese), `gallery` (Bild jedes Flugzeugs), `loading` (Ladebalken), `loading_often` (viele Ortswechsel hintereinander) und `tour`. Jeder Lauf fliegt selbstständig, prüft das Ergebnis und legt Bilder im angegebenen Ordner ab.
+Statt `circuit` (Platzrunde und Absturz) gehen auch `transmitter` (nachgeahmter Sender), `thermal` (Segler im Aufwind), `weather`, `fpv`, `inav` (Modi und Rückkehr), `inav_display` (INAV-Display und Einstellungen), `inav_autotrim` (Autotrim lernen und speichern), `inav_stall` (INAV nach einem hängenden Bild), `inav_takeoff`, `inav_fleet` (alle Flugzeuge mit INAV), `inav_tremble` (Zittern mit INAV bis Vollgas), `dune` (Soaren an der Düne), `dune_views`, `f3f` (ganzer Wettbewerb), `f3f_rules` (Kampfrichterregeln), `f3f_rivals` (Computergegner mit allen Seglern), `surfaces` (Nahaufnahmen), `region_views` und `region_flight` (Karlsruhe), `region_download`, `map` (Übersichtskarte), `places` (eigener Startpunkt und Markierungen), `fleet` (jedes Flugzeug fliegt geradeaus und kurvt, mit `DA3DALUS_FLEET=dardo,bryan` nur diese), `gallery` (Bild jedes Flugzeugs), `loading` (Ladebalken), `loading_often` (viele Ortswechsel hintereinander) und `tour`. Jeder Lauf fliegt selbstständig, prüft das Ergebnis und legt Bilder im angegebenen Ordner ab.
 
 Rechenmodell, Quellen, Vergleich mit da3Dalus und bekannte Grenzen: [docs/flugphysik.md](docs/flugphysik.md).
 

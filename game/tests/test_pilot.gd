@@ -43,6 +43,12 @@ func _ready() -> void:
 			await _inav_fleet(arguments[1])
 		"dune":
 			await _dune(arguments[1])
+		"f3f_rules":
+			_f3f_rules()
+		"f3f":
+			await _f3f(arguments[1])
+		"f3f_rivals":
+			_f3f_rivals()
 		"dune_views":
 			await _dune_views(arguments[1])
 		"region_download":
@@ -426,6 +432,205 @@ func _soar(leg: float, to_the_east: float, along: float) -> void:
 	main.pilot.elevator = clampf((wanted_pitch - pitch) * 1.4 + absf(bank) * 0.18, -0.5, 0.6)
 	main.pilot.rudder = clampf(wanted_bank * 0.3, -0.3, 0.3)
 	main.pilot.throttle = 0.0
+
+
+## A model of two points, 1 m long, on straight lines: x from Base A, y height, z beyond the safety line.
+func _judge(points: Array, speed := 20.0, is_crashed := false, pictures_per_second := 50.0) -> SlopeRaceFlight:
+	var flight := SlopeRaceFlight.new(SlopeRace.new([], 4).rules)
+	flight.launch()
+	var delta := 1.0 / pictures_per_second
+	for i in points.size() - 1:
+		var from: Vector3 = points[i]
+		var to: Vector3 = points[i + 1]
+		var steps := maxi(1, int(ceilf(from.distance_to(to) / speed / delta)))
+		var step_time := from.distance_to(to) / speed / steps
+		for step in steps:
+			var at := from.lerp(to, (step + 1.0) / steps)
+			var is_last := i == points.size() - 2 and step == steps - 1
+			flight.observe(PackedVector3Array([at, at + Vector3(0.5, 0, 0), at - Vector3(0.5, 0, 0)]), false, is_crashed and is_last, false, step_time)
+	return flight
+
+
+func _legs(count: int, from := Vector3(50, 5, -20)) -> Array:
+	var points := [from, Vector3(-10, 5, -20)]
+	for leg in count:
+		points.append(Vector3(105 if leg % 2 == 0 else -5, 5, -20))
+	return points
+
+
+## The judges' rules with a point that flies along lines, without any physics.
+func _f3f_rules() -> void:
+	var flight := _judge(_legs(10))
+	_check(flight.legs == 10 and flight.state == SlopeRaceFlight.State.LANDING, "ten legs, then landing", flight.legs)
+	# The middle flies from -0.5 m (nose over Base A) to 105 m, eight times 110 m, and back to 0.5 m (tail over Base A).
+	var way := 105.5 + 8 * 110.0 + 104.5
+	_check(absf(flight.time - way / 20.0) < 0.02, "time is the way over the speed", "%.3f s for %.0f m" % [flight.time, way])
+	_check(flight.penalty == 0 and flight.failure == "", "no penalty")
+	for pictures: float in [24.0, 144.0]:
+		var other := _judge(_legs(10), 20.0, false, pictures)
+		_check(absf(other.time - way / 20.0) < 0.02, "same time with %.0f pictures per second" % pictures, "%.3f s" % other.time)
+	var short := _judge(_legs(4) + [Vector3(97, 5, -20), Vector3(-5, 5, -20)])
+	_check(short.legs == 4, "a turn before the plane does not count", short.legs)
+	flight = _judge(_legs(3), 20.0, true)
+	_check(flight.failure != "" and flight.is_over() and not flight.is_valid(), "a crash on the course scores zero", flight.failure)
+	flight = _judge(_legs(4) + [Vector3(50, 5, 3), Vector3(50, 5, -20), Vector3(50, 5, 3)])
+	_check(flight.penalty == 200, "every crossing of the safety line costs 100 points", flight.penalty)
+	var low := _legs(10)
+	low[-1] = Vector3(-5, -8, -20)
+	flight = _judge(low + [Vector3(-60, -8, -20), Vector3(-120, -8, -20)])
+	_check(flight.failure != "", "too low for five seconds after the course scores zero", flight.failure)
+	flight = _judge(low + [Vector3(-40, -8, -20), Vector3(-40, 6, -20)])
+	_check(flight.failure == "" and flight.state == SlopeRaceFlight.State.LANDING, "climbing out in time is fine")
+	flight = _judge([Vector3(50, 5, -20), Vector3(20, 5, -20), Vector3(80, 5, -20), Vector3(20, 5, -20), Vector3(80, 5, -20), Vector3(20, 5, -20)], 8.0)
+	_check(flight.is_timed and flight.legs == 0 and flight.time > 2.0, "after 30 s the time runs without the first crossing", flight.time)
+	flight = SlopeRaceFlight.new(SlopeRace.new([], 4).rules)
+	for i in 310:
+		flight.wait(0.1)
+	_check(flight.failure != "", "no launch within 30 s scores zero", flight.failure)
+	flight = _judge(_legs(2))
+	for i in 150:
+		flight.observe_wind(2.0, 0.0, 0.1)
+	flight.observe_wind(5.0, 0.0, 0.1)
+	for i in 150:
+		flight.observe_wind(8.0, 50.0, 0.1)
+	_check(not flight.is_over(), "wind outside the limits for less than 20 s does not matter")
+	for i in 60:
+		flight.observe_wind(8.0, 50.0, 0.1)
+	_check(flight.state == SlopeRaceFlight.State.REPEATED, "after 20 s the flight is repeated")
+	var race := SlopeRace.new(["a", "b", "c"], 4)
+	for times: Array in [[50.0, 40.0, 80.0], [40.0, 50.0, 80.0], [50.0, 50.0, 100.0], [40.0, 80.0, 0.0]]:
+		var index := race.results.size()
+		for i in 3:
+			race.record(index, ["a", "b", "c"][i], times[i], "crash" if times[i] == 0.0 else "", 100 if index == 1 and i == 0 else 0)
+	_check(is_equal_approx(race.points(0, "a"), 800.0) and is_equal_approx(race.points(0, "b"), 1000.0) and is_equal_approx(race.points(0, "c"), 500.0), "1000 for the fastest, the others in proportion")
+	var table := race.standings()
+	_check(table[0].pilot == "a" and is_equal_approx(table[0].total, 2900.0), "the lowest round is discarded, the penalty stays", table[0])
+	_check(is_equal_approx(table[1].total, 2800.0) and is_equal_approx(table[2].total, 1500.0), "totals of the others", [table[1].total, table[2].total])
+	_check(race.objection({"mass_kg": 2.0, "reference": {"area_m2": 0.25}}) != "" and race.objection({"mass_kg": 1.35, "reference": {"area_m2": 0.369}}) == "", "75 g/dm2 and more are not admitted")
+
+
+## A whole contest: one flight by the test pilot per round, the rivals fly in the background.
+func _f3f(folder: String) -> void:
+	main.pilot.is_overridden = true
+	main.set_site(1)
+	main.menu._contest.select(2)
+	main.menu._contest.item_selected.emit(2)
+	main.menu._aircraft.select(main.menu.folders.find("res://aircraft/dardo"))
+	main.menu._show_details()
+	main.weather.settings.wind_speed = 9.0
+	main.menu._show_weather()
+	main.menu._show_contest()
+	main.set_menu(true)
+	await _shoot(folder, "f3f_menu")
+	_check(main.menu.contest_kind() == SlopeContest.Kind.CONTEST and main.menu.ballast_kg() > 0.2, "contest with ballast chosen", main.menu.ballast_kg())
+	InavFlightController.choose_for("DARDO", true)
+	main.menu.start_requested.emit("res://aircraft/dardo", Main.Start.RUNWAY)
+	var contest := main.contest
+	_check(contest.is_waiting() and main.controller.state == InavFlightController.State.OFF, "waits in the hand, without INAV")
+	_check(absf(main.aircraft.data.mass_kg - 1.35 - main.menu.ballast_kg()) < 1e-6, "flies with ballast", main.aircraft.data.mass_kg)
+	InavFlightController.choose_for("DARDO", false)
+	await _wait(1.0)
+	_check(contest.is_waiting() and main.simulator.get_velocity().length() > 5.0 and main.aircraft.global_position.distance_to(contest.hand()) < 0.1, "stays in the hand")
+	await _shoot(folder, "f3f_waiting")
+	for round_number in 4:
+		if round_number > 0:
+			_press(KEY_ENTER)
+			await get_tree().process_frame
+			await get_tree().process_frame
+		_check(contest.round_index == round_number and contest.is_waiting(), "round starts", round_number + 1)
+		if round_number == 1:  # by throttle stick
+			main.pilot.throttle = 0.0
+			await get_tree().process_frame
+			await get_tree().process_frame
+			main.pilot.throttle = 0.9
+		else:
+			_press(KEY_SPACE)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		_check(contest.flight.state == SlopeRaceFlight.State.LAUNCHED, "thrown")
+		main.pilot.throttle = 0.9
+		var racer := SlopeRacer.new(main.simulator, main.aircraft.data, 0.8)
+		var has_picture := false
+		var limit := Time.get_ticks_msec() + 180000
+		while not contest.flight.is_over() and Time.get_ticks_msec() < limit:
+			var is_landing := contest.flight.state == SlopeRaceFlight.State.LANDING
+			if is_landing:
+				_glide_down()
+			else:
+				var sticks := racer.steer(main.simulator, contest.course, contest.flight)
+				main.pilot.aileron = sticks.aileron
+				main.pilot.elevator = sticks.elevator
+				main.pilot.rudder = sticks.rudder
+			if round_number == 0 and not has_picture and contest.flight.legs == 3:
+				has_picture = true
+				await _shoot(folder, "f3f_course")
+			if round_number == 2 and contest.flight.legs == 2:
+				_press(KEY_ENTER)
+				await get_tree().process_frame
+				await get_tree().process_frame
+				_check(contest.flight.legs >= 2 and contest.round_index == 2, "a flight cannot be repeated")
+				_press(KEY_G)
+			await get_tree().process_frame
+		_check(main.telemetry.propeller_rpm < 1500.0, "the motor stays off", main.telemetry.propeller_rpm)
+		var tables := Time.get_ticks_msec() + 60000
+		while not contest.race.is_round_complete(round_number) and Time.get_ticks_msec() < tables:
+			await get_tree().process_frame
+		print(contest.describe().title, "\n", contest.describe().text)
+		_check(contest.race.is_round_complete(round_number), "all results are in")
+		_check(contest.flight.is_valid() == (round_number != 2), "flight counts", contest.flight.failure)
+	await _shoot(folder, "f3f_result")
+	_check(contest.is_finished() and contest.describe().text.contains("gestrichen"), "contest is over")
+	_check(SlopeContest.records().get("DARDO", 0.0) > 30.0, "best time is kept", SlopeContest.records())
+	_press(KEY_ENTER)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(main.menu.visible and not contest.is_active(), "back in the menu")
+	main.menu._contest.select(0)
+	main.menu.start_requested.emit("res://aircraft/dardo", Main.Start.HAND)
+	_check(not contest.is_active() and is_equal_approx(main.aircraft.data.mass_kg, 1.35), "free flight without ballast")
+
+
+## Wings level, slowly down over the land.
+func _glide_down() -> void:
+	var pose := main.aircraft.global_basis
+	var at := main.aircraft.global_position
+	var east := 1.0 if at.x < 60.0 else -1.0
+	var error := wrapf(atan2(-east, 0.0) - atan2(pose.z.x, pose.z.z), -PI, PI)
+	var bank := atan2(-pose.x.y, pose.y.y)
+	var pitch := asin(clampf(-pose.z.y, -1, 1))
+	main.pilot.aileron = clampf((clampf(-error * 1.0, -0.6, 0.6) - bank) * 0.8, -0.6, 0.6)
+	var flare: float = 0.12 if main.telemetry.height_above_ground < 1.5 else -0.05 + 0.03 * (main.telemetry.airspeed - main.aircraft.data.cruise_speed_m_s)
+	main.pilot.elevator = clampf((clampf(flare, -0.25, 0.2) - pitch) * 1.2 + absf(bank) * 0.15, -0.5, 0.6)
+	main.pilot.rudder = 0.0
+
+
+## Computer pilots fly the F3F course with the gliders: DA3DALUS_FLEET, DA3DALUS_WIND.
+func _f3f_rivals() -> void:
+	main.pilot.is_overridden = true
+	main.set_site(1)
+	var course := SlopeCourse.new()
+	add_child(course)
+	course.build(main.arena, 100.0)
+	var wind := OS.get_environment("DA3DALUS_WIND").to_float()
+	if wind > 0.0:
+		main.weather.settings.wind_speed = wind
+	var rules := SlopeRace.new([], 4).rules
+	for folder in _chosen_aircraft():
+		main.start_flight(folder, Main.Start.HAND)
+		var data := main.aircraft.data
+		if not data.is_glider:
+			continue
+		var race := SlopeRace.new([], 4)
+		var loaded := SlopeRace.with_ballast(data, race.sensible_ballast(data, main.weather.settings.wind_speed))
+		for skill: float in [0.0, 0.5, 1.0]:
+			var started := Time.get_ticks_msec()
+			var simulator := FlightSimulator.new()
+			simulator.load_aircraft(JSON.stringify(loaded))
+			main.arena.hand_over(simulator)
+			simulator.set_weather(main.weather.settings)
+			var racer := SlopeRacer.new(simulator, loaded, skill)
+			var flight := racer.fly(simulator, course, loaded, rules, main._pilot_ground() + main.arena.hand_start + Vector3(0, 1.9, 0), 270.0)
+			print("%s skill %.1f: %.2f s, %d legs, penalty %d %s, computed in %d ms, %.2f kg, at %s" % [data.name, skill, flight.time, flight.legs, flight.penalty, flight.failure, Time.get_ticks_msec() - started, loaded.mass_kg, course.place(simulator.get_transform().origin)])
 
 
 func _dune_views(folder: String) -> void:

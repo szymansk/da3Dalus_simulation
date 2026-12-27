@@ -121,15 +121,24 @@ void Simulator::reset(const State &state) {
     gust_countdown_ = 0;
 }
 
-void Simulator::launch(const Vec3 &position, double heading_rad, double speed) {
+void Simulator::launch(const Vec3 &position, double heading_rad, double airspeed) {
     State s;
     s.position = position;
-    const TrimResult trim = trim_level_flight(speed);
+    const TrimResult trim = trim_level_flight(airspeed);
     const double pitch = trim.converged ? trim.angle_of_attack_deg * kDegToRad : 0.05;
     s.attitude = Quat::from_euler(0, pitch, heading_rad);
-    const Vec3 air = atmosphere.mean_wind(std::max(0.0, -position.z - atmosphere.terrain.height(position.x, position.y)));
-    s.velocity = Vec3{speed * std::cos(heading_rad), speed * std::sin(heading_rad), 0} + air;
+    s.velocity = Vec3{airspeed * std::cos(heading_rad), airspeed * std::sin(heading_rad), 0} + mean_wind_at(position);
     reset(s);
+}
+
+void Simulator::throw_by_hand(const Vec3 &position, double heading_rad, double ground_speed) {
+    const Vec3 direction{std::cos(heading_rad), std::sin(heading_rad), 0};
+    launch(position, heading_rad, std::max(1.0, ground_speed - dot(mean_wind_at(position), direction)));
+    state_.velocity = direction * ground_speed;
+}
+
+Vec3 Simulator::mean_wind_at(const Vec3 &position) const {
+    return atmosphere.mean_wind(std::max(0.0, -position.z - atmosphere.terrain.height(position.x, position.y)));
 }
 
 void Simulator::place_on_ground(double north, double east, double heading_rad) {

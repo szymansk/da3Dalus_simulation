@@ -8,7 +8,9 @@ const CHOICES_FILE := "display.json"
 var inav_display := InavDisplay.new()
 var overview_map := OverviewMap.new()
 var marker_view := MarkerView.new()
+var race_panel := RacePanel.new()
 ## Chosen separately for the FPV picture and for the views from outside, and kept for the next start.
+var is_contest := false  # the rules forbid all data about the flight
 var wants_inav_display := {"fpv": true, "outside": false}
 
 var _values := Label.new()
@@ -27,6 +29,8 @@ func _ready() -> void:
 	add_child(marker_view)
 	add_child(inav_display)
 	add_child(_settings)
+	add_child(race_panel)
+	race_panel.visible = false
 	add_child(overview_map)
 	overview_map.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	overview_map.position += Vector2(-16, 14)
@@ -96,7 +100,7 @@ func toggle_inav_display(view_kind: String) -> void:
 func show_inav_display(view_kind: String, telemetry: Dictionary, battery_capacity_ah: float) -> void:
 	inav_display.visible = wants_inav_display[view_kind] and inav_display.is_available()
 	for part: Control in [_values, _hint]:
-		part.visible = not inav_display.visible
+		part.visible = not inav_display.visible and not is_contest
 	for part: Control in [_status, _settings]:
 		part.visible = not inav_display.visible or view_kind != "fpv"
 	# In the goggles only the map itself stays, if it is wanted.

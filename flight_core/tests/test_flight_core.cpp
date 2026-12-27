@@ -221,6 +221,20 @@ void test_ground() {
     expect(s.telemetry().crashed, "a dive into the ground is a crash");
 }
 
+void test_hand_throw() {
+    Simulator s(test_aircraft());
+    Weather w;
+    w.wind_speed = 8;
+    w.wind_from_deg = 0;
+    w.gustiness = 0;
+    s.atmosphere.set_weather(w);
+    const Vec3 hand{0, 0, -2};
+    s.throw_by_hand(hand, 0, 9);
+    expect_near(s.state().velocity.x, 9, 1e-9, "the throw counts against the ground");
+    s.launch(hand, 0, 9);
+    expect(s.state().velocity.x < 5, "the start in the air counts against the air", s.state().velocity.x);
+}
+
 void test_wing_failure() {
     Aircraft a = test_aircraft();
     a.ultimate_root_moment = 6;
@@ -327,6 +341,7 @@ int main() {
     test_dynamic_stall();
     test_propeller_in_slanted_flow();
     test_ground();
+    test_hand_throw();
     test_wing_failure();
     test_atmosphere();
     test_flow_over_a_ridge();

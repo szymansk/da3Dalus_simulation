@@ -31,6 +31,7 @@ var places := []  # start places to choose from
 var markers := []  # set by the user: name, at [x, z]
 var own_start := Vector2.INF  # chosen by the user on the map, x and z
 var is_at_own_start := false
+var slope_course := {}  # for races along a slope edge: along, to_valley, safety_distance; empty where there is none
 var map_names := []  # name, at [x, z], is_landmark; the important ones first
 var cloud_shadow_size := 12000.0
 var roughness_length := 0.05  # m, open grassland

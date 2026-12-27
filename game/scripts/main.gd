@@ -24,6 +24,7 @@ var controller := InavFlightController.new()
 var region_download := RegionDownload.new()
 var loading := LoadingScreen.new()
 var planner := PlacePlanner.new()
+var contest := SlopeContest.new()
 var wants_loading_bar := OS.get_cmdline_user_args().is_empty()  # the test pilot changes places at once
 var controls := {"aileron": 0.0, "elevator": 0.0, "rudder": 0.0, "throttle": 0.0}  # what reaches the aircraft
 
@@ -33,6 +34,7 @@ var _view_before_setup := FlightCamera.View.PILOT
 var _setup_layer := CanvasLayer.new()
 var _sound := FlightSound.new()
 var _folder := ""
+var _loaded_ballast := 0.0
 var _sites: Array[Arena] = [Arena.new(), DuneCoast.new()]  # and the regions on this computer
 var _start_mode := Start.RUNWAY
 var _places_of_sites := {}  # index of a site -> _place
@@ -53,6 +55,9 @@ func _ready() -> void:
 	add_child(pilot)
 	add_child(controller)
 	controller.autotrim_changed.connect(func(text: String) -> void: hud.show_notice(text, 5.0))
+	add_child(contest)
+	contest.announced.connect(func(text: String, seconds: float) -> void: hud.show_notice(text, seconds))
+	contest.base_signalled.connect(_sound.signal_base)
 	add_child(camera)
 	add_child(hud)
 	add_child(menu)
@@ -68,7 +73,7 @@ func _ready() -> void:
 	menu.map_requested.connect(func() -> void: planner.open(arena))
 	menu.show_places(arena, 0)
 	menu.place_chosen.connect(set_place)
-	menu.start_requested.connect(func(folder: String, start_mode: int) -> void: start_flight(folder, start_mode))
+	menu.start_requested.connect(func(folder: String, start_mode: int) -> void: start_contest(folder, menu.contest_kind(), menu.ballast_kg()) if menu.contest_kind() != SlopeContest.Kind.NONE else start_free_flight(folder, start_mode))
 	menu.weather_changed.connect(func(_settings: Dictionary) -> void: _apply_weather())
 	menu.transmitter_requested.connect(_open_setup)
 	menu.fpv_setup_requested.connect(_open_fpv_setup)
@@ -112,11 +117,32 @@ func _exit_tree() -> void:
 			site.free()
 
 
+func start_free_flight(folder: String, start_mode: int) -> void:
+	contest.end()
+	start_flight(folder, start_mode)
+
+
+func start_contest(folder: String, kind: SlopeContest.Kind, ballast_kg: float) -> void:
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("aircraft.json")))
+	if not data is Dictionary or arena.slope_course.is_empty():
+		hud.show_warning("F3F ist hier nicht möglich")
+		return
+	if kind == SlopeContest.Kind.CONTEST:
+		camera.view = FlightCamera.View.PILOT
+	contest.begin(kind, arena, data, weather.settings, ballast_kg)
+	start_flight(folder, Start.HAND)
+
+
+## In a contest this is the next flight of it.
 func start_flight(folder: String, start_mode: int) -> void:
 	_finish_recording("Flug abgebrochen")
-	if folder != _folder or aircraft == null or aircraft.is_broken:
+	var ballast := contest.ballast_kg if contest.is_active() else 0.0
+	if folder != _folder or aircraft == null or aircraft.is_broken or ballast != _loaded_ballast:
 		var next_simulator := FlightSimulator.new()
-		var problem := next_simulator.load_aircraft(FileAccess.get_file_as_string(folder.path_join("aircraft.json")))
+		var text := FileAccess.get_file_as_string(folder.path_join("aircraft.json"))
+		if ballast > 0.0:
+			text = JSON.stringify(SlopeRace.with_ballast(JSON.parse_string(text), ballast))
+		var problem := next_simulator.load_aircraft(text)
 		var view := AircraftView.new()
 		if problem == "":
 			problem = view.load_from(folder)
@@ -127,6 +153,9 @@ func start_flight(folder: String, start_mode: int) -> void:
 		if aircraft:
 			aircraft.queue_free()
 			_sound.reparent(self)
+		if ballast > 0.0:
+			view.data = SlopeRace.with_ballast(view.data, ballast)
+		_loaded_ballast = ballast
 		simulator = next_simulator
 		aircraft = view
 		_folder = folder
@@ -144,8 +173,10 @@ func start_flight(folder: String, start_mode: int) -> void:
 	var has_wheels: bool = (aircraft.data.contacts as Array).any(func(contact: Dictionary) -> bool: return contact.is_wheel)
 	has_wheels = has_wheels and arena.runway_size.x > 0.0 and not arena.is_at_own_start
 	_start_mode = (Start.HAND if start_mode == Start.RUNWAY and not has_wheels else start_mode) as Start
+	if contest.is_active():
+		contest.begin_round()
 	_launch()
-	if InavFlightController.is_chosen_for(aircraft.data.name):
+	if not contest.is_active() and InavFlightController.is_chosen_for(aircraft.data.name):
 		controller.start(aircraft.data, trim, simulator.rotation_response(InavFlightController.FASTEST_SHARE * aircraft.data.cruise_speed_m_s))
 	else:
 		controller.stop()
@@ -183,11 +214,12 @@ func set_site(index: int) -> void:
 	if arena == _sites[index] or loading.visible:
 		return
 	_finish_recording("Flug abgebrochen")
+	contest.end()
 	await _begin_loading(_sites[index].title)
 	await _show_site(index)
 	_place = -1 if arena.is_at_own_start else maxi(0, _places_of_sites.get(index, 0))
 	weather.settings.merge(Weather.PRESETS[arena.weather_preset], true)
-	menu.show_site(index, arena.weather_preset, arena.runway_size.x > 0.0, arena.get("source") if arena is RegionArena else "")
+	menu.show_site(index, arena.weather_preset, arena.runway_size.x > 0.0, not arena.slope_course.is_empty(), arena.get("source") if arena is RegionArena else "")
 	menu.show_places(arena, _place)
 	planner.show_arena(arena)
 	if simulator:
@@ -223,6 +255,7 @@ func set_place(index: int) -> void:
 	if loading.visible:
 		return
 	_finish_recording("Flug abgebrochen")
+	contest.end()
 	var titles := arena.place_titles()
 	_place = index if index < titles.size() else -1
 	await _begin_loading(titles[index] if _place >= 0 else "Eigener Startpunkt")
@@ -284,8 +317,15 @@ func _launch() -> void:
 			simulator.place_on_ground(from, 0.0, heading)
 			pilot.throttle = 0.0
 		Start.HAND:
-			var throw_speed: float = minf(aircraft.data.cruise_speed_m_s * 0.9, 9.0)
-			simulator.launch(_pilot_ground() + arena.hand_start + Vector3(0, 1.9, 0), into_wind, throw_speed)
+			if contest.is_active():
+				simulator.throw_by_hand(contest.hand(), contest.throw_heading_deg(), SlopeRacer.THROW_SPEED)
+				pilot.throttle = 0.0
+				return
+			# Against the wind a gentle throw is enough.
+			var hand := _pilot_ground() + arena.hand_start + Vector3(0, SlopeContest.THROW_HEIGHT, 0)
+			var wind := simulator.wind_at(hand)
+			var cruise: float = aircraft.data.cruise_speed_m_s
+			simulator.throw_by_hand(hand, into_wind, clampf(1.3 * cruise - Vector2(wind.x, wind.z).length(), 4.0, minf(0.9 * cruise, 9.0)))
 			pilot.throttle = 0.75
 		Start.AIR:
 			var direction := Vector3(sin(deg_to_rad(into_wind)), 0, -cos(deg_to_rad(into_wind)))
@@ -330,6 +370,10 @@ func _process(delta: float) -> void:
 	hud.show_flight(telemetry, wind, aircraft.global_position.y - _pilot_ground().y, aircraft.global_position.distance_to(_pilot_ground()), controls.throttle, aircraft.data.strength)
 	hud.show_status(aircraft.data.name, Engine.get_frames_per_second())
 	hud.show_settings(_active_settings())
+	hud.is_contest = contest.kind == SlopeContest.Kind.CONTEST
+	hud.race_panel.visible = contest.is_active()
+	if contest.is_active():
+		hud.race_panel.show_state(contest.describe())
 	hud.marker_view.visible = hud.overview_map.shows_markers
 	hud.marker_view.show_markers(camera, arena, aircraft.global_position)
 	hud.overview_map.show_position(arena, simulator.get_transform(), arena.pilot_position)
@@ -339,9 +383,16 @@ func _process(delta: float) -> void:
 
 func _fly(delta: float) -> void:
 	_speed_before = simulator.get_velocity()
+	if contest.is_waiting():
+		contest.update_wind(simulator, delta)
+		if contest.is_waiting():
+			contest.wait(pilot.throttle, delta)
+		return
 	controls = {"aileron": pilot.aileron, "elevator": pilot.elevator, "rudder": pilot.rudder, "throttle": pilot.throttle}
 	if controller.state == InavFlightController.State.ARMED:
 		controls = controller.link.commands.duplicate()
+	if contest.is_active():
+		controls.throttle = 0.0  # the class has no motor
 	simulator.step(delta, controls.aileron, controls.elevator, controls.rudder, controls.throttle, pilot.flap)
 	telemetry = simulator.get_telemetry()
 	if not telemetry.crashed:
@@ -349,6 +400,8 @@ func _fly(delta: float) -> void:
 		if hit != "":
 			simulator.mark_crashed(hit)
 			telemetry = simulator.get_telemetry()
+	if contest.is_active():
+		contest.observe(simulator, telemetry, delta)
 	if outcome == "":
 		recorder.add(telemetry, simulator.get_transform().origin, pilot, controls, controller.mode_name(), delta)
 	if telemetry.crashed and outcome == "":
@@ -359,7 +412,7 @@ func _fly(delta: float) -> void:
 		outcome = "Absturz, zuerst berührt: %s" % touched
 		if telemetry.wing_broken:
 			outcome = "Flügelbruch in der Luft, danach Absturz"
-		hud.show_warning("%s\nR startet neu, Esc zeigt den Bericht" % outcome)
+		hud.show_warning(outcome if contest.is_active() else "%s\nR startet neu, Esc zeigt den Bericht" % outcome)
 	elif telemetry.wing_broken and not telemetry.crashed:
 		aircraft.lose_wing(arena, telemetry.lost_wing_side, simulator.get_velocity())
 		hud.show_warning("Flügel gebrochen")
@@ -411,9 +464,21 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				if telemetry.crashed or telemetry.on_ground:
 					_finish_recording("Auf dem Boden abgestellt")
 				set_menu(true)
-		KEY_R:
-			start_flight(_folder, _start_mode)
+		KEY_R, KEY_ENTER, KEY_KP_ENTER:
+			if contest.is_active():
+				_go_on_with_contest()
+			elif key.physical_keycode == KEY_R:
+				start_flight(_folder, _start_mode)
+		KEY_SPACE:
+			if is_running():
+				contest.launch()
+		KEY_G:
+			if is_running() and contest.is_active():
+				contest.give_up()
 		KEY_C:
+			if contest.kind == SlopeContest.Kind.CONTEST:
+				hud.show_notice("Im Wettbewerb wird vom Hang aus geflogen", 3.0)
+				return
 			camera.view = ((camera.view + 1) % FlightCamera.View.size()) as FlightCamera.View
 		KEY_Z:
 			camera.is_zooming = not camera.is_zooming
@@ -438,6 +503,19 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				hud.show_notice("Autotrim geht nur im Flug mit INAV")
 		KEY_F:
 			pilot.flap = 0.0 if pilot.flap > 0.5 else 1.0
+
+
+func _go_on_with_contest() -> void:
+	if menu.visible:
+		return
+	if contest.is_finished():
+		_finish_recording("Wettbewerb beendet")
+		contest.end()
+		set_menu(true)
+	elif contest.flight.is_over() or contest.kind == SlopeContest.Kind.TRAINING:
+		start_flight(_folder, _start_mode)
+	else:
+		hud.show_notice("Im Wettbewerb zählt jeder Flug. G gibt ihn auf.", 3.0)
 
 
 func _finish_recording(fallback: String) -> void:
@@ -467,7 +545,7 @@ func _open_setup() -> void:
 ## Shows the picture of the camera while it is being adjusted.
 func _open_fpv_setup(folder: String) -> void:
 	if folder != _folder:
-		start_flight(folder, _start_mode)
+		start_free_flight(folder, _start_mode)
 		set_menu(true)
 	if aircraft == null or _fpv_setup.visible:
 		return
@@ -530,7 +608,7 @@ func _choose_controller(aircraft_name: String, is_chosen: bool) -> void:
 	InavFlightController.choose_for(aircraft_name, is_chosen)
 	if aircraft and aircraft.data.name == aircraft_name and outcome == "":
 		# The running flight would otherwise go on with the other choice.
-		start_flight(_folder, _start_mode)
+		start_free_flight(_folder, _start_mode)
 		set_menu(true)
 
 
