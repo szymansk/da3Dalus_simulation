@@ -43,6 +43,9 @@ func _ready() -> void:
 			await _inav_fleet(arguments[1])
 		"dune":
 			await _dune(arguments[1])
+		"vario":
+			await _vario()
+			_save_vario_sample(arguments[1].path_join("vario.wav"))
 		"f3f_rules":
 			_f3f_rules()
 		"f3f":
@@ -432,6 +435,91 @@ func _soar(leg: float, to_the_east: float, along: float) -> void:
 	main.pilot.elevator = clampf((wanted_pitch - pitch) * 1.4 + absf(bank) * 0.18, -0.5, 0.6)
 	main.pilot.rudder = clampf(wanted_bank * 0.3, -0.3, 0.3)
 	main.pilot.throttle = 0.0
+
+
+## Measures the tone itself: pitch by counting waves, beeps by counting pauses.
+func _vario() -> void:
+	main.pilot.is_overridden = true
+	var last_pitch := 0.0
+	var last_beeps := 0.0
+	for climb: float in [0.5, 1.0, 2.0, 4.0]:
+		var heard := _listen(climb)
+		_check(absf(heard.pitch / VarioSound.pitch(climb) - 1.0) < 0.03 and heard.pitch > last_pitch and heard.beeps > last_beeps and absf(heard.sounding - 0.5) < 0.04, "climbing %.1f m/s" % climb, heard)
+		last_pitch = heard.pitch
+		last_beeps = heard.beeps
+	var slow_sink := _listen(-1.5)
+	var fast_sink := _listen(-4.0)
+	_check(slow_sink.sounding > 0.98 and slow_sink.pitch < 450.0 and fast_sink.pitch < slow_sink.pitch, "a steady low tone in sink, lower when faster", [slow_sink, fast_sink])
+	_check(_listen(0.0).sounding == 0.0 and _listen(-0.7).sounding == 0.0, "silent in between")
+	main.start_flight("res://aircraft/dardo", Main.Start.AIR)
+	await _wait(0.3)
+	_check(not main.vario.playing, "off at first")
+	_press(KEY_V)
+	await _wait(0.5)
+	_check(main.vario.playing and main.vario.is_on, "V switches it on")
+	_check(absf(main.vario.climb_rate - main.telemetry.climb_rate) < 1.0, "follows the climb rate", [main.vario.climb_rate, main.telemetry.climb_rate])
+	var again := VarioSound.new()
+	add_child(again)
+	_check(again.is_on, "the choice is kept")
+	again.queue_free()
+	main.set_menu(true)
+	await _wait(0.1)
+	_check(not main.vario.playing, "silent in the menu")
+	main.set_site(1)
+	main.start_contest("res://aircraft/dardo", SlopeContest.Kind.CONTEST, 0.0)
+	main.contest.launch()
+	await _wait(0.3)
+	_check(not main.vario.playing, "silent in the contest")
+	main.start_contest("res://aircraft/dardo", SlopeContest.Kind.TRAINING, 0.0)
+	main.contest.launch()
+	await _wait(0.3)
+	_check(main.vario.playing, "sounds in training")
+	_press(KEY_V)
+	await _wait(0.1)
+	_check(not main.vario.playing, "V switches it off")
+
+
+## A sample to listen to: sink, still air, rising climb and back.
+func _save_vario_sample(path: String) -> void:
+	var vario := VarioSound.new()
+	var bytes := PackedByteArray()
+	var steps := 15 * 60
+	for step in steps:
+		vario.climb_rate = -2.5 + 7.0 * pow(sin(PI * step / steps), 1.5)
+		for sample in vario.synthesize(int(VarioSound.RATE / 60.0)):
+			bytes.resize(bytes.size() + 2)
+			bytes.encode_s16(bytes.size() - 2, int(clampf(sample.x, -1.0, 1.0) * 20000.0))
+	vario.free()
+	var wave := AudioStreamWAV.new()
+	wave.format = AudioStreamWAV.FORMAT_16_BITS
+	wave.mix_rate = int(VarioSound.RATE)
+	wave.data = bytes
+	wave.save_to_wav(path)
+
+
+func _listen(climb: float) -> Dictionary:
+	var vario := VarioSound.new()
+	vario.climb_rate = climb
+	var seconds := 8.0
+	var samples := vario.synthesize(int(VarioSound.RATE * seconds))
+	vario.free()
+	var window := 80  # samples, longer than one wave
+	var sounding := 0
+	var beeps := 0
+	var waves := 0
+	var was_loud := false
+	for start in range(0, samples.size() - window, window):
+		var loudest := 0.0
+		for i in window:
+			loudest = maxf(loudest, absf(samples[start + i].x))
+		var is_loud := loudest > 0.1
+		sounding += int(is_loud)
+		beeps += int(is_loud and not was_loud)
+		was_loud = is_loud
+	for i in samples.size() - 1:
+		waves += int(samples[i].x < 0.0 and samples[i + 1].x >= 0.0)
+	var share := float(sounding * window) / samples.size()
+	return {"pitch": waves / (seconds * share) if share > 0.0 else 0.0, "beeps": beeps / seconds, "sounding": share}
 
 
 ## A model of two points, 1 m long, on straight lines: x from Base A, y height, z beyond the safety line.

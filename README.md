@@ -31,11 +31,14 @@ Danach `Testflug starten.command` doppelklicken. Beim ersten Mal wird der Flugke
 | O | mit INAV: INAV-Display ein und aus, getrennt für FPV-Bild und Außenansichten |
 | M, + / − | Übersichtskarte ein und aus, Maßstab ändern (auch mit dem Mausrad) |
 | N | Markierungen in der Landschaft ein und aus |
+| V | Vario-Ton ein und aus |
 | R / P / Esc | neu starten / Pause / Menü |
 
 Oben links steht, was gerade aktiv ist: INAV-Modus, Kamera, Steuerung, Klappen und Wetter. Blau heißt aktiv. Orange heißt: gewählt, aber von INAV noch nicht bestätigt.
 
 ![Aktive Einstellungen oben links](docs/images/einstellungen.jpg)
+
+Der **Vario-Ton** klingt wie bei den Bräuniger-Geräten der Gleitschirmflieger: Ab 0,1 m/s Steigen piept er, je besser das Steigen, desto höher und schneller. Ab 1 m/s Sinken brummt ein tiefer Dauerton, der mit dem Sinken tiefer wird. Dazwischen ist es still. Er zeigt das reine Steigen des Modells, also auch hochgezogene Fahrt. Grundlage ist die Anleitung des IQ-BASIC-GPS von 2010; wie stark sich Tonhöhe und Tonfolge je m/s ändern, steht dort nicht in Zahlen und ist nach Gehör gewählt. In der F3F-Wertung bleibt er stumm, weil die Regeln Variometer verbieten.
 
 Oben rechts zeigt die Übersichtskarte (Norden oben) das Flugzeug als roten Pfeil mit seiner Spur, den Piloten als blauen Punkt und die wichtigsten Orte. Liegt der Pilot außerhalb des Ausschnitts, zeigt ein blauer Pfeil am Rand zu ihm. Ganz herausgezoomt zeigt sie das ganze Gebiet.
 
@@ -173,7 +176,7 @@ build/flight_core_tests && uv run pytest
 
 Eigenbewegungen und Taumelschwingung eines Flugzeugs rechnet `uv run python -m importer.flying_qualities <dokument.airplane.json>` ohne Bild und gibt JSON aus. Dazu kommen Abriss, Abfangen, Rollen, Start, Looping und Böen. Mit `--key-figures` entsteht der mit da3Dalus vereinbarte Datensatz mit Einheit, Bedingungen und Kennzeichnung geschätzter Eingaben.
 
-Statt `circuit` (Platzrunde und Absturz) gehen auch `transmitter` (nachgeahmter Sender), `thermal` (Segler im Aufwind), `weather`, `fpv`, `inav` (Modi und Rückkehr), `inav_display` (INAV-Display und Einstellungen), `inav_autotrim` (Autotrim lernen und speichern), `inav_stall` (INAV nach einem hängenden Bild), `inav_takeoff`, `inav_fleet` (alle Flugzeuge mit INAV), `inav_tremble` (Zittern mit INAV bis Vollgas), `dune` (Soaren an der Düne), `dune_views`, `f3f` (ganzer Wettbewerb), `f3f_rules` (Kampfrichterregeln), `f3f_rivals` (Computergegner mit allen Seglern), `surfaces` (Nahaufnahmen), `region_views` und `region_flight` (Karlsruhe), `region_download`, `map` (Übersichtskarte), `places` (eigener Startpunkt und Markierungen), `fleet` (jedes Flugzeug fliegt geradeaus und kurvt, mit `DA3DALUS_FLEET=dardo,bryan` nur diese), `gallery` (Bild jedes Flugzeugs), `loading` (Ladebalken), `loading_often` (viele Ortswechsel hintereinander) und `tour`. Jeder Lauf fliegt selbstständig, prüft das Ergebnis und legt Bilder im angegebenen Ordner ab.
+Statt `circuit` (Platzrunde und Absturz) gehen auch `transmitter` (nachgeahmter Sender), `thermal` (Segler im Aufwind), `weather`, `fpv`, `inav` (Modi und Rückkehr), `inav_display` (INAV-Display und Einstellungen), `inav_autotrim` (Autotrim lernen und speichern), `inav_stall` (INAV nach einem hängenden Bild), `inav_takeoff`, `inav_fleet` (alle Flugzeuge mit INAV), `inav_tremble` (Zittern mit INAV bis Vollgas), `dune` (Soaren an der Düne), `dune_views`, `vario` (Vario-Ton), `f3f` (ganzer Wettbewerb), `f3f_rules` (Kampfrichterregeln), `f3f_rivals` (Computergegner mit allen Seglern), `surfaces` (Nahaufnahmen), `region_views` und `region_flight` (Karlsruhe), `region_download`, `map` (Übersichtskarte), `places` (eigener Startpunkt und Markierungen), `fleet` (jedes Flugzeug fliegt geradeaus und kurvt, mit `DA3DALUS_FLEET=dardo,bryan` nur diese), `gallery` (Bild jedes Flugzeugs), `loading` (Ladebalken), `loading_often` (viele Ortswechsel hintereinander) und `tour`. Jeder Lauf fliegt selbstständig, prüft das Ergebnis und legt Bilder im angegebenen Ordner ab.
 
 Rechenmodell, Quellen, Vergleich mit da3Dalus und bekannte Grenzen: [docs/flugphysik.md](docs/flugphysik.md).
 

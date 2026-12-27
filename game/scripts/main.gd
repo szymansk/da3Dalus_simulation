@@ -25,6 +25,7 @@ var region_download := RegionDownload.new()
 var loading := LoadingScreen.new()
 var planner := PlacePlanner.new()
 var contest := SlopeContest.new()
+var vario := VarioSound.new()
 var wants_loading_bar := OS.get_cmdline_user_args().is_empty()  # the test pilot changes places at once
 var controls := {"aileron": 0.0, "elevator": 0.0, "rudder": 0.0, "throttle": 0.0}  # what reaches the aircraft
 
@@ -56,6 +57,7 @@ func _ready() -> void:
 	add_child(controller)
 	controller.autotrim_changed.connect(func(text: String) -> void: hud.show_notice(text, 5.0))
 	add_child(contest)
+	add_child(vario)
 	contest.announced.connect(func(text: String, seconds: float) -> void: hud.show_notice(text, seconds))
 	contest.base_signalled.connect(_sound.signal_base)
 	add_child(camera)
@@ -367,6 +369,7 @@ func _process(delta: float) -> void:
 	arena.update_windsock(simulator.wind_at(arena.windsock_position + Vector3(0, arena.height_at(arena.windsock_position.x, arena.windsock_position.z) + 5.0, 0)), delta)
 	_sound.has_surf = arena.has_sea
 	_sound.update(simulator.get_propeller_speed(), telemetry, wind.length(), aircraft, camera.global_position, not is_running())
+	vario.update(telemetry.climb_rate, is_running() and _is_vario_allowed() and not contest.is_waiting() and outcome == "", delta)
 	hud.show_flight(telemetry, wind, aircraft.global_position.y - _pilot_ground().y, aircraft.global_position.distance_to(_pilot_ground()), controls.throttle, aircraft.data.strength)
 	hud.show_status(aircraft.data.name, Engine.get_frames_per_second())
 	hud.show_settings(_active_settings())
@@ -379,6 +382,11 @@ func _process(delta: float) -> void:
 	hud.overview_map.show_position(arena, simulator.get_transform(), arena.pilot_position)
 	hud.inav_display.screen = controller.screen
 	hud.show_inav_display(_view_kind(), telemetry, aircraft.data.propulsion.battery_capacity_ah if aircraft.data.get("propulsion") else 0.0)
+
+
+## The rules of F3F forbid a variometer.
+func _is_vario_allowed() -> bool:
+	return contest.kind != SlopeContest.Kind.CONTEST
 
 
 func _fly(delta: float) -> void:
@@ -490,6 +498,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_N:
 			hud.overview_map.toggle_markers()
 			hud.show_notice("Markierungen %s" % ("an" if hud.overview_map.shows_markers else "aus"))
+		KEY_V:
+			if _is_vario_allowed():
+				vario.toggle()
+				hud.show_notice("Vario-Ton %s" % ("an" if vario.is_on else "aus"))
+			else:
+				hud.show_notice("Im Wettbewerb ist ein Vario verboten", 3.0)
 		KEY_M:
 			hud.overview_map.toggle()
 		KEY_P:
@@ -600,6 +614,7 @@ func _active_settings() -> Array:
 	if (aircraft.data.strips as Array).any(func(strip: Dictionary) -> bool: return strip.mix.get("flap", 0.0) != 0.0):
 		lines.append({"title": "Klappen (F)", "choices": [["ausgefahren", pilot.flap > 0.5]], "announce": "Klappen"})
 	lines.append({"title": "Wetter", "choices": [[Weather.preset_name(weather.settings), true], ["Böen", weather.settings.gustiness > 0.0], ["Thermik", weather.settings.convective_velocity > 0.0]]})
+	lines.append({"title": "Vario (V)", "choices": [["Ton", vario.is_on and _is_vario_allowed()]]})
 	lines.append({"title": "Flug (P)", "choices": [["Pause", _is_paused]], "announce": "Flug"})
 	return lines
 
