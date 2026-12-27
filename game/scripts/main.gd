@@ -146,7 +146,7 @@ func start_flight(folder: String, start_mode: int) -> void:
 	_start_mode = (Start.HAND if start_mode == Start.RUNWAY and not has_wheels else start_mode) as Start
 	_launch()
 	if InavFlightController.is_chosen_for(aircraft.data.name):
-		controller.start(aircraft.data, trim)
+		controller.start(aircraft.data, trim, simulator.rotation_response(InavFlightController.FASTEST_SHARE * aircraft.data.cruise_speed_m_s))
 	else:
 		controller.stop()
 	recorder = FlightRecorder.new()

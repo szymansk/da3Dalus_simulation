@@ -3,11 +3,14 @@ extends Node
 ## Every check prints "ok" or "FAIL"; the exit code is the number of failures.
 
 const FAKE_TRANSMITTER := 7
+const LARGEST_TREMBLE := 4.0  # °/s
 
 var main: Main
 var arguments: PackedStringArray
 var failures := 0
 var _last_shot_frame := 0
+var _frame_rate := 0  # 0: as fast as possible
+var _next_frame_usec := 0
 
 
 func _ready() -> void:
@@ -34,6 +37,8 @@ func _ready() -> void:
 			await _inav_autotrim(arguments[1])
 		"inav_takeoff":
 			await _inav_takeoff(arguments[1])
+		"inav_tremble":
+			await _inav_tremble()
 		"inav_fleet":
 			await _inav_fleet(arguments[1])
 		"dune":
@@ -69,6 +74,9 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
+	if _frame_rate > 0:  # without a window Engine.max_fps has no effect, and INAV would get its data far too often
+		OS.delay_usec(clampi(_next_frame_usec - Time.get_ticks_usec(), 0, 100000))
+		_next_frame_usec = maxi(_next_frame_usec, Time.get_ticks_usec() - 1000) + roundi(1e6 / _frame_rate)
 	if delta > 0.05 and Engine.get_process_frames() > _last_shot_frame + 2:
 		print("slow frame: %.0f ms at %.1f s" % [delta * 1000.0, Time.get_ticks_msec() / 1000.0])
 
@@ -532,12 +540,7 @@ func _loading_often() -> void:
 func _fleet(folder: String) -> void:
 	main.pilot.is_overridden = true
 	main.weather.settings.merge(Weather.PRESETS["Leichter Wind"], true)
-	var choice := OS.get_environment("DA3DALUS_FLEET")
-	var part := choice.split_floats("/", false)
-	for index in main.menu.folders.size():
-		var path := main.menu.folders[index]
-		if part.size() == 2 and index % int(part[1]) != int(part[0]) or part.size() != 2 and choice != "" and not path.get_file() in choice.split(","):
-			continue
+	for path in _chosen_aircraft():
 		main.start_flight(path, Main.Start.AIR)
 		main.set_menu(false)
 		main.camera.view = FlightCamera.View.CHASE
@@ -612,6 +615,18 @@ func _gallery(folder: String) -> void:
 	main.menu._aircraft.show_popup()
 	await _wait(0.4)
 	await _shoot(folder, "gallery_menu")
+
+
+## Names or a part of the fleet (0/5 to 4/5) from DA3DALUS_FLEET, else all.
+func _chosen_aircraft() -> Array[String]:
+	var choice := OS.get_environment("DA3DALUS_FLEET")
+	var part := choice.split("/", false)
+	var chosen: Array[String] = []
+	for index in main.menu.folders.size():
+		var path := main.menu.folders[index]
+		if choice == "" or (index % part[1].to_int() == part[0].to_int() if part.size() == 2 else path.get_file() in choice.split(",")):
+			chosen.append(path)
+	return chosen
 
 
 func _bank_angle() -> float:
@@ -1140,13 +1155,75 @@ func _inav_takeoff(folder: String) -> void:
 	await _shoot(folder, "inav_takeoff")
 
 
+## Whether the control loop of INAV and the aircraft shake each other up, at cruise and at full throttle.
+func _inav_tremble() -> void:
+	main.pilot.is_overridden = true
+	_frame_rate = 60 if OS.get_environment("DA3DALUS_FPS") == "" else OS.get_environment("DA3DALUS_FPS").to_int()
+	var weather := OS.get_environment("DA3DALUS_WEATHER")  # in wind the scatter also holds the gusts
+	main.weather.settings.merge(Weather.PRESETS[weather] if weather != "" else Weather.PRESETS.values()[0], true)
+	for path in _chosen_aircraft():
+		var aircraft_name: String = JSON.parse_string(FileAccess.get_file_as_string(path.path_join("aircraft.json"))).name
+		InavFlightController.choose_for(aircraft_name, true)
+		main.start_flight(path, Main.Start.AIR)
+		var cruise := main.pilot.throttle
+		while main.controller.is_holding():
+			await get_tree().process_frame
+		for flight: Array in [["cruise", cruise, 3.0], ["three quarters", 0.75, 4.0], ["full", 1.0, 5.0]]:
+			main.controller.mode = 3
+			main.pilot.throttle = flight[1]
+			await _wait(flight[2])
+			main.controller.mode = 2
+			main.pilot.aileron = 0.4
+			main.pilot.elevator = 0.2
+			main.pilot.rudder = 0.3
+			var outputs := Vector4.ZERO  # largest deflections
+			var end := Time.get_ticks_msec() + 400
+			while Time.get_ticks_msec() < end:
+				await get_tree().process_frame
+				outputs = outputs.max(Vector4(main.controls.aileron, main.controls.elevator, main.controls.rudder, main.controls.throttle).abs())
+			_check(outputs[outputs.min_axis_index()] > 0.01, "%s: INAV moves every output" % aircraft_name, outputs)
+			main.pilot.aileron = 0.0
+			main.pilot.elevator = 0.0
+			main.pilot.rudder = 0.0
+			await _wait(1.0)
+			var shaking := await _measure_tremble(2.0)
+			_check(shaking[0] < LARGEST_TREMBLE and not main.telemetry.crashed, "%s: steady at %s" % [aircraft_name, flight[0]], "%.1f m/s, rates %s °/s, controls %s, %d pictures/s" % [main.telemetry.airspeed, shaking[1], shaking[2], shaking[3]])
+
+
+## Scatter of the fast part of the turn rates and of INAV's commands about roll, pitch and yaw.
+func _measure_tremble(seconds: float) -> Array:
+	var rates: Array[Vector3] = []
+	var commands: Array[Vector3] = []
+	var end := Time.get_ticks_msec() + roundi(seconds * 1000.0)
+	while Time.get_ticks_msec() < end:
+		await get_tree().process_frame
+		rates.append(main.telemetry.body_rates_deg_s)
+		commands.append(Vector3(main.controls.aileron, main.controls.elevator, main.controls.rudder))
+	var scatter := _fast_scatter(rates)
+	return [maxf(scatter.x, maxf(scatter.y, scatter.z)), "%.1f %.1f %.1f" % [scatter.x, scatter.y, scatter.z], "%.3f %.3f %.3f" % [_fast_scatter(commands).x, _fast_scatter(commands).y, _fast_scatter(commands).z], roundi(rates.size() / seconds)]
+
+
+## What is left without the mean over a quarter of a second.
+func _fast_scatter(values: Array[Vector3]) -> Vector3:
+	var half := maxi(1, _frame_rate / 8)
+	var squares := Vector3.ZERO
+	for i in range(half, values.size() - half):
+		var mean := Vector3.ZERO
+		for j in range(i - half, i + half + 1):
+			mean += values[j] / (2 * half + 1)
+		squares += (values[i] - mean) * (values[i] - mean)
+	squares /= maxi(1, values.size() - 2 * half)
+	return Vector3(sqrt(squares.x), sqrt(squares.y), sqrt(squares.z))
+
+
 ## Every aircraft with INAV's preset for airplanes, and settings taken over from a real one.
 func _inav_fleet(folder: String) -> void:
+	_frame_rate = 60
 	main.pilot.is_overridden = true
 	var real_export := "# diff all\nset fw_p_roll = 22\nset acc_hardware = BMI270\nset receiver_type = SERIAL\nset serialrx_provider = CRSF\nprofile 2\nset fw_p_roll = 40\n"
 	_check(InavFlightController.tuning_lines(real_export) == PackedStringArray(["set fw_p_roll = 22"]), "takes over the tuning, not the hardware", InavFlightController.tuning_lines(real_export))
 	main.weather.settings.merge(Weather.PRESETS["Leichter Wind"], true)
-	for path in main.menu.folders:
+	for path in _chosen_aircraft():
 		var aircraft_name: String = JSON.parse_string(FileAccess.get_file_as_string(path.path_join("aircraft.json"))).name
 		InavFlightController.choose_for(aircraft_name, true)
 		main.start_flight(path, Main.Start.AIR)

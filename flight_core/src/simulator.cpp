@@ -521,6 +521,32 @@ Loads Simulator::steady_loads(double airspeed, double alpha, double beta, const 
     return loads;
 }
 
+RotationResponse Simulator::rotation_response(double airspeed) {
+    const TrimResult level = trim_level_flight(airspeed);
+    const double alpha = level.converged ? level.angle_of_attack_deg * kDegToRad : 0;
+    Commands trimmed;
+    trimmed.elevator = level.converged ? level.elevator : 0;
+    constexpr double kDeflection = 0.1;
+    const double rate = 0.05 * airspeed / aircraft_.reference_span;
+    const auto slopes = [&](const Vec3 &turn, const Commands &change, double step) {
+        Commands up = trimmed, down = trimmed;
+        up.aileron += change.aileron, up.elevator += change.elevator, up.rudder += change.rudder;
+        down.aileron -= change.aileron, down.elevator -= change.elevator, down.rudder -= change.rudder;
+        return (steady_loads(airspeed, alpha, 0, turn, up).moment - steady_loads(airspeed, alpha, 0, -turn, down).moment) * (0.5 / step);
+    };
+    const Commands trim = trim_;
+    trim_ = {};
+    RotationResponse r;
+    r.acceleration.x = std::abs(slopes({}, {kDeflection, 0, 0, 0, 0}, kDeflection).x) / aircraft_.ixx;
+    r.acceleration.y = std::abs(slopes({}, {0, kDeflection, 0, 0, 0}, kDeflection).y) / aircraft_.iyy;
+    r.acceleration.z = std::abs(slopes({}, {0, 0, kDeflection, 0, 0}, kDeflection).z) / aircraft_.izz;
+    r.damping.x = -slopes({rate, 0, 0}, {}, rate).x / aircraft_.ixx;
+    r.damping.y = -slopes({0, rate, 0}, {}, rate).y / aircraft_.iyy;
+    r.damping.z = -slopes({0, 0, rate}, {}, rate).z / aircraft_.izz;
+    trim_ = trim;
+    return r;
+}
+
 TrimResult Simulator::trim_level_flight(double airspeed) {
     const Commands saved = trim_;
     trim_ = {};

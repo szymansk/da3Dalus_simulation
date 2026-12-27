@@ -73,6 +73,15 @@ Dictionary FlightSimulator::trim_level_flight(double airspeed) {
     return out;
 }
 
+Dictionary FlightSimulator::rotation_response(double airspeed) {
+    Dictionary out;
+    if (!simulator_) return out;
+    const fc::RotationResponse r = simulator_->rotation_response(airspeed);
+    out["acceleration"] = Vector3(r.acceleration.x, r.acceleration.y, r.acceleration.z);  // roll, pitch, yaw
+    out["damping"] = Vector3(r.damping.x, r.damping.y, r.damping.z);
+    return out;
+}
+
 void FlightSimulator::set_trim(double aileron, double elevator, double rudder) {
     if (simulator_) simulator_->set_trim({aileron, elevator, rudder, 0, 0});
 }
@@ -162,6 +171,7 @@ void FlightSimulator::_bind_methods() {
     ClassDB::bind_method(D_METHOD("launch", "position", "heading_deg", "speed"), &FlightSimulator::launch);
     ClassDB::bind_method(D_METHOD("place_on_ground", "east", "south", "heading_deg"), &FlightSimulator::place_on_ground);
     ClassDB::bind_method(D_METHOD("trim_level_flight", "airspeed"), &FlightSimulator::trim_level_flight);
+    ClassDB::bind_method(D_METHOD("rotation_response", "airspeed"), &FlightSimulator::rotation_response);
     ClassDB::bind_method(D_METHOD("set_trim", "aileron", "elevator", "rudder"), &FlightSimulator::set_trim);
     ClassDB::bind_method(D_METHOD("step", "dt", "aileron", "elevator", "rudder", "throttle", "flap"), &FlightSimulator::step);
     ClassDB::bind_method(D_METHOD("mark_crashed", "reason"), &FlightSimulator::mark_crashed);

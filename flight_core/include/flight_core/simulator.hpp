@@ -38,6 +38,12 @@ struct TrimResult {
     double angle_of_attack_deg = 0, elevator = 0, aileron = 0, thrust = 0, throttle = 0;
 };
 
+// Answer of the turn rates about x, y and z to their own control surface and to themselves.
+struct RotationResponse {
+    Vec3 acceleration;  // rad/s^2 per full aileron, elevator, rudder; never negative
+    Vec3 damping;       // 1/s, positive slows the rotation down
+};
+
 class Simulator {
 public:
     explicit Simulator(Aircraft aircraft, uint32_t seed = 1);
@@ -51,6 +57,7 @@ public:
     // Steady aerodynamic loads without propeller, ground and wind. Angular velocity in rad/s.
     Loads steady_loads(double airspeed, double alpha_rad, double beta_rad, const Vec3 &angular_velocity, const Commands &commands);
     TrimResult trim_level_flight(double airspeed);
+    RotationResponse rotation_response(double airspeed);
     // Trim is added to the pilot's sticks, as the trim tabs of a transmitter do.
     void set_trim(const Commands &trim) { trim_ = trim; }
     const Commands &trim() const { return trim_; }

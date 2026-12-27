@@ -124,6 +124,10 @@ void test_control_directions() {
     expect(s.steady_loads(14, 0.03, 0, {1, 0, 0}, {}).moment.x < 0, "roll damped");
     expect(s.steady_loads(14, 0.03, 0, {0, 1, 0}, {}).moment.y < s.steady_loads(14, 0.03, 0, {}, {}).moment.y, "pitch damped");
     expect(s.steady_loads(14, 0.03, 0, {0, 0, 1}, {}).moment.z < 0, "yaw damped");
+    const RotationResponse slow = s.rotation_response(14), fast = s.rotation_response(28);
+    expect(slow.acceleration.x > 0 && slow.damping.x > 0 && slow.damping.y > 0 && slow.damping.z > 0, "answers of the turn rates", slow.acceleration.x);
+    expect_near(fast.acceleration.z / slow.acceleration.z, 4, 0.3, "control effect grows with the square of the speed");
+    expect_near(fast.damping.x / slow.damping.x, 2, 0.2, "damping grows with the speed");
 }
 
 void test_trimmed_glide() {

@@ -10,6 +10,9 @@ const ORIGIN_DEG := 0.5
 const PASCAL_PER_INCH_OF_MERCURY := 3386.39
 const LONGEST_WAIT_USEC := 2000
 const VALUES_PER_PACKET := 60
+## INAV answers from a second thread. When its mixer is just at work, a servo still lacks its center of 1500 us
+## (flight/servos.c, lines 397 to 448) and would throw the control surface to its stop for one frame.
+const UNFINISHED_BELOW := -1.5
 
 var commands := {"aileron": 0.0, "elevator": 0.0, "rudder": 0.0, "throttle": 0.0}
 var is_connected := false
@@ -84,6 +87,8 @@ func _receive() -> bool:
 
 ## INAV counts pitch positive nose down and yaw positive nose left.
 func _take_command(value_name: String, value: float) -> bool:
+	if value_name.begins_with("sim/joystick/yoke") and value < UNFINISHED_BELOW:
+		return value_name == "sim/joystick/yoke_heading_ratio"
 	match value_name:
 		"sim/cockpit2/engine/actuators/throttle_ratio_all":
 			commands.throttle = clampf(value, 0.0, 1.0)

@@ -24,6 +24,7 @@ public:
     void launch(const godot::Vector3 &position, double heading_deg, double speed);
     void place_on_ground(double east, double south, double heading_deg);
     godot::Dictionary trim_level_flight(double airspeed);
+    godot::Dictionary rotation_response(double airspeed);
     void set_trim(double aileron, double elevator, double rudder);
     void step(double dt, double aileron, double elevator, double rudder, double throttle, double flap);
     void mark_crashed(const godot::String &reason);

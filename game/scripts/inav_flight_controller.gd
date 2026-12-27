@@ -58,8 +58,29 @@ const BLOCKERS := {8: "Fluglage", 9: "Sensoren werden kalibriert", 10: "überlas
 ## The Configurator's own preset "Airplane with a Tail" (js/defaults_dialog_entries.js, 8.0.1).
 ## Without the dynamic notch filter, which the simulated firmware does not have.
 const AIRPLANE_PRESET := ["platform_type = AIRPLANE", "gyro_main_lpf_hz = 25", "dterm_lpf_hz = 10", "d_boost_min = 1", "d_boost_max = 1", "ahrs_inertia_comp_method = ADAPTIVE", "throttle_idle = 5", "rc_yaw_expo = 30", "rc_expo = 30", "roll_rate = 18", "pitch_rate = 9", "yaw_rate = 3", "nav_fw_pos_z_p = 25", "nav_fw_pos_z_i = 5", "nav_fw_pos_z_d = 8", "nav_fw_pos_xy_p = 55", "fw_turn_assist_pitch_gain = 0.4", "max_angle_inclination_rll = 450", "nav_fw_bank_angle = 35", "fw_p_pitch = 15", "fw_i_pitch = 5", "fw_d_pitch = 5", "fw_ff_pitch = 80", "fw_p_roll = 15", "fw_i_roll = 3", "fw_d_roll = 7", "fw_ff_roll = 50", "fw_p_yaw = 50", "fw_i_yaw = 0", "fw_d_yaw = 20", "fw_ff_yaw = 255", "airmode_type = STICK_CENTER_ONCE", "small_angle = 180", "nav_fw_control_smoothness = 2", "nav_rth_allow_landing = FS_ONLY", "nav_rth_altitude = 5000"]
+## Gains of the preset that are lowered together: INAV's name of the axis, proportional gain, then the others.
+const RATE_GAINS := [
+	["roll", 15.0, {"i": 3.0, "d": 7.0, "ff": 50.0}],
+	["pitch", 15.0, {"i": 5.0, "d": 5.0, "ff": 80.0}],
+	["yaw", 50.0, {"d": 20.0}],
+]
+## Turn rate in °/s -> share of the full control travel (flight/pid.h and the limit of 500 us per axis).
+const SHARE_PER_P := 1.0 / 31.0 / 500.0
+const SHARE_PER_D := 1.0 / 1905.0 / 500.0
+## The filter of the derivative part (dterm_lpf_hz) lets it act like this much proportional gain at high frequency.
+const DERIVATIVE_LIMIT_RAD_S := TAU * 10.0
+## The loop is laid out for this multiple of the cruise speed: full throttle in level flight.
+const FASTEST_SHARE := 2.4
+## Above this frequency the delay of filters, servos and frames turns damping into shaking.
+const FASTEST_LOOP_RAD_S := 25.0
+const GAIN_MARGIN := 2.0
 ## Settings of a real aircraft that describe its hardware; the simulated sensors replace them.
 const HARDWARE_SETTINGS := ["_hardware", "align_", "acczero", "accgain", "magzero", "maggain", "receiver_type", "serialrx", "gps_provider", "gps_ublox", "vbat_", "current_", "battery_", "bat_", "motor_pwm", "servo_protocol", "blackbox", "osd_", "platform_type", "mag_declination", "inav_auto_mag_decl", "imu2_", "dynamic_gyro_notch", "setpoint_kalman", "i2c_speed", "rangefinder", "opflow", "pitot_scale", "init_gyro_cal", "gyro_zero", "ins_gravity", "failsafe_procedure", "model_preview_type", "applied_defaults", "tz_", "name", "vtx_", "log_"]
+
+## INAV reads the numbers of --chanmap from a buffer without an end (numBuf in parseMapping, target/SITL/target.c). Behind it
+## lies the lowest byte of the address of the argument. When that happens to be a digit, an output is lost and the ailerons
+## or the motor stay dead. Filling the environment moves the argument: 24 to 240 characters work, this is the middle.
+const SAFE_DISTANCE := 132
 
 var state := State.OFF
 var message := ""
@@ -80,6 +101,7 @@ var _sent_line := ""
 var _rejected: PackedStringArray = []
 var _script := ""
 var _is_command_line_open := false
+var _is_storing := false
 var _waited := 0.0
 var _until_status := 0.0
 var _wants_to_arm := false
@@ -191,15 +213,14 @@ func is_holding() -> bool:
 	return state in [State.STARTING, State.CONFIGURING, State.READY]
 
 
-func start(data: Dictionary, trim: Dictionary) -> void:
+func start(data: Dictionary, trim: Dictionary, response: Dictionary) -> void:
 	if state not in [State.OFF, State.FAILED] and data.name == _aircraft_name and OS.is_process_running(_process_id):
 		_rearm()
 		return
 	stop()
 	_aircraft_name = data.name
 	message = ""
-	var executable := program()
-	if executable == "":
+	if program() == "":
 		_fail("INAV nicht gefunden. Bitte den INAV Configurator (Version 8) in „Programme“ installieren.")
 		return
 	if _is_port_taken():
@@ -207,22 +228,28 @@ func start(data: Dictionary, trim: Dictionary) -> void:
 	if _is_port_taken():
 		_fail("Auf Port %d läuft schon ein INAV. Bitte SITL im INAV Configurator beenden." % PORT)
 		return
+	_script = "\n".join(_configuration(data, trim, response))
+	_waited = 0.0
+	_launch()
+
+
+func _launch() -> void:
 	DirAccess.make_dir_recursive_absolute(UserFiles.path(FOLDER))
 	link = InavLink.new()
 	var port := link.open()
+	var executable := program()
 	var memory := ProjectSettings.globalize_path(UserFiles.path(FOLDER).path_join(_aircraft_name.to_lower() + ".bin"))
-	_script = "\n".join(_configuration(data, trim))
 	if port > 0:
-		# The shell only redirects INAV's long output into a file and is then replaced by INAV.
+		# The shell only redirects INAV's long output into a file and is then replaced by INAV. --chanmap has to stay the
+		# last argument and the environment empty, see SAFE_DISTANCE.
 		var log_file := ProjectSettings.globalize_path(UserFiles.path(FOLDER).path_join("inav.log"))
-		_process_id = OS.create_process("/bin/sh", ["-c", 'log="$1"; shift; exec "$@" >"$log" 2>&1', "inav", log_file, executable, "--path=" + memory, "--sim=xp", "--simip=127.0.0.1", "--simport=%d" % port, "--chanmap=M01-01,S01-02,S02-03,S03-04"])
+		_process_id = OS.create_process("/bin/sh", ["-c", 'log="$1"; shift; exec /usr/bin/env -i "$@" >"$log" 2>&1', "inav", log_file, "DISTANCE=" + "x".repeat(SAFE_DISTANCE), executable, "--path=" + memory, "--sim=xp", "--simip=127.0.0.1", "--simport=%d" % port, "--chanmap=M01-01,S01-02,S02-03,S03-04"])
 	if _process_id <= 0:
 		_fail("INAV ließ sich nicht starten.")
 		return
 	var process_file := FileAccess.open(UserFiles.path(FOLDER).path_join(PROCESS_FILE), FileAccess.WRITE)
 	if process_file:
 		process_file.store_string(str(_process_id))
-	_waited = 0.0
 	state = State.STARTING
 
 
@@ -238,6 +265,7 @@ func stop() -> void:
 	if _process_id > 0 and OS.is_process_running(_process_id):
 		OS.kill(_process_id)
 	_process_id = -1
+	_is_storing = false
 	state = State.OFF
 
 
@@ -261,7 +289,7 @@ func _exit_tree() -> void:
 func update(pose: Transform3D, velocity: Vector3, telemetry: Dictionary, pilot: PilotInput, delta: float) -> void:
 	if state in [State.OFF, State.FAILED]:
 		return
-	if not OS.is_process_running(_process_id):
+	if not OS.is_process_running(_process_id) and not _is_storing:
 		_fail("INAV wurde unerwartet beendet.")
 		return
 	# Only a movement of the switch counts, so the keys can still choose the other modes.
@@ -295,6 +323,14 @@ func _talk(delta: float) -> void:
 	if state in [State.READY, State.ARMED]:
 		screen.update(delta)
 	_stream.poll()
+	if _is_storing:
+		# Godot notices the end of a connection only after everything that arrived has been read.
+		if _stream.get_status() == StreamPeerTCP.STATUS_CONNECTED and _stream.get_available_bytes() > 0:
+			_stream.get_data(_stream.get_available_bytes())
+			_stream.poll()
+		if _stream.get_status() != StreamPeerTCP.STATUS_CONNECTED or not OS.is_process_running(_process_id):
+			_launch_with_stored_settings()
+		return
 	match _stream.get_status():
 		StreamPeerTCP.STATUS_CONNECTED:
 			var count := _stream.get_available_bytes()
@@ -386,22 +422,30 @@ func _configure() -> void:
 		_rejected.append(_sent_line)
 	_text = ""
 	if _pending.is_empty():
-		var marker := FileAccess.open(_marker_path(), FileAccess.WRITE)
-		if marker:
-			marker.store_string(_script.sha256_text())
 		if not _rejected.is_empty():
 			push_warning("INAV lehnt ab: %s" % "; ".join(_rejected))
-		# Restarts the firmware, which closes this connection.
 		_stream.put_data("save\n".to_ascii_buffer())
-		_stream.poll()
-		OS.delay_msec(50)
-		_stream.disconnect_from_host()
-		link.is_connected = false
-		state = State.STARTING
+		_is_storing = true
 		return
 	_sent_line = _pending[0]
 	_pending.remove_at(0)
 	_stream.put_data((_sent_line + "\n").to_ascii_buffer())
+
+
+## After "save" INAV closes the connection and starts itself again. That sometimes crashes (systemReset in
+## target/SITL/target.c), so it is started anew from here.
+func _launch_with_stored_settings() -> void:
+	_is_storing = false
+	var marker := FileAccess.open(_marker_path(), FileAccess.WRITE)
+	if marker:
+		marker.store_string(_script.sha256_text())
+	_stream.disconnect_from_host()
+	link.close()
+	var start := Time.get_ticks_msec()
+	while OS.is_process_running(_process_id) and Time.get_ticks_msec() - start < 1000:
+		OS.kill(_process_id)
+		OS.delay_msec(5)
+	_launch()
 
 
 func _marker_path() -> String:
@@ -413,10 +457,27 @@ func _is_configured() -> bool:
 	return FileAccess.file_exists(_marker_path()) and FileAccess.get_file_as_string(_marker_path()) == _script.sha256_text()
 
 
-func _configuration(data: Dictionary, trim: Dictionary) -> PackedStringArray:
+## The preset suits aircraft of about 1 m span and more. Small quick ones shake with it at high speed, because the
+## effect of the controls grows with the square of the speed. The owner of a real one would lower the gains.
+static func gentler_gains(response: Dictionary) -> PackedStringArray:
+	var lines := PackedStringArray()
+	for axis in 3:
+		var share: float = RATE_GAINS[axis][1] * SHARE_PER_P + RATE_GAINS[axis][2].d * SHARE_PER_D * DERIVATIVE_LIMIT_RAD_S
+		var effect: float = response.acceleration[axis] * rad_to_deg(share)
+		var allowed := Vector2(response.damping[axis], FASTEST_LOOP_RAD_S).length() / GAIN_MARGIN
+		if effect <= allowed:
+			continue
+		lines.append("set fw_p_%s = %d" % [RATE_GAINS[axis][0], roundi(RATE_GAINS[axis][1] * allowed / effect)])
+		for gain: String in RATE_GAINS[axis][2]:
+			lines.append("set fw_%s_%s = %d" % [gain, RATE_GAINS[axis][0], roundi(RATE_GAINS[axis][2][gain] * allowed / effect)])
+	return lines
+
+
+func _configuration(data: Dictionary, trim: Dictionary, response: Dictionary) -> PackedStringArray:
 	var lines := PackedStringArray()
 	for setting: String in AIRPLANE_PRESET:
 		lines.append("set " + setting)
+	lines.append_array(gentler_gains(response))
 	var cruise_speed := roundi(data.cruise_speed_m_s * 100.0)
 	lines.append("set fw_reference_airspeed = %d" % cruise_speed)
 	lines.append("set nav_auto_speed = %d" % cruise_speed)
