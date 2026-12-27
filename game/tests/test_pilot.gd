@@ -586,10 +586,29 @@ func _gallery(folder: String) -> void:
 		eye.look_at(pose.origin)
 		await get_tree().process_frame
 		await _shoot(folder, "gallery_" + path.get_file())
+		eye.global_position = pose.origin + (pose.basis * Vector3(-0.6, -0.8, -0.8)).normalized() * main.aircraft.span * 1.75
+		eye.look_at(pose.origin)
+		await _shoot(folder, "below_" + path.get_file())
+		eye.global_position = pose.origin + Vector3(0.75, -0.45, 0.5).normalized() * 60.0
+		eye.look_at(pose.origin)
+		await _shoot(folder, "far_" + path.get_file())
 		main.set_process(true)
 		main.set_physics_process(true)
 	main.camera.make_current()
 	main.set_menu(true)
+	await _shoot(folder, "preview")
+	main.menu._preview._time = PI / AircraftPreview.TILT_SPEED
+	await _shoot(folder, "preview_below")
+	var slowest := 0.0
+	for path in main.menu.folders:
+		var began := Time.get_ticks_usec()
+		main.menu._preview.show_aircraft(path)
+		slowest = maxf(slowest, (Time.get_ticks_usec() - began) / 1000.0)
+		_check(main.menu._preview._aircraft != null and main.menu._preview._distance > 0.3, "%s has a preview" % path.get_file(), "%.2f m" % main.menu._preview._distance)
+	_check(slowest < 150.0, "previews come at once", "slowest %.0f ms" % slowest)
+	main.menu.show_report("Bericht", "")
+	await _shoot(folder, "preview_beside_report")
+	main.menu.hide_report()
 	main.menu._aircraft.show_popup()
 	await _wait(0.4)
 	await _shoot(folder, "gallery_menu")

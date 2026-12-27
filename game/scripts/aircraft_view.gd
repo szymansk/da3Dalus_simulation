@@ -4,6 +4,18 @@ extends Node3D
 
 const BLUR_FROM := 60.0  # rad/s
 const RUDDER_SLOP := 0.01
+# Colours that stand out against meadow, forest and sky: most of the aircraft, tips and fin.
+const PAINTS := [
+	[Color(0.9, 0.03, 0.04), Color(1.0, 0.8, 0.0)],
+	[Color(1.0, 0.33, 0.0), Color(0.03, 0.08, 0.45)],
+	[Color(1.0, 0.76, 0.0), Color(0.85, 0.02, 0.05)],
+	[Color(0.93, 0.0, 0.42), Color(0.04, 0.08, 0.5)],
+	[Color(0.0, 0.17, 0.85), Color(1.0, 0.4, 0.0)],
+	[Color(0.4, 0.03, 0.75), Color(1.0, 0.78, 0.0)],
+	[Color(0.9, 0.03, 0.04), Color(0.03, 0.08, 0.45)],
+]
+
+enum PartKind { LIFTING, UPRIGHT, BODY }
 
 var data: Dictionary
 var span := 1.0
@@ -34,7 +46,7 @@ func load_from(folder: String) -> String:
 	var model := document.generate_scene(state) as Node3D
 	add_child(model)
 	_model = model
-	_cover_with_film()
+	_paint()
 	for control: Dictionary in data.controls:
 		var node := model.find_child(control.node, true, false) as Node3D
 		if node:
@@ -101,20 +113,56 @@ func _break_off(prefix: String, arena: Arena, velocity: Vector3) -> void:
 	_debris.append(debris)
 
 
-## Wings and tail get a covering that lets the ribs show through.
-func _cover_with_film() -> void:
+## Strong colours that tell above from below; every aircraft always gets the same pair.
+func _paint() -> void:
+	var colors: Array = PAINTS[String(data.name).hash() % PAINTS.size()]
+	var reaches := {}  # surface -> where it begins and ends along its span
 	for node: Node in _model.get_children():
 		var part := node as MeshInstance3D
-		if part == null or not (part.name.contains("wing") or part.name.contains("tail")):
+		if part:
+			var box := part.transform * part.get_aabb()
+			var reach := Vector2(box.position.y, box.end.y) if _part_kind(part.name) == PartKind.UPRIGHT else Vector2(0.0, maxf(absf(box.position.x), absf(box.end.x)))
+			var known: Vector2 = reaches.get(_surface_name(part.name), reach)
+			reaches[_surface_name(part.name)] = Vector2(minf(known.x, reach.x), maxf(known.y, reach.y))
+	for node: Node in _model.get_children():
+		var part := node as MeshInstance3D
+		if part == null:
 			continue
 		for surface in part.mesh.get_surface_count():
-			var plain := part.mesh.surface_get_material(surface) as BaseMaterial3D
-			var film := ShaderMaterial.new()
-			film.shader = load("res://shaders/covering_film.gdshader")
-			film.set_shader_parameter("base_color", plain.albedo_color)
-			film.set_shader_parameter("span_axis", Vector3.UP if part.name.contains("vertical") else Vector3.RIGHT)
-			film.set_shader_parameter("rib_spacing", clampf(span / 24.0, 0.035, 0.08))
-			part.set_surface_override_material(surface, film)
+			if part.mesh.surface_get_material(surface).resource_name in ["canopy", "metal"]:
+				continue
+			var paint := ShaderMaterial.new()
+			paint.shader = load("res://shaders/aircraft_paint.gdshader")
+			paint.set_shader_parameter("part_kind", _part_kind(part.name))
+			paint.set_shader_parameter("main_color", colors[0])
+			paint.set_shader_parameter("second_color", colors[1])
+			paint.set_shader_parameter("part_offset", part.position)
+			paint.set_shader_parameter("root", reaches[_surface_name(part.name)].x)
+			paint.set_shader_parameter("tip", reaches[_surface_name(part.name)].y)
+			paint.set_shader_parameter("rib_spacing", clampf(span / 24.0, 0.035, 0.08))
+			part.set_surface_override_material(surface, paint)
+
+
+static func _part_kind(part_name: String) -> PartKind:
+	for upright: String in ["vertical_tail", "fin", "twin_fin", "ventral_fin", "rudder", "tip_plate"]:
+		if part_name.begins_with(upright):
+			return PartKind.UPRIGHT
+	return PartKind.LIFTING if part_name.contains("wing") or part_name.contains("tail") or part_name.begins_with("elevator") else PartKind.BODY
+
+
+## The name without the side and the control surface: both halves and their flaps share one pattern.
+static func _surface_name(part_name: String) -> String:
+	return RegEx.create_from_string("_(left|right|rudder_\\d).*").sub(part_name, "")
+
+
+## The box around the model in the axes of the aircraft.
+func extent() -> AABB:
+	var box := AABB()
+	for node: Node in _model.get_children():
+		var part := node as MeshInstance3D
+		if part:
+			box = part.transform * part.get_aabb() if box.size == Vector3.ZERO else box.merge(part.transform * part.get_aabb())
+	return box
 
 
 ## Body axes (x forward, y right, z down) to model axes.
@@ -147,6 +195,7 @@ func _add_propeller(propulsion: Dictionary) -> void:
 	_disc_material.shader = load("res://shaders/propeller_disc.gdshader")
 	_disc.material_override = _disc_material
 	_disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_disc.visible = false
 	_propeller.add_child(_disc)
 
 

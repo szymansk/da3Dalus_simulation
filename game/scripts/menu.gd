@@ -27,6 +27,9 @@ var folders: PackedStringArray = []
 
 var _aircraft := OptionButton.new()
 var _details := Label.new()
+var _assumptions := Label.new()
+var _preview_panel := PanelContainer.new()
+var _preview := AircraftPreview.new()
 var _use_inav := CheckBox.new()
 var _load_tuning := Button.new()
 var _tuning_dialog := FileDialog.new()
@@ -57,7 +60,15 @@ func setup(weather: Dictionary, sites: Array) -> void:
 	_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	_panel.custom_minimum_size = Vector2(500, 0)
 	add_child(_panel)
-	for panel: PanelContainer in [_panel, _report_panel]:
+	_preview_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
+	_preview_panel.position = Vector2(590, 0)
+	_preview_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	var preview_column := VBoxContainer.new()
+	preview_column.add_child(_preview)
+	preview_column.add_child(_assumptions)
+	_preview_panel.add_child(preview_column)
+	add_child(_preview_panel)
+	for panel: PanelContainer in [_panel, _report_panel, _preview_panel]:
 		panel.add_theme_stylebox_override("panel", panel_style())
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 5)
@@ -66,10 +77,11 @@ func setup(weather: Dictionary, sites: Array) -> void:
 	_heading(column, "Flugzeug", 18)
 	column.add_child(_aircraft)
 	_aircraft.item_selected.connect(func(_index: int) -> void: _show_details())
-	_details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_details.custom_minimum_size = Vector2(480, 0)
-	_details.add_theme_font_size_override("font_size", 13)
-	_details.modulate = Color(1, 1, 1, 0.8)
+	for label: Label in [_details, _assumptions]:
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.custom_minimum_size = Vector2(480, 0)
+		label.add_theme_font_size_override("font_size", 13)
+		label.modulate = Color(1, 1, 1, 0.8)
 	column.add_child(_details)
 	_add_controller_choice(column)
 	_heading(column, "Ort und Start", 18)
@@ -136,6 +148,7 @@ func setup(weather: Dictionary, sites: Array) -> void:
 	start.custom_minimum_size = Vector2(240, 44)
 	_button(row, "Beenden", func() -> void: quit_requested.emit())
 	_build_report()
+	_fit_preview()
 	_show_weather()
 	_preset.select(Weather.PRESETS.keys().find("Leichter Wind"))
 	find_aircraft()
@@ -167,6 +180,33 @@ func find_aircraft() -> void:
 	if not folders.is_empty():
 		_aircraft.select(0)
 		_show_details()
+
+
+## While the list is open, the preview follows the entry under the mouse.
+func _process(_delta: float) -> void:
+	if not visible or folders.is_empty():
+		return
+	var entry := _aircraft.get_popup().get_focused_item() if _aircraft.get_popup().visible else -1
+	var folder := folders[entry if entry >= 0 else _aircraft.selected]
+	if folder != _preview.folder:
+		_preview.show_aircraft(folder)
+		_describe(folder)
+
+
+func _describe(folder: String) -> void:
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("aircraft.json")))
+	if not data is Dictionary:
+		return
+	_details.text = with_commas("Spannweite %.2f m, Masse %.2f kg, Flächenbelastung %.0f g/dm²" % [data.reference.span_m, data.mass_kg, data.mass_kg * 10.0 / data.reference.area_m2])
+	_assumptions.text = with_commas("\n".join((data.assumptions as Array).map(func(line: String) -> String: return "• " + line)))
+	_fit_preview()
+
+
+## The report needs the right half of the screen.
+func _fit_preview() -> void:
+	_preview.custom_minimum_size = Vector2(320, 260) if _report_panel.visible else Vector2(760, 540)
+	_assumptions.visible = not _report_panel.visible
+	_preview_panel.reset_size()
 
 
 func select(folder: String, start_mode: int) -> void:
@@ -213,10 +253,12 @@ func show_report(text: String, folder: String) -> void:
 	_report.text = text
 	_report_folder = folder
 	_report_panel.visible = true
+	_fit_preview()
 
 
 func hide_report() -> void:
 	_report_panel.visible = false
+	_fit_preview()
 
 
 func _build_report() -> void:
@@ -242,7 +284,6 @@ func _show_details() -> void:
 		return
 	_aircraft_name = data.name
 	_show_controller_choice()
-	_details.text = with_commas("Spannweite %.2f m, Masse %.2f kg, Flächenbelastung %.0f g/dm²\n%s" % [data.reference.span_m, data.mass_kg, data.mass_kg * 10.0 / data.reference.area_m2, "\n".join((data.assumptions as Array).map(func(line: String) -> String: return "• " + line))])
 	if _start_mode.selected == 0 and not (_has_runway and (data.contacts as Array).any(func(contact: Dictionary) -> bool: return contact.is_wheel)):
 		_start_mode.select(1)
 

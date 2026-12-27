@@ -49,6 +49,10 @@ Im Menü öffnet „Karte und Markierungen“ eine große Karte des gewählten O
 
 ![INAV-Display im FPV-Bild](docs/images/inav_display.jpg)
 
+Neben der Flugzeugauswahl dreht sich eine Voransicht des Flugzeugs, abwechselnd von oben und von unten gesehen. Bei offener Liste zeigt sie den Eintrag unter der Maus. Jedes Flugzeug hat kräftige Farben auf der Oberseite und schwarz-weiße Balken auf der Unterseite, damit die Fluglage auch aus der Entfernung erkennbar ist. Die Farben sind frei gewählt und nicht die der Vorbilder.
+
+![Voransicht in der Flugzeugauswahl](docs/images/auswahl.jpg)
+
 Im Menü sind Flugzeug, Ort, Startart und Wetter einstellbar: Wind, Windrichtung, Böigkeit, Thermik, Wolkenbasis, Bewölkung, Temperatur. Die Quellwolken stehen über den Aufwinden, die der Flugkern rechnet. Südwind trägt am Hang nördlich des Platzes.
 
 Nach einer Landung oder einem Absturz zeigt Esc den Flugbericht. Bericht (`.md`) und Messwerte (`.csv`, 20 je Sekunde) liegen im Ordner, den die Schaltfläche öffnet.
