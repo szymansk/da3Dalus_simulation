@@ -23,7 +23,14 @@ const SLIDERS := [
 	["temperature_c", "Temperatur", "°C", -10.0, 38.0, 1.0],
 ]
 
-const CONTESTS := ["Frei fliegen", "F3F-Training gegen die Uhr", "F3F-Wettbewerb, 4 Durchgänge, 3 Gegner"]  # as SlopeContest.Kind
+const CONTESTS := [
+	{"text": "Frei fliegen", "competition": "", "kind": Contest.Kind.NONE, "rounds": 0},
+	{"text": "F3F-Training gegen die Uhr", "competition": "F3F", "kind": Contest.Kind.TRAINING, "rounds": 1},
+	{"text": "F3F-Wettbewerb, 4 Durchgänge, 3 Gegner", "competition": "F3F", "kind": Contest.Kind.CONTEST, "rounds": 4},
+	{"text": "F5J-Training, Thermik und Ziellandung", "competition": "F5J", "kind": Contest.Kind.TRAINING, "rounds": 1},
+	{"text": "F5J kurz, 1 Durchgang von 10 min, 3 Gegner", "competition": "F5J", "kind": Contest.Kind.CONTEST, "rounds": 1},
+	{"text": "F5J-Wettbewerb, 4 Durchgänge, 3 Gegner", "competition": "F5J", "kind": Contest.Kind.CONTEST, "rounds": 4},
+]
 
 var folders: PackedStringArray = []
 
@@ -47,7 +54,8 @@ var _contest_objection := Label.new()
 var _ballast_row := HBoxContainer.new()
 var _ballast := HSlider.new()
 var _ballast_label := Label.new()
-var _rules := SlopeRace.new([], 0)
+var _slope_rules := SlopeRace.new([], 0)
+var _duration_rules := CompetitionClass.new("F5J")
 var _aircraft_data := {}
 var _preset := OptionButton.new()
 var _controls := Label.new()
@@ -234,18 +242,27 @@ func show_region_state(text: String) -> void:
 	_region_state.visible = text != ""
 
 
-func show_site(index: int, preset: String, has_runway: bool, has_slope_course: bool, source: String) -> void:
+func show_site(index: int, preset: String, has_runway: bool, source: String) -> void:
 	_source.text = "Daten: %s" % source
 	_source.visible = source != ""
 	_has_runway = has_runway
-	_contest.visible = has_slope_course
-	if not has_slope_course:
-		_contest.select(0)
 	_show_contest()
 	_site.select(index)
 	_start_mode.set_item_disabled(0, not has_runway)
 	_show_weather()
 	_preset.select(Weather.PRESETS.keys().find(preset))
+
+
+## Titles of the competition classes that can be flown at this place. The choice stays if it still can.
+func show_competitions(titles: Array[String]) -> void:
+	var chosen := _contest.get_selected_id()
+	_contest.clear()
+	for id in CONTESTS.size():
+		if CONTESTS[id].competition == "" or CONTESTS[id].competition in titles:
+			_contest.add_item(CONTESTS[id].text, id)
+	_contest.visible = _contest.item_count > 1
+	_contest.select(maxi(0, _contest.get_item_index(chosen)))
+	_show_contest()
 
 
 ## The start the user chose on the map is the last entry.
@@ -304,8 +321,22 @@ func _show_details() -> void:
 		_start_mode.select(1)
 
 
-func contest_kind() -> SlopeContest.Kind:
-	return _contest.selected as SlopeContest.Kind if _contest.visible and _rules.objection(_aircraft_data) == "" else SlopeContest.Kind.NONE
+## One of CONTESTS; free flight if the aircraft is not admitted.
+func contest_choice() -> Dictionary:
+	return CONTESTS[_contest.get_selected_id()] if _contest.visible and _objection() == "" else CONTESTS[0]
+
+
+func _wanted_competition() -> String:
+	return CONTESTS[_contest.get_selected_id()].competition if _contest.visible else ""
+
+
+func _objection() -> String:
+	match _wanted_competition():
+		"F3F":
+			return _slope_rules.objection(_aircraft_data)
+		"F5J":
+			return _duration_rules.objection(_aircraft_data) if _aircraft_data.propulsion else "kein Motor"
+	return ""
 
 
 func ballast_kg() -> float:
@@ -313,8 +344,6 @@ func ballast_kg() -> float:
 
 
 func _add_contest_choice(parent: Control) -> void:
-	for text: String in CONTESTS:
-		_contest.add_item(text)
 	_contest.visible = false
 	_contest.item_selected.connect(func(_index: int) -> void: _show_contest())
 	parent.add_child(_contest)
@@ -334,14 +363,17 @@ func _add_contest_choice(parent: Control) -> void:
 func _show_contest() -> void:
 	if _aircraft_data.is_empty():
 		return
-	var objection := _rules.objection(_aircraft_data)
-	var is_wanted := _contest.visible and _contest.selected > 0
-	_contest_objection.text = "Für F3F nicht zugelassen: %s" % objection
+	var competition := _wanted_competition()
+	var objection := _objection()
+	var is_wanted := competition != ""
+	_contest_objection.text = "Für %s nicht zugelassen: %s" % [competition, objection]
 	_contest_objection.visible = is_wanted and objection != ""
 	_ballast_row.visible = is_wanted and objection == ""
 	_start_mode.disabled = is_wanted and objection == ""
-	_ballast.max_value = _rules.largest_ballast(_aircraft_data)
-	_ballast.value = _rules.sensible_ballast(_aircraft_data, _weather.wind_speed)
+	# In thermals every gram is one too many, along a slope ballast makes fast.
+	var is_slope := competition == "F3F"
+	_ballast.max_value = _slope_rules.largest_ballast(_aircraft_data) if is_slope else _duration_rules.largest_ballast(_aircraft_data)
+	_ballast.value = _slope_rules.sensible_ballast(_aircraft_data, _weather.wind_speed) if is_slope else 0.0
 	_show_ballast()
 	_panel.reset_size()
 

@@ -20,6 +20,7 @@ func _init() -> void:
 	cell = 3.0
 	far_cell = 20.0
 	runway_size = Vector2.ZERO
+	landing_spot = Vector3.INF
 	pilot_position = Vector3(0, 0, 0)
 	home_direction = Vector3(-1, 0.12, 0)
 	hand_start = Vector3(-1.5, 0, 0)

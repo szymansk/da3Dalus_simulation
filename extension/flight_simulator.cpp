@@ -56,6 +56,20 @@ void FlightSimulator::launch(const Vector3 &position, double heading_deg, double
     if (simulator_) simulator_->launch(to_ned(position), heading_deg * fc::kDegToRad, airspeed);
 }
 
+void FlightSimulator::share_air(const Vector3 &center, int64_t seed) {
+    if (!simulator_) return;
+    const fc::Vec3 at = to_ned(center);
+    simulator_->atmosphere.restart_around(static_cast<uint32_t>(seed), at.x, at.y);
+}
+
+void FlightSimulator::release_air() {
+    if (simulator_) simulator_->atmosphere.follow_aircraft();
+}
+
+void FlightSimulator::advance_air(double delta) {
+    if (simulator_) simulator_->atmosphere.step(delta);
+}
+
 void FlightSimulator::throw_by_hand(const Vector3 &position, double heading_deg, double ground_speed) {
     if (simulator_) simulator_->throw_by_hand(to_ned(position), heading_deg * fc::kDegToRad, ground_speed);
 }
@@ -173,6 +187,9 @@ void FlightSimulator::_bind_methods() {
     ClassDB::bind_method(D_METHOD("set_surroundings", "roughness_length", "has_sea"), &FlightSimulator::set_surroundings);
     ClassDB::bind_method(D_METHOD("set_weather", "weather"), &FlightSimulator::set_weather);
     ClassDB::bind_method(D_METHOD("launch", "position", "heading_deg", "airspeed"), &FlightSimulator::launch);
+    ClassDB::bind_method(D_METHOD("share_air", "center", "seed"), &FlightSimulator::share_air);
+    ClassDB::bind_method(D_METHOD("release_air"), &FlightSimulator::release_air);
+    ClassDB::bind_method(D_METHOD("advance_air", "delta"), &FlightSimulator::advance_air);
     ClassDB::bind_method(D_METHOD("throw_by_hand", "position", "heading_deg", "ground_speed"), &FlightSimulator::throw_by_hand);
     ClassDB::bind_method(D_METHOD("place_on_ground", "east", "south", "heading_deg"), &FlightSimulator::place_on_ground);
     ClassDB::bind_method(D_METHOD("trim_level_flight", "airspeed"), &FlightSimulator::trim_level_flight);

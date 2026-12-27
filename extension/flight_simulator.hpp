@@ -22,6 +22,9 @@ public:
     void set_weather(const godot::Dictionary &weather);
 
     void launch(const godot::Vector3 &position, double heading_deg, double airspeed);
+    void share_air(const godot::Vector3 &center, int64_t seed);
+    void release_air();
+    void advance_air(double delta);
     void throw_by_hand(const godot::Vector3 &position, double heading_deg, double ground_speed);
     void place_on_ground(double east, double south, double heading_deg);
     godot::Dictionary trim_level_flight(double airspeed);

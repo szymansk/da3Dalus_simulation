@@ -1,0 +1,4299 @@
+{
+  "documents": {
+    "ciam-f3-soaring-2025": {
+      "title": "FAI Sporting Code Section 4, Volume F3 Radio Control Soaring",
+      "edition": "2025 Edition, Version 2",
+      "effective": "2025-06-01",
+      "extract": "f3_soaring_2025.md"
+    },
+    "ciam-general-rules-2025": {
+      "title": "FAI Sporting Code Section 4, CIAM General Rules",
+      "edition": "2025 Edition",
+      "effective": "2025-01-01",
+      "extract": "f3_soaring_2025.md"
+    },
+    "ciam-f5-electric-2025": {
+      "title": "FAI Sporting Code Section 4, Volume F5 Radio Control Electric Powered Model Aircraft",
+      "edition": "2025 Edition",
+      "effective": "2025-01-01",
+      "extract": "f5_electric_2025.md"
+    },
+    "ciam-f3-pylon-2025": {
+      "title": "FAI Sporting Code Section 4, Volume F3 Radio Control Pylon Racing",
+      "edition": "2025 Edition",
+      "effective": "2025-01-01",
+      "extract": "f3_pylon_2025.md"
+    },
+    "ciam-f3-aerobatics-2025": {
+      "title": "FAI Sporting Code Section 4, Volume F3 Radio Control Aerobatics",
+      "edition": "2025 Edition",
+      "effective": "2025-01-01",
+      "extract": "f3_aerobatics_2025.md"
+    },
+    "ciam-f4-scale-2025": {
+      "title": "FAI Sporting Code Section 4, Volume F4 Flying Scale Model Aircraft",
+      "edition": "2025 Edition",
+      "effective": "2025-01-01",
+      "extract": "f4_scale_2025.md"
+    }
+  },
+  "classes": [
+    {
+      "id": "F3K",
+      "name": "Hand Launch Gliders",
+      "kind": "competition",
+      "status": "official",
+      "family": "throw_glider",
+      "document": "ciam-f3-soaring-2025",
+      "limits": [
+        {
+          "id": "wingspan",
+          "title": "Wingspan",
+          "quantity": "wing-span",
+          "comparator": "<=",
+          "value": 1500.0,
+          "unit": "mm",
+          "stated": true,
+          "paragraph": "F3K.2.1",
+          "page": "42",
+          "quote": "Wingspan maximum 1500 mm",
+          "checkable": "canon"
+        },
+        {
+          "id": "mass",
+          "title": "Flying mass",
+          "quantity": "aircraft-mass",
+          "comparator": "<=",
+          "value": 600.0,
+          "unit": "g",
+          "stated": true,
+          "paragraph": "F3K.2.1",
+          "page": "42",
+          "quote": "Weight maximum 600 g",
+          "checkable": "canon"
+        },
+        {
+          "id": "surface-area",
+          "title": "Surface area",
+          "stated": false,
+          "paragraph": "F3K.2.1",
+          "page": "42",
+          "checkable": "information"
+        },
+        {
+          "id": "loading",
+          "title": "Wing loading",
+          "stated": false,
+          "paragraph": "F3K.2.1",
+          "page": "42",
+          "checkable": "information"
+        },
+        {
+          "id": "nose-radius",
+          "title": "Nose radius",
+          "comparator": ">=",
+          "value": 5.0,
+          "unit": "mm",
+          "stated": true,
+          "paragraph": "F3K.2.1",
+          "page": "42",
+          "quote": "a minimum of 5 mm in all orientations",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "onboard-gyros-variometers",
+          "title": "Gyros and variometers on board",
+          "stated": true,
+          "paragraph": "F3K.2.1",
+          "page": "42",
+          "quote": "The use of gyros and variometers onboard the model glider is not allowed.",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "ballast",
+          "title": "Ballast",
+          "stated": true,
+          "paragraph": "F3K.2.6",
+          "page": "43",
+          "quote": "Any ballast must be inside the model glider and must be fixed safely.",
+          "checkable": "information",
+          "needs": "none"
+        }
+      ],
+      "launch": {
+        "method": "hand",
+        "text": "By hand, from inside the start-and-landing field (F3K.2.1, p. 42). A launch before the start of the working time scores zero (F3K.2.4, p. 43). The rule book states no launch altitude rule."
+      },
+      "task": {
+        "working_time_s": [
+          420.0,
+          600.0,
+          900.0
+        ],
+        "landing_window_s": 30.0,
+        "flight_test_time_s": 45.0,
+        "max_wind_m_s": 8.0,
+        "min_rounds": 5,
+        "text": "Fourteen tasks A to N (F3K.11, p. 47-50), each with a working time of 7, 10 or 15 minutes and flight times capped per task (60 s to 599 s). The landing must be inside the start-and-landing field to be valid; it earns no points (F3K.6.2, F3K.7, p. 45). The landing window is 30 s after the working time (F3K.9.3, p. 45-46). Flight testing time 45 s (F3K.9.5, p. 46). Wind above 8 m/s stops a round (F3K.5, p. 44). At least five rounds of different tasks (F3K.10.1, p. 46-47)."
+      },
+      "scoring": {
+        "normalised_to": 1000.0,
+        "landing_bonus": [],
+        "discards": [],
+        "text": "Flight times up to the task cap are summed; per group the best competitor scores 1000 and the others score their share of it (F3K.9.1, p. 45). With six or more rounds the lowest round is dropped (F3K.10, p. 46)."
+      },
+      "ambiguities": [
+        "F3K.2.1 refers to the F3B nose definition for the measurement technique: the 5 mm radius is measured with the F3B template, whose figure (p. 8) shows r = 7.5 mm; the F3K template itself is not printed (extract section 9, point 11).",
+        "F3K.11.3 contains an unclear sentence on the working time of task C, and the working time of task E depends on the organiser's choice; the organiser may reduce the tasks (extract section 9, point 13)."
+      ]
+    },
+    {
+      "id": "F3F",
+      "name": "Radio Control Slope Soaring Gliders",
+      "kind": "competition",
+      "status": "official",
+      "family": "slope",
+      "document": "ciam-f3-soaring-2025",
+      "limits": [
+        {
+          "id": "surface-area",
+          "title": "Surface area",
+          "comparator": "<=",
+          "value": 150.0,
+          "unit": "dm^2",
+          "stated": true,
+          "paragraph": "F3F.1.2",
+          "page": "18",
+          "quote": "Maximum surface area 150 dm2",
+          "checkable": "information",
+          "needs": "fai_surface_area"
+        },
+        {
+          "id": "mass",
+          "title": "Flying mass",
+          "quantity": "aircraft-mass",
+          "comparator": "<=",
+          "value": 5.0,
+          "unit": "kg",
+          "stated": true,
+          "paragraph": "F3F.1.2",
+          "page": "18",
+          "quote": "Maximum flying mass 5 kg",
+          "checkable": "canon"
+        },
+        {
+          "id": "loading",
+          "title": "Wing loading",
+          "comparator": "<",
+          "value": 75.0,
+          "unit": "g/dm^2",
+          "stated": true,
+          "paragraph": "F3F.1.2",
+          "page": "18",
+          "quote": "less than 75 g/dm2",
+          "checkable": "information",
+          "needs": "fai_loading"
+        },
+        {
+          "id": "loading-min",
+          "title": "Minimum wing loading",
+          "stated": false,
+          "paragraph": "F3F.1.2",
+          "page": "18",
+          "checkable": "information"
+        },
+        {
+          "id": "wingspan",
+          "title": "Wingspan",
+          "stated": false,
+          "paragraph": "F3F.1.2",
+          "page": "18",
+          "checkable": "information"
+        },
+        {
+          "id": "nose-radius",
+          "title": "Nose radius",
+          "comparator": ">=",
+          "value": 7.5,
+          "unit": "mm",
+          "stated": true,
+          "paragraph": "F3F.1.2",
+          "page": "18",
+          "quote": "Minimum radius of fuselage nose 7.5 mm in all orientations (see template below)",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "onboard-sensed-control",
+          "title": "Onboard-sensed control",
+          "stated": true,
+          "paragraph": "F3F.1.2",
+          "page": "18",
+          "quote": "The use of any onboard-sensed data to automatically move the control surfaces or to modify the aircraft geometry is prohibited.",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "flight-data-devices",
+          "title": "Telemetry, gyro, variometer",
+          "stated": true,
+          "paragraph": "F3F.1.2",
+          "page": "18",
+          "quote": "Telemetry of signal strength at the aircraft receiver and state of the receiver battery is permitted.",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "ballast",
+          "title": "Ballast",
+          "stated": true,
+          "paragraph": "F3F.1.2",
+          "page": "18",
+          "quote": "Addition of ballast (which must be located internally in the model) and/or change of angles of setting are allowed.",
+          "checkable": "information",
+          "needs": "none"
+        }
+      ],
+      "launch": {
+        "method": "hand",
+        "text": "By hand from the starting area indicated by the organiser, within 30 s of the starter's order (F3F.1.7, p. 19); the starting area is, if possible, in the middle of the course. The time from launch to entering the speed course must not exceed 30 s; if the course is not entered, the scored flight starts when the 30 s expire (F3F.1.7, p. 19-20). A model not launched within 30 s of the starting order scores zero (F3F.1.6 g, p. 19). Preparation time is three minutes from the call to the ready box (F3F.1.7, p. 19). No propulsion rule is stated."
+      },
+      "task": {
+        "working_time_s": [],
+        "course_length_m": 100.0,
+        "legs": 10,
+        "max_wind_m_s": 25.0,
+        "min_wind_m_s": 3.0,
+        "min_rounds": 4,
+        "text": "Fly ten legs on a closed speed course of 100 m in the shortest time, from the moment the model first crosses Base A in the direction of Base B (F3F.1.8, p. 20). The course may be shorter, not less than 80 m, if irremovable obstacles require it; this does not apply to world or continental championships (F3F.1.8, p. 20). The course is laid out along the edge of the slope, Base A and Base B marked by flags, the two turning planes parallel to each other and perpendicular to the slope (F3F.1.9, p. 20; figure p. 22). A judge at each base announces the passing of any part of the intact model by a sound signal; the model must be visible to the judge at the turns (F3F.1.9, p. 20). The speed course is separated from judges and spectators by a safety plane; crossing it costs 100 points each time; contact with an object after release costs 100 points, with a person 1000 points (F3F.1.10, p. 20). After exiting the course every part of the model must pass above a horizontal plane level with the starting area within five seconds; the flight scores zero if 'any part of the model fails to pass above' it (F3F.1.6 h, p. 19). A landing outside the assigned landing area scores zero; there are no landing points (F3F.1.6 f, p. 19). A round is interrupted if the wind is below 3 m/s or above 25 m/s for at least 20 s, or deviates more than 45 degrees from a line perpendicular to the main direction of the course for at least 20 s (F3F.1.17, p. 21). Competitors may be divided into groups of equal size (plus or minus one) with at least ten competitors in a group (F3F.1.7, p. 19). Re-flights are allowed if the launch is impeded, for a collision that is not the pilot's fault, for a flight not judged, or if the climb above the start plane fails through no fault (F3F.1.5, p. 18-19)."
+      },
+      "scoring": {
+        "normalised_to": 1000.0,
+        "landing_bonus": [],
+        "discards": [
+          {
+            "rounds_at_least": 4,
+            "dropped": 1
+          },
+          {
+            "rounds_at_least": 15,
+            "dropped": 2
+          }
+        ],
+        "text": "The result of a flight is the time in seconds and hundredths (F3F.1.12, p. 20). Round score Ri = 1000 x Tw / Ti, with Ti the competitor's time and Tw the time of the winner of the related group (F3F.1.12, p. 20). At least four rounds make the contest valid; the lowest round score of each competitor is discarded, and if more than fourteen rounds are flown the two lowest are discarded (F3F.1.13, p. 20-21)."
+      },
+      "ambiguities": [
+        "F3F.1.8 states where the timed flight starts (first crossing of Base A toward Base B) but not where it ends; after ten legs the model would be at Base A by counting (extract section 9, point 4).",
+        "F3F.1.2 says loading less than 75 g/dm2 while F3B says at most 75 g/dm2: a strict against a non-strict inequality (extract section 9, point 5).",
+        "F3F.1.13 says the lowest round is discarded without stating from which round count; the table enters it from the four rounds that make the contest valid.",
+        "The course dimensions of the layout figure (80-100 m, about 10 m offset, wind arrow plus or minus 45 degrees) are read from an image on p. 22, not from text (extract section 9, point 9).",
+        "The position and height of the wind measurement are left to the organiser (F3F.1.17, extract section 9, point 10)."
+      ]
+    },
+    {
+      "id": "F3J",
+      "name": "Thermal Duration Gliders",
+      "kind": "competition",
+      "status": "official",
+      "family": "thermal",
+      "document": "ciam-f3-soaring-2025",
+      "limits": [
+        {
+          "id": "surface-area",
+          "title": "Surface area",
+          "comparator": "<=",
+          "value": 150.0,
+          "unit": "dm^2",
+          "stated": true,
+          "paragraph": "F3J.1.3 a)",
+          "page": "32",
+          "quote": "Maximum Surface Area 150 dm2",
+          "checkable": "information",
+          "needs": "fai_surface_area"
+        },
+        {
+          "id": "mass",
+          "title": "Flying mass",
+          "quantity": "aircraft-mass",
+          "comparator": "<=",
+          "value": 5.0,
+          "unit": "kg",
+          "stated": true,
+          "paragraph": "F3J.1.3 a)",
+          "page": "32",
+          "quote": "Maximum Flying Mass 5 kg",
+          "checkable": "canon"
+        },
+        {
+          "id": "loading",
+          "title": "Wing loading",
+          "comparator": "between",
+          "min": 20.0,
+          "max": 75.0,
+          "unit": "g/dm^2",
+          "stated": true,
+          "paragraph": "F3J.1.3 a)",
+          "page": "32",
+          "quote": "Loading 20 to 75 g/dm2",
+          "checkable": "information",
+          "needs": "fai_loading"
+        },
+        {
+          "id": "wingspan",
+          "title": "Wingspan",
+          "stated": false,
+          "paragraph": "F3J.1.3",
+          "page": "32",
+          "checkable": "information"
+        },
+        {
+          "id": "nose-radius",
+          "title": "Nose radius",
+          "comparator": ">=",
+          "value": 7.5,
+          "unit": "mm",
+          "stated": true,
+          "paragraph": "F3J.1.3 a)",
+          "page": "32",
+          "quote": "Minimum radius of fuselage nose 7.5 mm",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "ballast",
+          "title": "Ballast",
+          "stated": true,
+          "paragraph": "F3J.1.3 g)",
+          "page": "32",
+          "quote": "All ballast must be carried internally and fastened securely within the airframe.",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "onboard-sensed-control",
+          "title": "Onboard-sensed control",
+          "stated": true,
+          "paragraph": "F3J.1.1",
+          "page": "32",
+          "quote": "The use of any onboard-sensed data to automatically move the control surfaces or to modify the aircraft geometry is prohibited.",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "flight-data-devices",
+          "title": "Telemetry and flight-data devices",
+          "stated": true,
+          "paragraph": "F3J.1.3 c)",
+          "page": "32",
+          "quote": "Telemetry of signal strength",
+          "checkable": "information",
+          "needs": "none"
+        }
+      ],
+      "launch": {
+        "method": "winch or hand-held towline",
+        "text": "Launch by hand-held towline or winch (F3J.8.2, p. 36). Winch: electric, a single serial-production starter motor, a 12-volt lead/acid battery, no electronics between battery and motor, total resistance at least 23.0 milliohms, upwind turnaround no more than 130 m from the winch, pulley axis at most 0.5 m high, towline non-metallic with a pennant of at least 5 dm2 (F3J.8.2 a) to s), p. 36-37). Hand towline: length at most 150 m under a tension of 20 N (F3J.8.7 c), d), p. 38). No launch altitude rule is stated; the line length limits it. The launch is made in a marked corridor 6 m wide, as far as possible against the wind (F3J.2.2 a), F3J.8.1, p. 33, 36)."
+      },
+      "task": {
+        "working_time_s": [
+          600.0,
+          900.0
+        ],
+        "max_wind_m_s": 12.0,
+        "min_rounds": 4,
+        "text": "Qualification working time is exactly ten minutes with signals at 8 min and at the end, preparation five minutes (F3J.6.2, p. 35); the fly-off working time is fifteen minutes with signals at 13 and 15 min (F3J.11.1, F3J.11.2, p. 40), fly-off with at least nine competitors in a group and at least two fly-off rounds. Attempts are unlimited during the working time and the last flight counts; an attempt is a model that left the hand under the pull of the towline (F3J.3.1 b) to d), p. 34). Flight time runs from release from the launching device until first ground contact or the end of the working time, recorded to one decimal (F3J.10.1, F3J.10.2, p. 39); the end of the working time is therefore the target time. The flight scores zero if no part of the model comes to rest within 75 m of the centre of the designated landing circle (F3J.5.1 e), p. 35). Landing spots are at least 30 m downwind of the launch corridor (F3J.2.2 b), p. 33). Wind: maximum 12 m/s two metres above ground at the centre of the launch corridor, measured three times for at least 20 s within five minutes; no minimum is stated (F3J.12, p. 40). At least four qualification rounds (F3J.3.1 a), p. 33). Overflying the end of the working time costs 30 points up to one minute and scores zero beyond one minute; no landing bonus after overflying (F3J.10.3, F3J.10.4, F3J.10.9, p. 39-40). Penalties: safety area contact with an object 300, with a person 1000; towline not removed within 30 s 100 (F3J.2.4, F3J.8.3 b), p. 33, 37)."
+      },
+      "scoring": {
+        "normalised_to": 1000.0,
+        "landing_bonus_max": 100.0,
+        "landing_bonus": [
+          {
+            "up_to_m": 0.2,
+            "points": 100.0
+          },
+          {
+            "up_to_m": 0.4,
+            "points": 99.0
+          },
+          {
+            "up_to_m": 0.6,
+            "points": 98.0
+          },
+          {
+            "up_to_m": 0.8,
+            "points": 97.0
+          },
+          {
+            "up_to_m": 1.0,
+            "points": 96.0
+          },
+          {
+            "up_to_m": 1.2,
+            "points": 95.0
+          },
+          {
+            "up_to_m": 1.4,
+            "points": 94.0
+          },
+          {
+            "up_to_m": 1.6,
+            "points": 93.0
+          },
+          {
+            "up_to_m": 1.8,
+            "points": 92.0
+          },
+          {
+            "up_to_m": 2.0,
+            "points": 91.0
+          },
+          {
+            "up_to_m": 3.0,
+            "points": 90.0
+          },
+          {
+            "up_to_m": 4.0,
+            "points": 85.0
+          },
+          {
+            "up_to_m": 5.0,
+            "points": 80.0
+          },
+          {
+            "up_to_m": 6.0,
+            "points": 75.0
+          },
+          {
+            "up_to_m": 7.0,
+            "points": 70.0
+          },
+          {
+            "up_to_m": 8.0,
+            "points": 65.0
+          },
+          {
+            "up_to_m": 9.0,
+            "points": 60.0
+          },
+          {
+            "up_to_m": 10.0,
+            "points": 55.0
+          },
+          {
+            "up_to_m": 11.0,
+            "points": 50.0
+          },
+          {
+            "up_to_m": 12.0,
+            "points": 45.0
+          },
+          {
+            "up_to_m": 13.0,
+            "points": 40.0
+          },
+          {
+            "up_to_m": 14.0,
+            "points": 35.0
+          },
+          {
+            "up_to_m": 15.0,
+            "points": 30.0
+          }
+        ],
+        "landing_bonus_beyond_points": 0.0,
+        "discards": [
+          {
+            "rounds_at_least": 8,
+            "dropped": 1
+          }
+        ],
+        "text": "Flight points plus landing bonus minus penalties; the group winner scores 1000 and the others their own score multiplied by 1000 and divided by the highest total of the group, truncated to one decimal (F3J.10.10, F3J.10.11, p. 40). The landing bonus is by the distance of the nose at rest from the spot, up to the distance given in the table, and 0 over 15 m (F3J.10.5, F3J.10.6, p. 39). If more than seven qualification rounds are flown the lowest score is discarded (F3J.3.1 a), p. 33). The flight points per second are not stated."
+      },
+      "ambiguities": [
+        "The flight points per second are never stated; F3J.10.10 only says flight points (extract section 9, point 3); the field points_per_second is empty on purpose.",
+        "The start height is not measured in F3J; there is no start-height deduction.",
+        "The 75 m landing validity (F3J.5.1 e) and the landing bonus (F3J.10.5) are two different circles of the rule book: a landing beyond 15 m scores no bonus, beyond 75 m no flight."
+      ]
+    },
+    {
+      "id": "F3L",
+      "name": "Thermal Gliders RES",
+      "kind": "competition",
+      "status": "provisional",
+      "family": "thermal",
+      "document": "ciam-f3-soaring-2025",
+      "limits": [
+        {
+          "id": "wingspan",
+          "title": "Wingspan",
+          "quantity": "wing-span",
+          "comparator": "<=",
+          "value": 2.0,
+          "unit": "m",
+          "stated": true,
+          "paragraph": "F3L.1",
+          "page": "51",
+          "quote": "maximum two (2) metre span",
+          "checkable": "canon"
+        },
+        {
+          "id": "surface-area",
+          "title": "Surface area",
+          "stated": false,
+          "paragraph": "F3L.1",
+          "page": "51",
+          "checkable": "information"
+        },
+        {
+          "id": "mass",
+          "title": "Flying mass",
+          "stated": false,
+          "paragraph": "F3L.1",
+          "page": "51",
+          "checkable": "information"
+        },
+        {
+          "id": "loading",
+          "title": "Wing loading",
+          "stated": false,
+          "paragraph": "F3L.1",
+          "page": "51",
+          "checkable": "information"
+        },
+        {
+          "id": "nose-radius",
+          "title": "Nose radius",
+          "comparator": ">=",
+          "value": 5.0,
+          "unit": "mm",
+          "stated": true,
+          "paragraph": "F3L.3.2",
+          "page": "51-52",
+          "quote": "a fuselage nose with a radius less than 5 mm",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "control-functions",
+          "title": "Control functions",
+          "stated": true,
+          "paragraph": "F3L.1",
+          "page": "51",
+          "quote": "controlled only by rudder, elevator and spoiler(s)",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "spoiler-trailing-edge-distance",
+          "title": "Distance from the rear edge of the spoilers to the trailing edge",
+          "comparator": ">=",
+          "value": 50.0,
+          "unit": "mm",
+          "stated": true,
+          "paragraph": "F3L.3.1 d)",
+          "page": "51",
+          "quote": "The distance between the rear edge of the spoilers and the trailing edge must be at least 5 cm.",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "construction",
+          "title": "Wooden construction",
+          "stated": true,
+          "paragraph": "F3L.3.1 a) to c)",
+          "page": "51",
+          "quote": "All parts must be made from wood except for leading-edge, spar(s) and joiners of the wing panels",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "ballast",
+          "title": "Ballast",
+          "stated": true,
+          "paragraph": "F3L.3.2 d)",
+          "page": "52",
+          "quote": "ballast not internal and fastened",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "telemetry",
+          "title": "Telemetry",
+          "stated": true,
+          "paragraph": "F3L.3.2",
+          "page": "51-52",
+          "quote": "radio signal strength, receiver temperature and battery voltage. No variometer permitted",
+          "checkable": "information",
+          "needs": "none"
+        }
+      ],
+      "launch": {
+        "method": "hi-start",
+        "text": "Hi-start: rubber tube 15 plus or minus 0.2 m, nylon towline 100 plus or minus 1 m, minimum diameter 0.7 mm, with a pennant; the organiser provides identical hi-starts (F3L.7 a), b), p. 53; F3L.5 b), p. 52). The pull shall not exceed 40 N when extended to 45 m and shall be at least 27.5 N at 45 m (F3L.7 c), p. 53). The organiser may shorten the towlines if the site is too small, with a suitable reduction of working and flight time (F3L.7 d), e), p. 53). The tow hook is at most 5 mm wide and 15 mm high and is not released or adjusted by radio (F3L.3.1 h), p. 51). No propulsion (F3L.2, p. 51)."
+      },
+      "task": {
+        "working_time_s": [
+          540.0
+        ],
+        "target_time_s": 360.0,
+        "max_wind_m_s": 8.0,
+        "min_rounds": 4,
+        "text": "Maximum flight time six minutes (360 s) within nine minutes (540 s) of working time (F3L.11.1, p. 54). At least four official flights; attempts are unlimited in the working time and the last flight counts; an attempt begins when the model leaves the hand under the tension of the hi-start (F3L.8, p. 53). A flight longer than 360 s has the overflying time deducted from six minutes (F3L.11.1, p. 54). Wind: the contest is interrupted if the wind is continuously stronger than 8 m/s at two metres for at least one minute (F3L.6, p. 52-53). The landing bonus is measured from the nose to the assigned spot; no bonus if the nose sticks into the ground with the tail not resting, parts are shed on landing, the model is not airworthy after landing, the working time is overflown or the model is touched before measurement (F3L.11.2, F3L.10 d), p. 54). A model resting outside the landing boundary or overflying the working time by more than 30 s scores zero for the round (F3L.11.2, p. 54-55)."
+      },
+      "scoring": {
+        "normalised_to": 1000.0,
+        "points_per_second": 2.0,
+        "landing_bonus_max": 100.0,
+        "landing_bonus": [
+          {
+            "up_to_m": 0.2,
+            "points": 100.0
+          },
+          {
+            "up_to_m": 0.4,
+            "points": 99.0
+          },
+          {
+            "up_to_m": 0.6,
+            "points": 98.0
+          },
+          {
+            "up_to_m": 0.8,
+            "points": 97.0
+          },
+          {
+            "up_to_m": 1.0,
+            "points": 96.0
+          },
+          {
+            "up_to_m": 1.2,
+            "points": 95.0
+          },
+          {
+            "up_to_m": 1.4,
+            "points": 94.0
+          },
+          {
+            "up_to_m": 1.6,
+            "points": 93.0
+          },
+          {
+            "up_to_m": 1.8,
+            "points": 92.0
+          },
+          {
+            "up_to_m": 2.0,
+            "points": 91.0
+          },
+          {
+            "up_to_m": 3.0,
+            "points": 90.0
+          },
+          {
+            "up_to_m": 4.0,
+            "points": 85.0
+          },
+          {
+            "up_to_m": 5.0,
+            "points": 80.0
+          },
+          {
+            "up_to_m": 6.0,
+            "points": 75.0
+          },
+          {
+            "up_to_m": 7.0,
+            "points": 70.0
+          },
+          {
+            "up_to_m": 8.0,
+            "points": 65.0
+          },
+          {
+            "up_to_m": 9.0,
+            "points": 60.0
+          },
+          {
+            "up_to_m": 10.0,
+            "points": 55.0
+          },
+          {
+            "up_to_m": 11.0,
+            "points": 50.0
+          },
+          {
+            "up_to_m": 12.0,
+            "points": 45.0
+          },
+          {
+            "up_to_m": 13.0,
+            "points": 40.0
+          },
+          {
+            "up_to_m": 14.0,
+            "points": 35.0
+          },
+          {
+            "up_to_m": 15.0,
+            "points": 30.0
+          }
+        ],
+        "landing_bonus_beyond_points": 0.0,
+        "discards": [
+          {
+            "rounds_at_least": 5,
+            "dropped": 1
+          }
+        ],
+        "text": "Two points per second of flight time, recorded in full seconds; the highest raw score of the group is 1000, the others proportional (F3L.11.1, F3L.11.3, p. 54-55). The landing bonus table is the one of F3J (F3L.11.2, p. 54). At least four qualifying rounds; with more than four the lowest is discarded; fly-off of at least two rounds (F3L.4 a), p. 52)."
+      },
+      "ambiguities": [
+        "F3L is marked provisional (p. 51). It states no surface area, mass or loading limit, only the span; whether the CIAM General Rules B.1.3 defaults apply is not said in the F3L text (extract section 9, point 1); the three limits are entered as not stated.",
+        "F3L internal references still use the old numbering 5.L.x (extract section 9, point 2)."
+      ]
+    },
+    {
+      "id": "F3B",
+      "name": "Multi-Task Gliders",
+      "kind": "competition",
+      "status": "official",
+      "document": "ciam-f3-soaring-2025",
+      "limits": [
+        {
+          "id": "surface-area",
+          "title": "Surface area",
+          "comparator": "<=",
+          "value": 150.0,
+          "unit": "dm^2",
+          "stated": true,
+          "paragraph": "F3B.1.3 a)",
+          "page": "8",
+          "quote": "Maximum surface area 150 dm2",
+          "checkable": "information",
+          "needs": "fai_surface_area"
+        },
+        {
+          "id": "mass",
+          "title": "Flying mass",
+          "quantity": "aircraft-mass",
+          "comparator": "<=",
+          "value": 5.0,
+          "unit": "kg",
+          "stated": true,
+          "paragraph": "F3B.1.3 a)",
+          "page": "8",
+          "quote": "Maximum flying mass 5 kg",
+          "checkable": "canon"
+        },
+        {
+          "id": "loading",
+          "title": "Wing loading",
+          "comparator": "<=",
+          "value": 75.0,
+          "unit": "g/dm^2",
+          "stated": true,
+          "paragraph": "F3B.1.3 a)",
+          "page": "8",
+          "quote": "<= 75 g/dm2",
+          "checkable": "information",
+          "needs": "fai_loading"
+        },
+        {
+          "id": "wingspan",
+          "title": "Wingspan",
+          "stated": false,
+          "paragraph": "F3B.1.3",
+          "page": "8",
+          "checkable": "information"
+        },
+        {
+          "id": "nose-radius",
+          "title": "Nose radius",
+          "comparator": ">=",
+          "value": 7.5,
+          "unit": "mm",
+          "stated": true,
+          "paragraph": "F3B.1.3 a)",
+          "page": "8",
+          "quote": "Minimum radius of fuselage nose 7.5 mm (see template)",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "turbulators",
+          "title": "Turbulators",
+          "stated": true,
+          "paragraph": "F3B.1.3 g)",
+          "page": "9",
+          "quote": "The use of turbulators to influence the air flow at the wings is forbidden.",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "onboard-sensed-control",
+          "title": "Onboard-sensed control",
+          "stated": true,
+          "paragraph": "F3B.1.3 d)",
+          "page": "8-9",
+          "quote": "use of any onboard-sensed data to automatically move the control surfaces",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "ballast",
+          "title": "Ballast",
+          "stated": true,
+          "paragraph": "F3B.2.1 c)",
+          "page": "12",
+          "quote": "must be internal and the model must still conform",
+          "checkable": "information",
+          "needs": "none"
+        }
+      ],
+      "launch": {
+        "method": "electric winch",
+        "text": "Electric winch: a single serial starter motor, a 12 V lead/acid battery, total resistance at least 23.0 milliohms, turnaround no more than 200 m from the winch, pulley axis at most 0.5 m high, release within about 3 m of the winch, towline non-metallic with a 5 dm2 pennant (F3B.2.2, p. 12-13)."
+      },
+      "task": {
+        "working_time_s": [],
+        "course_length_m": 150.0,
+        "text": "Three tasks flown on one model. Task A, duration: complete within 12 min including the tow; one point for each full second from release until at rest on the landing area, maximum 600 s, one point deducted per second above 600; zero if not landed on the landing area (F3B.2.3 a) to c), p. 13-14). Task B, distance: 7 min including the tow, 4 min of flight time starting at the first crossing of Base A toward Base B, as many legs of 150 m as possible, only full legs counted, then land on the defined landing area, otherwise zero (F3B.2.4, p. 14). Task C, speed: 4 min including the tow, start at Base A within one minute after release, four legs on a 150 m course in the shortest time, time to 1/100 s, zero if the model comes to rest before completing the task or does not land on the landing area (F3B.2.5, p. 15). Wind: maximum 12 m/s (three times for at least 20 s in five minutes at 2 m); no minimum stated (F3B.1.11 a), p. 11)."
+      },
+      "scoring": {
+        "normalised_to": 1000.0,
+        "landing_bonus_max": 100.0,
+        "landing_bonus": [
+          {
+            "up_to_m": 1.0,
+            "points": 100.0
+          },
+          {
+            "up_to_m": 2.0,
+            "points": 95.0
+          },
+          {
+            "up_to_m": 3.0,
+            "points": 90.0
+          },
+          {
+            "up_to_m": 4.0,
+            "points": 85.0
+          },
+          {
+            "up_to_m": 5.0,
+            "points": 80.0
+          },
+          {
+            "up_to_m": 6.0,
+            "points": 75.0
+          },
+          {
+            "up_to_m": 7.0,
+            "points": 70.0
+          },
+          {
+            "up_to_m": 8.0,
+            "points": 65.0
+          },
+          {
+            "up_to_m": 9.0,
+            "points": 60.0
+          },
+          {
+            "up_to_m": 10.0,
+            "points": 55.0
+          },
+          {
+            "up_to_m": 11.0,
+            "points": 50.0
+          },
+          {
+            "up_to_m": 12.0,
+            "points": 45.0
+          },
+          {
+            "up_to_m": 13.0,
+            "points": 40.0
+          },
+          {
+            "up_to_m": 14.0,
+            "points": 35.0
+          },
+          {
+            "up_to_m": 15.0,
+            "points": 30.0
+          }
+        ],
+        "landing_bonus_beyond_points": 0.0,
+        "discards": [],
+        "text": "Per task the group winner receives 1000: A = 1000 x P1/PW, B = 1000 x D1/DW (distance), C = 1000 x TW/T1 (time); the round total is the sum of the partial scores; if more than five rounds are flown, the lowest partial score of each task is omitted (F3B.2.6 to F3B.2.8, p. 15-16). The landing bonus table is the one of task A: distance of the nose at rest from the spot, rounded to the next higher metre, no bonus if the flight time exceeds 630 s (F3B.2.3 d), p. 14)."
+      },
+      "ambiguities": [
+        "The landing bonus table and the 150 m course length belong to different tasks of the same class (A and B or C); the typed fields give the numbers, the text says which task they belong to."
+      ]
+    },
+    {
+      "id": "F3G",
+      "name": "Multi-Task Gliders with Electric Motor",
+      "kind": "competition",
+      "status": "official",
+      "family": "electric_glider",
+      "document": "ciam-f3-soaring-2025",
+      "limits": [
+        {
+          "id": "wingspan",
+          "title": "Minimum wingspan",
+          "quantity": "wing-span",
+          "comparator": ">=",
+          "value": 2.8,
+          "unit": "m",
+          "stated": true,
+          "paragraph": "F3G.1.2",
+          "page": "23",
+          "quote": "min wingspan 2.8 m",
+          "checkable": "canon"
+        },
+        {
+          "id": "mass",
+          "title": "Flight mass",
+          "quantity": "aircraft-mass",
+          "comparator": "<=",
+          "value": 5.0,
+          "unit": "kg",
+          "stated": true,
+          "paragraph": "F3G.1.2",
+          "page": "23",
+          "quote": "max flight mass 5 kg",
+          "checkable": "canon"
+        },
+        {
+          "id": "loading",
+          "title": "Wing loading",
+          "comparator": "between",
+          "min": 35.0,
+          "max": 75.0,
+          "unit": "g/dm^2",
+          "stated": true,
+          "paragraph": "F3G.1.2",
+          "page": "23",
+          "quote": "min loading 35 g/dm2; max loading 75 g/dm2",
+          "checkable": "information",
+          "needs": "fai_loading"
+        },
+        {
+          "id": "surface-area",
+          "title": "Surface area",
+          "stated": false,
+          "paragraph": "F3G.1.2",
+          "page": "23",
+          "checkable": "information"
+        },
+        {
+          "id": "energy",
+          "title": "Maximum energy",
+          "comparator": "<=",
+          "value": 351.0,
+          "unit": "W*min",
+          "stated": true,
+          "paragraph": "F3G.1.2",
+          "page": "23",
+          "quote": "Maximum energy 350 + 1 Wmin",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "motor-run-time",
+          "title": "Maximum run-time of the motor",
+          "comparator": "<=",
+          "value": 30.1,
+          "unit": "s",
+          "stated": true,
+          "paragraph": "F3G.1.2",
+          "page": "23",
+          "quote": "Maximum run-time of the motor 30 + 0,1 s",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "battery-voltage",
+          "title": "Battery voltage",
+          "comparator": "<=",
+          "value": 42.0,
+          "unit": "V",
+          "stated": true,
+          "paragraph": "F3G.1.2",
+          "page": "23",
+          "quote": "(U <= 42 Volt)",
+          "checkable": "information",
+          "needs": "no_load_voltage"
+        },
+        {
+          "id": "nose-radius",
+          "title": "Nose or spinner radius",
+          "comparator": ">=",
+          "value": 6.0,
+          "unit": "mm",
+          "stated": true,
+          "paragraph": "F3G.1.2",
+          "page": "23",
+          "quote": "6 mm (not applicable with an air-inlet spinner, d >= 6 mm)",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "logger",
+          "title": "Approved logger",
+          "stated": true,
+          "paragraph": "F3G.1.3",
+          "page": "23-24",
+          "quote": "motor stops after 30.1 s or 351 Wmin; exceeding: 1000 points",
+          "checkable": "information",
+          "needs": "none"
+        }
+      ],
+      "launch": {
+        "method": "hand",
+        "motor_run_max_s": 30.1,
+        "energy_limit_wmin": 351.0,
+        "text": "Hand launch; no start carriage, no catapult; the model may not be caught (F3G.2.2, p. 27). Each model carries an approved logger recording altitude, voltage and current; the motor stops after 30.1 s or 351 Wmin; exceeding costs 1000 points (F3G.1.3, p. 23-24)."
+      },
+      "task": {
+        "working_time_s": [],
+        "course_length_m": 150.0,
+        "max_wind_m_s": 12.0,
+        "text": "Task A, duration: 12 min, 600 s maximum; task B, distance: 150 m legs, 4 min, at least 40 s from motor on to Base A; task C, speed: four legs, 3 min, 90 s to reach Base A (F3G.2.3 to F3G.2.5, p. 27-30). Wind maximum 12 m/s (F3G.1.12, p. 26)."
+      },
+      "scoring": {
+        "normalised_to": 1000.0,
+        "landing_bonus_max": 100.0,
+        "landing_bonus": [
+          {
+            "up_to_m": 1.0,
+            "points": 100.0
+          },
+          {
+            "up_to_m": 2.0,
+            "points": 95.0
+          },
+          {
+            "up_to_m": 3.0,
+            "points": 90.0
+          },
+          {
+            "up_to_m": 4.0,
+            "points": 85.0
+          },
+          {
+            "up_to_m": 5.0,
+            "points": 80.0
+          },
+          {
+            "up_to_m": 6.0,
+            "points": 75.0
+          },
+          {
+            "up_to_m": 7.0,
+            "points": 70.0
+          },
+          {
+            "up_to_m": 8.0,
+            "points": 65.0
+          },
+          {
+            "up_to_m": 9.0,
+            "points": 60.0
+          },
+          {
+            "up_to_m": 10.0,
+            "points": 55.0
+          },
+          {
+            "up_to_m": 11.0,
+            "points": 50.0
+          },
+          {
+            "up_to_m": 12.0,
+            "points": 45.0
+          },
+          {
+            "up_to_m": 13.0,
+            "points": 40.0
+          },
+          {
+            "up_to_m": 14.0,
+            "points": 35.0
+          },
+          {
+            "up_to_m": 15.0,
+            "points": 30.0
+          }
+        ],
+        "landing_bonus_beyond_points": 0.0,
+        "start_height_deduction": {
+          "unit": "s",
+          "points_per_m": 0.5,
+          "breakpoint_m": 250.0,
+          "points_per_m_above": 3.0
+        },
+        "discards": [],
+        "text": "Task A: start-height deduction 0.5 s per metre up to 250 m and 3 s per metre above (F3G.2.3, p. 27-30), landing bonus table as F3B. Partial scores are normalised to 1000 as in F3B (F3G.2.6, p. 30)."
+      },
+      "ambiguities": [
+        "The volume revision table says F3G was promoted to official (p. 4) while the CIAM General Rules B.1.2.3 list it as provisional (p. 19); F3G is also missing from C.10.1 (extract section 9, point 7). The table follows the volume: official.",
+        "The start-height deduction is given in seconds per metre; the unit is kept as the source states it.",
+        "The surface area of F3G is not stated."
+      ]
+    },
+    {
+      "id": "F5J",
+      "name": "Electric Powered Thermal Duration Gliders",
+      "kind": "competition",
+      "status": "official",
+      "family": "thermal",
+      "document": "ciam-f5-electric-2025",
+      "limits": [
+        {
+          "id": "surface-area",
+          "title": "Surface area",
+          "comparator": "<=",
+          "value": 150.0,
+          "unit": "dm^2",
+          "stated": true,
+          "paragraph": "5.5.11.1.3 a)",
+          "page": "21",
+          "quote": "150 dm2",
+          "checkable": "information",
+          "needs": "fai_surface_area"
+        },
+        {
+          "id": "mass",
+          "title": "Flying mass",
+          "quantity": "aircraft-mass",
+          "comparator": "<=",
+          "value": 5.0,
+          "unit": "kg",
+          "stated": true,
+          "paragraph": "5.5.11.1.3 a)",
+          "page": "21",
+          "quote": "5 kg",
+          "checkable": "canon"
+        },
+        {
+          "id": "wingspan",
+          "title": "Wingspan",
+          "quantity": "wing-span",
+          "comparator": "<=",
+          "value": 4.0,
+          "unit": "m",
+          "stated": true,
+          "paragraph": "5.5.11.1.3 a)",
+          "page": "21",
+          "quote": "4 m",
+          "checkable": "canon"
+        },
+        {
+          "id": "loading",
+          "title": "Wing loading",
+          "comparator": "between",
+          "min": 12.0,
+          "max": 75.0,
+          "unit": "g/dm^2",
+          "stated": true,
+          "paragraph": "5.5.11.1.3 a)",
+          "page": "21",
+          "quote": "12 to 75 g/dm2",
+          "checkable": "information",
+          "needs": "fai_loading"
+        },
+        {
+          "id": "wingspan-min",
+          "title": "Minimum wingspan",
+          "stated": false,
+          "paragraph": "5.5.11.1.3",
+          "page": "21",
+          "checkable": "information"
+        },
+        {
+          "id": "mass-min",
+          "title": "Minimum flying mass",
+          "stated": false,
+          "paragraph": "5.5.11.1.3",
+          "page": "21",
+          "checkable": "information"
+        },
+        {
+          "id": "nose-radius",
+          "title": "Nose radius",
+          "stated": false,
+          "paragraph": "5.5.11.1.3",
+          "page": "21",
+          "checkable": "information"
+        },
+        {
+          "id": "battery",
+          "title": "Battery cells, voltage and mass",
+          "stated": false,
+          "paragraph": "5.5.11.1.3 a)",
+          "page": "21",
+          "checkable": "information"
+        },
+        {
+          "id": "motor-run",
+          "title": "Motor run",
+          "comparator": "<=",
+          "value": 30.0,
+          "unit": "s",
+          "stated": true,
+          "paragraph": "5.5.11.1.3 h) ii)",
+          "page": "22",
+          "quote": "a single continuous run not exceeding 30 seconds",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "ballast",
+          "title": "Ballast",
+          "stated": true,
+          "paragraph": "5.5.11.1.3 f)",
+          "page": "22",
+          "quote": "All ballast must be carried internally and fastened securely within the airframe",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "stability-systems",
+          "title": "Stability systems",
+          "stated": true,
+          "paragraph": "5.5.11.1.1",
+          "page": "21",
+          "quote": "Stability systems as allowed in the F5 General Rules 5.5.1.3.e are prohibited",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "altimeter-motor-run-timer",
+          "title": "Altimeter and motor run timer",
+          "stated": true,
+          "paragraph": "5.5.11.1.3 h)",
+          "page": "22",
+          "quote": "each model must have an approved AMRT",
+          "checkable": "information",
+          "needs": "none"
+        }
+      ],
+      "launch": {
+        "method": "hand launch with the motor running",
+        "motor_run_max_s": 30.0,
+        "text": "The attempt begins when the model is released with the motor running by the competitor or a helper (5.5.11.5 b), c), p. 23). The motor makes a single continuous run of at most 30 s, limited by the AMRT (5.5.11.1.3 h) ii), p. 22). The AMRT is initialised at ground level on the launch spot (5.5.11.10 a), p. 25). The start height is the maximum height above the ground-level reference from motor start to 10 s after motor stop, truncated to whole metres (5.5.11.1.3 h) i), 5.5.11.12 d), p. 22, 26). Motor before the start signal costs 100 points; launch direction set by the Contest Director, breach 100 points; the launch is straight ahead for at least 3 s with the motor running, breach 100 points (5.5.11.10 b), c), e), p. 25). The launch is within 2 m of the starting position mark in the access corridor, else the attempt is annulled (5.5.11.10 d), p. 25). A restart of the motor shows no start height and the flight is zero (5.5.11.1.3 h) iii), 5.5.11.7, p. 22, 24)."
+      },
+      "task": {
+        "working_time_s": [
+          600.0,
+          900.0
+        ],
+        "target_time_s": 600.0,
+        "min_rounds": 4,
+        "text": "Working time exactly ten minutes per group in qualifying rounds, fifteen minutes in fly-offs (5.5.11.8.2 b), 5.5.11.13 e), p. 25, 27); signals at start, at 8 min, the final 10 s countdown and the end; preparation five minutes before the group's working time (5.5.11.8.2, p. 25). The flight time scores up to the working time, caps 600 s (preliminary rounds) or 900 s (fly-off) (5.5.11.12 c), p. 26). Landing on the competitor's own spot; the nose must rest within 75 m of the spot centre or the flight is cancelled (5.5.11.11, 5.5.11.7 d), p. 25, 24). The landing bonus counts only if the working time is not overflown; overflying it by more than one minute scores zero (5.5.11.12 g), k), p. 26). Flight timing runs from release to first ground contact, first contact with any object touching the ground, or the end of the working time, truncated to whole seconds (5.5.11.12 a), b), p. 26). At least four qualification rounds; groups of at least six competitors (5.5.11.5 a), 5.5.11.8.1 a), p. 23-24). A weather or wind limit is not stated. Safety: infringement of the Contest Director's safety area 300 points, landing in the access corridor 300, contact with a person in the corridor 1000 (5.5.11.4 c) to e), p. 23). Fly-off: 30 % of the competitors (rounded down) with the highest aggregates, at least 6 and at most 14; three or four fly-off rounds (5.5.11.13 b) to h), p. 27)."
+      },
+      "scoring": {
+        "normalised_to": 1000.0,
+        "points_per_second": 1.0,
+        "landing_bonus_max": 50.0,
+        "landing_bonus": [
+          {
+            "up_to_m": 1.0,
+            "points": 50.0
+          },
+          {
+            "up_to_m": 2.0,
+            "points": 45.0
+          },
+          {
+            "up_to_m": 3.0,
+            "points": 40.0
+          },
+          {
+            "up_to_m": 4.0,
+            "points": 35.0
+          },
+          {
+            "up_to_m": 5.0,
+            "points": 30.0
+          },
+          {
+            "up_to_m": 6.0,
+            "points": 25.0
+          },
+          {
+            "up_to_m": 7.0,
+            "points": 20.0
+          },
+          {
+            "up_to_m": 8.0,
+            "points": 15.0
+          },
+          {
+            "up_to_m": 9.0,
+            "points": 10.0
+          },
+          {
+            "up_to_m": 10.0,
+            "points": 5.0
+          }
+        ],
+        "landing_bonus_beyond_points": 0.0,
+        "start_height_deduction": {
+          "unit": "points",
+          "points_per_m": 0.5,
+          "breakpoint_m": 200.0,
+          "points_per_m_above": 3.0
+        },
+        "discards": [
+          {
+            "rounds_at_least": 5,
+            "dropped": 1
+          }
+        ],
+        "text": "One point per full second of flight within the working time, up to 600 points (preliminary rounds) or 900 points (fly-off) (5.5.11.12 c), p. 26). Each metre of the recorded start height deducts half a point up to 200 m and three points above it (5.5.11.12 e), p. 26). A negative score is recorded as zero (5.5.11.12 f), p. 26). Landing bonus by the distance of the nose at rest to the spot centre, measured by a non-elastic tape, up to the distance given in the table (5.5.11.12 h), i), p. 26); zero if the model touches the competitor, a helper or a deliberately placed obstruction, or overflies the working time (5.5.11.12 j), k), p. 26). The group winner (highest flight points plus landing bonus minus launch height deduction) scores 1000, the others their own score multiplied by 1000 and divided by the highest total of the group (5.5.11.12 l), m), p. 27). Penalties are cumulative, deducted at the end of the preliminary rounds and not carried into the fly-offs (5.5.11.12 n), p. 27). Up to four qualifying rounds all count; with more than four the lowest score is discarded (5.5.11.13 a), p. 27)."
+      },
+      "ambiguities": [
+        "5.5.11.12 e) says half a point up to 200 m and three points above it, but not whether three points apply to every metre once the start height exceeds 200 m or only to the metres above 200 m; the marginal reading is likely but not stated (extract, ambiguities).",
+        "F5J battery: 5.5.1.3 b) sends battery specifications to the class rules and F5J says any type of rechargeable batteries with no cell or voltage limit; whether the 42 V no-load limit of 5.5.1.3 a) binds F5J is not explicit.",
+        "A restart of the motor makes the result zero; the zero may be dropped only as a local rule at World Cup and Open International events, not at Category One events (5.5.11.1.3 h) iii), p. 22).",
+        "The fly-off rounds are two to four in the introductory text (p. 21) and three to four (minimum three, reducible to two in bad weather) in 5.5.11.13 d).",
+        "The AMRT firmware rules are in the EDIC volume, not in the extract."
+      ]
+    },
+    {
+      "id": "F5B",
+      "name": "Electric Powered Multi Task Gliders",
+      "kind": "competition",
+      "status": "official",
+      "document": "ciam-f5-electric-2025",
+      "limits": [
+        {
+          "id": "mass",
+          "title": "Maximum flying mass",
+          "quantity": "aircraft-mass",
+          "comparator": "<=",
+          "value": 5.0,
+          "unit": "kg",
+          "stated": true,
+          "paragraph": "5.5.1.3",
+          "page": "8",
+          "quote": "5 kg",
+          "checkable": "canon"
+        },
+        {
+          "id": "surface-area",
+          "title": "Maximum surface area",
+          "comparator": "<=",
+          "value": 150.0,
+          "unit": "dm^2",
+          "stated": true,
+          "paragraph": "5.5.1.3",
+          "page": "8",
+          "quote": "150 dm2",
+          "checkable": "information",
+          "needs": "fai_surface_area"
+        },
+        {
+          "id": "loading",
+          "title": "Wing loading",
+          "comparator": "between",
+          "min": 12.0,
+          "max": 75.0,
+          "unit": "g/dm^2",
+          "stated": true,
+          "paragraph": "5.5.1.3",
+          "page": "8",
+          "quote": "12 to 75 g/dm2",
+          "checkable": "information",
+          "needs": "fai_loading"
+        },
+        {
+          "id": "mass-without-battery-min",
+          "title": "Minimum weight without battery",
+          "comparator": ">=",
+          "value": 1000.0,
+          "unit": "g",
+          "stated": true,
+          "paragraph": "5.5.4.1 b)",
+          "page": "13",
+          "quote": "Minimum weight without battery 1000 g",
+          "checkable": "information",
+          "needs": "mass_without_battery"
+        },
+        {
+          "id": "surface-area-min",
+          "title": "Minimum surface area",
+          "comparator": ">=",
+          "value": 26.66,
+          "unit": "dm^2",
+          "stated": true,
+          "paragraph": "5.5.4.1 b)",
+          "page": "13",
+          "quote": "26.66 dm2",
+          "checkable": "information",
+          "needs": "fai_surface_area"
+        },
+        {
+          "id": "battery-mass-min",
+          "title": "Minimum weight of the battery pack",
+          "quantity": "battery-mass",
+          "comparator": ">=",
+          "value": 400.0,
+          "unit": "g",
+          "stated": true,
+          "paragraph": "5.5.4.1 b)",
+          "page": "13",
+          "quote": "Minimum weight of battery pack 400 g",
+          "checkable": "canon"
+        },
+        {
+          "id": "battery-voltage",
+          "title": "Flight battery voltage",
+          "comparator": "<=",
+          "value": 42.0,
+          "unit": "V",
+          "stated": true,
+          "paragraph": "5.5.4.1 b)",
+          "page": "13",
+          "quote": "At any point in the flight, the maximum voltage of the flight battery must not exceed 42 volts",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "energy",
+          "title": "Maximum energy in one flight",
+          "comparator": "<=",
+          "value": 1750.0,
+          "unit": "W*min",
+          "stated": true,
+          "paragraph": "5.5.4.1 b), g)",
+          "page": "13",
+          "quote": "The maximum amount of energy to be used in one flight is 1750 W*min",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "wingspan",
+          "title": "Wingspan",
+          "stated": false,
+          "paragraph": "5.5.4.1",
+          "page": "13",
+          "checkable": "information"
+        }
+      ],
+      "launch": {
+        "method": "hand launch with the motor running",
+        "energy_limit_wmin": 1750.0,
+        "text": "Starting period two minutes; the attempt starts when the model is released by the competitor or a helper; after two minutes no further launch, scored 0 (5.5.4.4 a), p. 15). Launch behind the safety line within 10 m of Base A, released from the hands without assistance, not from above normal reach (5.5.4.4 b), c), p. 15). The motor run is not capped; it costs 3 points per second; two to ten motor climbs in the distance task (5.5.4.5 a), 5.5.4.6 d), p. 15-16). No altimeter; start height is not measured."
+      },
+      "task": {
+        "working_time_s": [
+          200.0,
+          600.0
+        ],
+        "course_length_m": 150.0,
+        "text": "Course of two vertical planes (Base A, Base B) at a distance of 150 m with an endless safety plane perpendicular (5.5.4.2 a), p. 14). Distance task: begins at the hand launch and ends after 200 s; at least two and at most ten climbs with the motor running; legs counted from the first crossing of Base A toward Base B after motor stop (5.5.4.5 a) to c), p. 15). Duration and landing task: within 600 s from the audio signal that follows the 200 s distance task (5.5.4.5 f), 5.5.4.6 a), p. 15). Landing circles of 30, 20 and 10 m diameter (5.5.4.2 b), p. 14). Any part of the model on the forbidden side of the safety plane gives zero for the whole flight (5.5.4.5 d), p. 15). A wind or weather limit is not stated. Flights: minimum two, maximum eight (5.5.4.1 a), p. 13)."
+      },
+      "scoring": {
+        "normalised_to": 1000.0,
+        "landing_bonus_max": 30.0,
+        "landing_bonus": [],
+        "discards": [
+          {
+            "rounds_at_least": 4,
+            "dropped": 1
+          }
+        ],
+        "text": "Distance: 10 points per completed leg; if no leg after either of the first two climbs, 30 points are deducted from the task (5.5.4.5 f), p. 15). Duration: one point for each full second flying, 3 points deducted for each second of motor running time, one point deducted for each second above 600 s (5.5.4.6 d), e), p. 16). Landing bonus: rest in the 30 m circle 10 points, in the 20 m circle 20, in the 10 m circle 30, measured from the circle centre to the nose; none if the landing is more than 630 s after the start of the task (5.5.4.6 f), g), p. 16). Energy over 1750 W*min costs 1 point per 3 W*min (5.5.4.1 b), p. 13). Round score P = 1000 x individual points / points of the best competitor, to one decimal (5.5.4.3 b), p. 14). If more than three flights are flown the lowest score is discarded (5.5.4.1 a), p. 13)."
+      },
+      "ambiguities": [
+        "The maximum number of equivalent cells in series has no number printed in 5.5.4.1 b); the 42 V limit stands in its place.",
+        "F5B has no maximum mass, area or loading of its own; the table enters the general F5 values of 5.5.1.3 as the extract does (5.5.4.1, 5.5.1.3).",
+        "The penalty paragraph 5.5.1.5 c) names the class letters F5B and one more that are cut off in the source; F5B has two paragraphs numbered 5.5.4.2.",
+        "The minimum mass of F5B is without battery, the one of F5F is ready to fly; F5F says same rules as F5B except, so the two are not on the same basis."
+      ]
+    },
+    {
+      "id": "F5K",
+      "name": "Thermal Duration Gliders for Multiple Task Competition with Electric Motor and AMRT",
+      "kind": "competition",
+      "status": "provisional",
+      "family": "throw_glider",
+      "document": "ciam-f5-electric-2025",
+      "limits": [
+        {
+          "id": "wingspan",
+          "title": "Maximum wingspan",
+          "quantity": "wing-span",
+          "comparator": "<=",
+          "value": 1500.0,
+          "unit": "mm",
+          "stated": true,
+          "paragraph": "5.5.10.9 a)",
+          "page": "32",
+          "quote": "1500 mm",
+          "checkable": "canon"
+        },
+        {
+          "id": "mass",
+          "title": "Maximum flying weight",
+          "quantity": "aircraft-mass",
+          "comparator": "<=",
+          "value": 600.0,
+          "unit": "g",
+          "stated": true,
+          "paragraph": "5.5.10.9 c)",
+          "page": "32",
+          "quote": "600 gram",
+          "checkable": "canon"
+        },
+        {
+          "id": "loading-min",
+          "title": "Minimum loading",
+          "comparator": ">=",
+          "value": 12.0,
+          "unit": "g/dm^2",
+          "stated": true,
+          "paragraph": "5.5.10.9 b)",
+          "page": "32",
+          "quote": "12 g/dm2",
+          "checkable": "information",
+          "needs": "fai_loading"
+        },
+        {
+          "id": "battery-cells",
+          "title": "Battery cells in series",
+          "comparator": "<=",
+          "value": 3.0,
+          "unit": "cells",
+          "stated": true,
+          "paragraph": "5.5.10.9 d)",
+          "page": "32",
+          "quote": "Maximum 3 cell (3S) batteries are allowed",
+          "checkable": "information",
+          "needs": "cell_count"
+        },
+        {
+          "id": "automatic-control",
+          "title": "Automatic flight control",
+          "stated": true,
+          "paragraph": "5.5.10.9 e)",
+          "page": "32",
+          "quote": "The use of any automatic flight control or stabilization is not allowed",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "surface-area",
+          "title": "Surface area",
+          "stated": false,
+          "paragraph": "5.5.10.9",
+          "page": "32",
+          "checkable": "information"
+        },
+        {
+          "id": "wingspan-min",
+          "title": "Minimum wingspan",
+          "stated": false,
+          "paragraph": "5.5.10.9",
+          "page": "32",
+          "checkable": "information"
+        },
+        {
+          "id": "mass-min",
+          "title": "Minimum weight",
+          "stated": false,
+          "paragraph": "5.5.10.9",
+          "page": "32",
+          "checkable": "information"
+        },
+        {
+          "id": "nose-radius",
+          "title": "Nose radius",
+          "stated": false,
+          "paragraph": "5.5.10.9",
+          "page": "32",
+          "checkable": "information"
+        }
+      ],
+      "launch": {
+        "method": "hand launch with the motor running",
+        "motor_run_max_s": 7.0,
+        "text": "Launch against the wind; the AMRT is activated before the working time with the model on the ground; flight time starts at release with the motor running, not at the acoustic signal; the motor must not be run before the start signal (5.5.10.5 a) to c), p. 31). The AMRT restricts the motor to a single continuous run not exceeding 7 seconds and records the highest altitude from launch until 10 s after the motor is stopped (5.5.10.5 b), 5.5.10.7 a), 5.5.10.4, p. 31-32). Nominal Launch Height: 60 m for a light breeze of 0-5 m/s, 70 m for a moderate wind of 6-8 m/s, announced by the Contest Director the day before (5.5.10.3, p. 30)."
+      },
+      "task": {
+        "working_time_s": [],
+        "max_wind_m_s": 8.0,
+        "text": "All tasks start simultaneously on the signal. Task A: 1, 2, 3, 4 minute target flights in any order within 10 minutes, four launches maximum, maximum total flight time scored 9.59 min. Task B: last flight 5 out of 7 minutes, three launches maximum, only the last flight counts, capped at 5 minutes. Task C: all up, 4 minutes maximum, three times, working time 4:01 min. Task D: 3, 3, 4 minute flights in any order, three launches within 10 minutes. Task E (Poker): working time 10 minutes, up to three self-nominated targets (5.5.10.2, p. 29-30). Landing within the Pilot Area boundary at the end of each task; landing outside the Pilot Area but in the field costs 10 points per landing, outside the flying field the flight is zero; the landing window after the working time is 15 s (5.5.10.6, p. 31). The Pilot Area is a 30 m tape hexagon with an outer circle of 10 m diameter, areas 15 m centre to centre (5.5.10.11, p. 32-33). Wind: maximum 8 m/s (5.5.10.3, p. 30). Preparation time at least 5 minutes per round (5.5.10.14, p. 33)."
+      },
+      "scoring": {
+        "normalised_to": 1000.0,
+        "points_per_second": 1.0,
+        "landing_bonus": [],
+        "discards": [
+          {
+            "rounds_at_least": 7,
+            "dropped": 1
+          }
+        ],
+        "text": "One point per full second of flight within the working time (5.5.10.1, 5.5.10.6 f), p. 29, 31). Launch bonus and penalty against the Nominal Launch Height: each metre under it 0.5 points bonus, each metre from 1 to 10 over it 1.0 point penalty, each metre from 11 over it 3.0 points; no bonus for flights shorter than 30 s (5.5.10.4, p. 31). Overflying the landing window costs 100, a motor restart scores zero for the flight, flying in a no-fly zone costs 300 (5.5.10.6 j), 5.5.10.12, p. 31, 33). Per group the best scores 1000, others result divided by best result times 1000, rounded to whole points (5.5.10.15, p. 34). If seven or more rounds are flown the lowest score is dropped (5.5.10.16, p. 34)."
+      },
+      "ambiguities": [
+        "The introduction says AMRT: 60 meters, 7 seconds, but the AMRT rule only limits the motor run to 7 s; the 60 m is the nominal launch height for light wind, not an altitude cutoff.",
+        "F5K has no surface-area, minimum span or minimum weight line; whether the general 150 dm2 of 5.5.1.3 applies is not stated.",
+        "Task C has a working time of 4:01 min against a 4-minute cap, as printed; the Pilot Area drawings are images."
+      ]
+    },
+    {
+      "id": "F5L",
+      "name": "Thermal Gliders RES with Electric Motor and AMRT",
+      "kind": "competition",
+      "status": "provisional",
+      "family": "thermal",
+      "document": "ciam-f5-electric-2025",
+      "limits": [
+        {
+          "id": "wingspan",
+          "title": "Maximum wingspan",
+          "quantity": "wing-span",
+          "comparator": "<=",
+          "value": 2.0,
+          "unit": "m",
+          "stated": true,
+          "paragraph": "5.5.12.1",
+          "page": "35",
+          "quote": "maximum two (2) meter span",
+          "checkable": "canon"
+        },
+        {
+          "id": "mass",
+          "title": "Flying mass",
+          "stated": false,
+          "paragraph": "5.5.12",
+          "page": "35-36",
+          "checkable": "information"
+        },
+        {
+          "id": "surface-area",
+          "title": "Surface area",
+          "stated": false,
+          "paragraph": "5.5.12",
+          "page": "35-36",
+          "checkable": "information"
+        },
+        {
+          "id": "loading",
+          "title": "Wing loading",
+          "stated": false,
+          "paragraph": "5.5.12",
+          "page": "35-36",
+          "checkable": "information"
+        },
+        {
+          "id": "nose-radius",
+          "title": "Nose radius",
+          "comparator": ">=",
+          "value": 5.0,
+          "unit": "mm",
+          "stated": true,
+          "paragraph": "5.5.12.3.2",
+          "page": "35-36",
+          "quote": "a fuselage nose with a radius less than 5 mm",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "control-functions",
+          "title": "Control functions",
+          "stated": true,
+          "paragraph": "5.5.12.1",
+          "page": "35",
+          "quote": "controlled by rudder, elevator and spoiler(s)",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "spoiler-trailing-edge-distance",
+          "title": "Distance from the rear edge of the spoilers to the trailing edge",
+          "comparator": ">=",
+          "value": 50.0,
+          "unit": "mm",
+          "stated": true,
+          "paragraph": "5.5.12.3.1 d)",
+          "page": "35",
+          "quote": "at least 5 cm",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "construction",
+          "title": "Wooden construction",
+          "stated": true,
+          "paragraph": "5.5.12.3.1 a) to g)",
+          "page": "35",
+          "quote": "built mainly of wood",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "motor-and-battery",
+          "title": "Motor and battery",
+          "stated": true,
+          "paragraph": "5.5.12.3.1 g), h)",
+          "page": "35",
+          "quote": "The selection of the electric motor is free",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "motor-run",
+          "title": "Motor run",
+          "comparator": "<=",
+          "value": 30.0,
+          "unit": "s",
+          "stated": true,
+          "paragraph": "5.5.12.7",
+          "page": "36",
+          "quote": "The motor runtime (30 sec)",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "start-height",
+          "title": "Start height",
+          "comparator": "<=",
+          "value": 90.0,
+          "unit": "m",
+          "stated": true,
+          "paragraph": "5.5.12.7",
+          "page": "36",
+          "quote": "the starting height (90m)",
+          "checkable": "information",
+          "needs": "none"
+        }
+      ],
+      "launch": {
+        "method": "hand launch with the motor running",
+        "motor_run_max_s": 30.0,
+        "start_height_limit_m": 90.0,
+        "text": "Launch after the start of the working time with the motor running; if a safe start is not possible (for example a rear-mounted motor on the wing), the motor is switched on as soon as possible after the launch and timing starts when the motor is switched on (5.5.12.7, p. 36). The motor runtime (30 s) and the starting height (90 m) are limited by an EDIC-approved e-logger; the AMRT settings are checked by the organiser and the flight scores zero if the settings differ (5.5.12.7, p. 36). Start and landing spots at least 8 m apart; take-off within 2 m of the assigned spot (5.5.12.5 b), p. 36). Unlimited attempts in the working time; the AMRT is reset manually before restarting; the result of the last flight is the official score (5.5.12.8 b) to d), p. 37)."
+      },
+      "task": {
+        "working_time_s": [
+          540.0
+        ],
+        "target_time_s": 390.0,
+        "min_rounds": 4,
+        "text": "Working time nine minutes (540 s); maximum flight time 6 minutes 30 seconds (390 s), a longer flight has the overflying time deducted from 390 s (5.5.12.11.1, p. 38). The Contest Director determines the landing area; landing outside scores zero for that flight (5.5.12.5 d), p. 36). Only the pilot and one assistant within 10 m of the landing spot (5.5.12.10 b), p. 37). At least four qualifying rounds, fly-off at least two rounds (5.5.12.4 a), p. 36). Contest interrupted if the weather is no longer reasonable; no numeric wind limit (5.5.12.6 b), p. 36). Zero landing points if the model loses a part, is not airworthy after landing, overflies the working time, touches the competitor or a helper in landing or is touched before measurement; zero for the whole task if the model rests outside the landing area or overflies the working time by more than 30 s (5.5.12.11.2, p. 38)."
+      },
+      "scoring": {
+        "normalised_to": 1000.0,
+        "points_per_second": 2.0,
+        "landing_bonus_max": 100.0,
+        "landing_bonus": [
+          {
+            "up_to_m": 0.2,
+            "points": 100.0
+          },
+          {
+            "up_to_m": 0.4,
+            "points": 99.0
+          },
+          {
+            "up_to_m": 0.6,
+            "points": 98.0
+          },
+          {
+            "up_to_m": 0.8,
+            "points": 97.0
+          },
+          {
+            "up_to_m": 1.0,
+            "points": 96.0
+          },
+          {
+            "up_to_m": 1.2,
+            "points": 95.0
+          },
+          {
+            "up_to_m": 1.4,
+            "points": 94.0
+          },
+          {
+            "up_to_m": 1.6,
+            "points": 93.0
+          },
+          {
+            "up_to_m": 1.8,
+            "points": 92.0
+          },
+          {
+            "up_to_m": 2.0,
+            "points": 91.0
+          },
+          {
+            "up_to_m": 3.0,
+            "points": 90.0
+          },
+          {
+            "up_to_m": 4.0,
+            "points": 85.0
+          },
+          {
+            "up_to_m": 5.0,
+            "points": 80.0
+          },
+          {
+            "up_to_m": 6.0,
+            "points": 75.0
+          },
+          {
+            "up_to_m": 7.0,
+            "points": 70.0
+          },
+          {
+            "up_to_m": 8.0,
+            "points": 65.0
+          },
+          {
+            "up_to_m": 9.0,
+            "points": 60.0
+          },
+          {
+            "up_to_m": 10.0,
+            "points": 55.0
+          },
+          {
+            "up_to_m": 11.0,
+            "points": 50.0
+          },
+          {
+            "up_to_m": 12.0,
+            "points": 45.0
+          },
+          {
+            "up_to_m": 13.0,
+            "points": 40.0
+          },
+          {
+            "up_to_m": 14.0,
+            "points": 35.0
+          },
+          {
+            "up_to_m": 15.0,
+            "points": 30.0
+          }
+        ],
+        "landing_bonus_beyond_points": 0.0,
+        "discards": [
+          {
+            "rounds_at_least": 6,
+            "dropped": 1
+          }
+        ],
+        "text": "Each second of flight time scores two points, maximum 780 points; the highest raw score in the group is 1000 (5.5.12.11.1, 5.5.12.4 a), p. 36, 38). The landing bonus table is the one of F3J, up to 100 points (5.5.12.11.2, p. 38). With five or fewer rounds all count, with more than five the lowest is discarded (5.5.12.12, p. 38)."
+      },
+      "ambiguities": [
+        "The 2 m span is only in the introduction text of 5.5.12.1, not in a numbered specification line.",
+        "Mass, area, loading, battery and motor are not limited anywhere in 5.5.12 (free); whether the general 5.5.1.3 applies is not stated.",
+        "With unlimited attempts and the last flight counting, the timing of the last attempt against the 540 s limit is not spelled out."
+      ]
+    },
+    {
+      "id": "F5A",
+      "name": "Electric Powered GPS Motor Gliders",
+      "kind": "competition",
+      "status": "provisional",
+      "document": "ciam-f5-electric-2025",
+      "limits": [
+        {
+          "id": "mass",
+          "title": "Flying mass",
+          "quantity": "aircraft-mass",
+          "comparator": "between",
+          "min": 2500.0,
+          "max": 3500.0,
+          "unit": "g",
+          "stated": true,
+          "paragraph": "5.5.3.1 b)",
+          "page": "11",
+          "quote": "Minimum weight ready to fly 2.500 g; Maximum weight 3.500 g",
+          "checkable": "canon"
+        },
+        {
+          "id": "wingspan",
+          "title": "Wingspan",
+          "quantity": "wing-span",
+          "comparator": "between",
+          "min": 3.0,
+          "max": 4.0,
+          "unit": "m",
+          "stated": true,
+          "paragraph": "5.5.3.1 b)",
+          "page": "11",
+          "quote": "Minimum wingspan 3 m; Maximum wingspan 4 m",
+          "checkable": "canon"
+        },
+        {
+          "id": "battery-voltage",
+          "title": "Flight battery voltage",
+          "comparator": "<=",
+          "value": 42.0,
+          "unit": "V",
+          "stated": true,
+          "paragraph": "5.5.3.1 b)",
+          "page": "11",
+          "quote": "Maximal voltage of the flight battery 42 volts",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "energy",
+          "title": "Maximum energy per flight",
+          "comparator": "<=",
+          "value": 1000.0,
+          "unit": "W*min",
+          "stated": true,
+          "paragraph": "5.5.3.2",
+          "page": "11",
+          "quote": "1000 W*min",
+          "checkable": "information",
+          "needs": "none"
+        }
+      ],
+      "launch": {
+        "method": "hand",
+        "energy_limit_wmin": 1000.0,
+        "text": "Hand launch within 20 m of the landing circle (5.5.3.4, p. 11). Over 1000 W*min, 1 point per 5 W*min is deducted; the energy is stored by a logger (5.5.3.2, p. 11)."
+      },
+      "task": {
+        "working_time_s": [
+          900.0
+        ],
+        "course_length_m": 300.0,
+        "text": "Lines A and B 300 m apart, concentric circles of 30 and 20 m, GPS waypoints; forbidden zones invalidate the flight (5.5.3.3, p. 11). Distance task: motor free, cross line A within 180 s of the start, 200 points per completed leg, ends at 900 s working time (5.5.3.5, p. 12). Landing: rest in the 20 m circle 200 points, in the 30 m circle 100; no points if the model rests two minutes after the working time (5.5.3.6, p. 12). Group size 2 to 6 (5.5.3.7, p. 12)."
+      },
+      "scoring": {
+        "normalised_to": 1000.0,
+        "landing_bonus_max": 200.0,
+        "landing_bonus": [],
+        "discards": [],
+        "text": "The group winner scores 1000 points per round; a tie on legs is broken by average speed (200 or 100 points); total = legs + landing - energy overage; 2 to 6 flights, the lowest discarded if more than one flight is flown (5.5.3.8, p. 12)."
+      },
+      "ambiguities": [
+        "The class is provisional and not subject to the rule freeze."
+      ]
+    },
+    {
+      "id": "F5E",
+      "name": "Solar Powered Motor Gliders",
+      "kind": "competition",
+      "status": "provisional",
+      "document": "ciam-f5-electric-2025",
+      "limits": [
+        {
+          "id": "mass",
+          "title": "Maximum flying mass",
+          "quantity": "aircraft-mass",
+          "comparator": "<=",
+          "value": 5.0,
+          "unit": "kg",
+          "stated": true,
+          "paragraph": "5.5.7.1 b), 5.5.1.3",
+          "page": "17, 8",
+          "quote": "general specifications of 5.5.1.3",
+          "checkable": "canon"
+        },
+        {
+          "id": "surface-area",
+          "title": "Maximum surface area",
+          "comparator": "<=",
+          "value": 150.0,
+          "unit": "dm^2",
+          "stated": true,
+          "paragraph": "5.5.7.1 b), 5.5.1.3",
+          "page": "17, 8",
+          "quote": "general specifications of 5.5.1.3",
+          "checkable": "information",
+          "needs": "fai_surface_area"
+        },
+        {
+          "id": "loading",
+          "title": "Wing loading",
+          "comparator": "between",
+          "min": 12.0,
+          "max": 75.0,
+          "unit": "g/dm^2",
+          "stated": true,
+          "paragraph": "5.5.7.1 b), 5.5.1.3",
+          "page": "17, 8",
+          "quote": "general specifications of 5.5.1.3",
+          "checkable": "information",
+          "needs": "fai_loading"
+        },
+        {
+          "id": "solar-array-area",
+          "title": "Solar array area on the top surface",
+          "comparator": "between",
+          "min": 21.0,
+          "max": 43.0,
+          "unit": "dm^2",
+          "stated": true,
+          "paragraph": "5.5.7.1 b)",
+          "page": "17",
+          "quote": "21 dm2 and 43 dm2",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "battery-voltage",
+          "title": "Power source voltage",
+          "comparator": "<=",
+          "value": 42.0,
+          "unit": "V",
+          "stated": true,
+          "paragraph": "5.5.7.1 b)",
+          "page": "17",
+          "quote": "Maximum 42 volts",
+          "checkable": "information",
+          "needs": "none"
+        }
+      ],
+      "launch": {
+        "method": "not stated",
+        "text": "The extract states no launch method, motor run or energy limit for F5E; the battery is a buffer for solar energy (5.5.7.1 a), p. 17). The task starts at the launch (5.5.7.2, p. 17-18)."
+      },
+      "task": {
+        "working_time_s": [],
+        "course_length_m": 150.0,
+        "text": "Two planes 150 m apart per 5.5.4.2, no safety plane (5.5.7.2 a), p. 17). 400 s thermal loiter and energy accumulation, then a distance task to 600 s after launch, then a 60 s precision landing task with the target to rest in the 10 m circle precisely 660 s after launch; the model is inverted within 10 s of rest to end the solar accumulation (5.5.7.2 b) to d), p. 17-18)."
+      },
+      "scoring": {
+        "normalised_to": 1000.0,
+        "landing_bonus": [],
+        "discards": [],
+        "text": "10 points per leg; precision duration points one point per second after 630 s, subtracted from 30 at one point per second after 660, none above 690 s; landing 30/20/10 in the 30/20/10 m circles; energy deficit 1 point per net 3 W*min via the net open circuit voltage loss times the pack capacity in Ah times 20; the group winner 1000, others (individual / winning group score) x 1000 (5.5.7.3, p. 18)."
+      },
+      "ambiguities": [
+        "The precision duration scoring (subtract from 30 at the rate of one point per second after 660) is hard to read as a formula.",
+        "No launch method is stated in the extract."
+      ]
+    },
+    {
+      "id": "F5F",
+      "name": "6 Cell Electric Powered Motor Gliders",
+      "kind": "competition",
+      "status": "provisional",
+      "document": "ciam-f5-electric-2025",
+      "limits": [
+        {
+          "id": "mass-min",
+          "title": "Minimum weight ready to fly",
+          "quantity": "aircraft-mass",
+          "comparator": ">=",
+          "value": 1500.0,
+          "unit": "g",
+          "stated": true,
+          "paragraph": "5.5.8.1",
+          "page": "19",
+          "quote": "1500g",
+          "checkable": "canon"
+        },
+        {
+          "id": "surface-area-min",
+          "title": "Minimum surface area",
+          "comparator": ">=",
+          "value": 36.0,
+          "unit": "dm^2",
+          "stated": true,
+          "paragraph": "5.5.8.1",
+          "page": "19",
+          "quote": "36 dm2",
+          "checkable": "information",
+          "needs": "fai_surface_area"
+        },
+        {
+          "id": "loading-max",
+          "title": "Maximum surface loading",
+          "comparator": "<=",
+          "value": 75.0,
+          "unit": "g/dm^2",
+          "stated": true,
+          "paragraph": "5.5.8.1",
+          "page": "19",
+          "quote": "75 g/dm2",
+          "checkable": "information",
+          "needs": "fai_loading"
+        },
+        {
+          "id": "battery-cells",
+          "title": "Cells in series",
+          "comparator": "<=",
+          "value": 6.0,
+          "unit": "cells",
+          "stated": true,
+          "paragraph": "5.5.8.1",
+          "page": "19",
+          "quote": "Maximum number of only serial cells 6",
+          "checkable": "information",
+          "needs": "cell_count"
+        },
+        {
+          "id": "battery-mass-min",
+          "title": "Minimum battery pack mass",
+          "quantity": "battery-mass",
+          "comparator": ">=",
+          "value": 300.0,
+          "unit": "g",
+          "stated": true,
+          "paragraph": "5.5.8.1",
+          "page": "19",
+          "quote": "minimum pack mass 300 g",
+          "checkable": "canon"
+        },
+        {
+          "id": "energy",
+          "title": "Energy limiter",
+          "comparator": "<=",
+          "value": 1300.0,
+          "unit": "W*min",
+          "stated": true,
+          "paragraph": "5.5.8.1",
+          "page": "19",
+          "quote": "max 1300 watt-min",
+          "checkable": "information",
+          "needs": "none"
+        }
+      ],
+      "launch": {
+        "method": "hand launch with the motor running",
+        "energy_limit_wmin": 1300.0,
+        "text": "As F5B (5.5.8, p. 19): the electronic limiter stops the motor at 1300 watt-min, checked by the organiser; with a logger, 1 point per 3 W*min over the limit (5.5.8.1, p. 19)."
+      },
+      "task": {
+        "working_time_s": [
+          200.0,
+          600.0
+        ],
+        "text": "As F5B: distance 200 s, duration and landing 600 s (5.5.8, p. 19)."
+      },
+      "scoring": {
+        "normalised_to": 1000.0,
+        "landing_bonus": [],
+        "discards": [],
+        "text": "As F5B (5.5.8, p. 19)."
+      },
+      "ambiguities": [
+        "F5F says same rules as F5B except the listed points; the F5B items it does not repeat (maximum mass, area) are not entered here.",
+        "The minimum mass of F5F is ready to fly, that of F5B is without battery: not the same basis.",
+        "The task and scoring are entered as a pointer to F5B; the 200 s and 600 s are the numbers 5.5.8 itself states, the course length is not repeated in F5F."
+      ]
+    },
+    {
+      "id": "F5G",
+      "name": "Electric Powered Big Motor Gliders",
+      "kind": "competition",
+      "status": "provisional",
+      "family": "thermal",
+      "document": "ciam-f5-electric-2025",
+      "limits": [
+        {
+          "id": "wingspan-min",
+          "title": "Minimum wingspan",
+          "quantity": "wing-span",
+          "comparator": ">=",
+          "value": 3.75,
+          "unit": "m",
+          "stated": true,
+          "paragraph": "5.5.9.2",
+          "page": "20",
+          "quote": "Minimum wingspan 3.75 m",
+          "checkable": "canon"
+        },
+        {
+          "id": "mass",
+          "title": "Maximum weight",
+          "quantity": "aircraft-mass",
+          "comparator": "<=",
+          "value": 7.5,
+          "unit": "kg",
+          "stated": true,
+          "paragraph": "5.5.9.2",
+          "page": "20",
+          "quote": "Maximum weight 7.5 kg",
+          "checkable": "canon"
+        }
+      ],
+      "launch": {
+        "method": "as F5J",
+        "text": "Duration: same rules as F5J (5.5.9.3, p. 20)."
+      },
+      "task": {
+        "working_time_s": [],
+        "text": "Duration and landing event for electric powered semi-scale gliders (5.5.9.1, p. 20); duration as F5J (5.5.9.3, p. 20)."
+      },
+      "scoring": {
+        "landing_bonus_max": 30.0,
+        "landing_bonus": [],
+        "discards": [],
+        "text": "Same rules as F5J for the duration (5.5.9.3, p. 20). Landing: where the model first touches the ground in the 30 m circle 10 points, in the 20 m circle 20, in the 10 m circle 30; none if the landing is more than 630 s after the beginning of the task (5.5.9.4, p. 20)."
+      },
+      "ambiguities": [
+        "Maximum weight 7.5 kg overrides the general 5 kg only by implication; same rules as F5J is stated for the duration, and whether the F5J area, loading and span limits also apply is not said.",
+        "The F5G landing is where the model first touches the ground; F5J measures where the nose rests."
+      ]
+    },
+    {
+      "id": "F3D",
+      "name": "Radio Control Pylon Racing Aeroplanes",
+      "kind": "competition",
+      "status": "official",
+      "family": "speed",
+      "document": "ciam-f3-pylon-2025",
+      "limits": [
+        {
+          "id": "mass",
+          "title": "Flying mass (less fuel)",
+          "quantity": "aircraft-mass",
+          "comparator": "between",
+          "min": 2250.0,
+          "max": 3000.0,
+          "unit": "g",
+          "stated": true,
+          "paragraph": "5.2.4",
+          "page": "8",
+          "quote": "at least 2250 g and not more than 3000 g",
+          "checkable": "canon"
+        },
+        {
+          "id": "wingspan-max",
+          "title": "Maximum wingspan",
+          "quantity": "wing-span",
+          "comparator": "<=",
+          "value": 1800.0,
+          "unit": "mm",
+          "stated": true,
+          "paragraph": "5.2.6.2",
+          "page": "9",
+          "quote": "Maximum wing span shall be 1800 mm",
+          "checkable": "canon"
+        },
+        {
+          "id": "wingspan-min-monoplane",
+          "title": "Minimum wingspan of a monoplane",
+          "quantity": "wing-span",
+          "comparator": ">=",
+          "value": 1150.0,
+          "unit": "mm",
+          "stated": true,
+          "paragraph": "5.2.6.2",
+          "page": "9",
+          "quote": "min 1150 mm monoplane",
+          "checkable": "canon"
+        },
+        {
+          "id": "wingspan-min-biplane",
+          "title": "Minimum span of the largest wing of a biplane",
+          "comparator": ">=",
+          "value": 750.0,
+          "unit": "mm",
+          "stated": true,
+          "paragraph": "5.2.6.2",
+          "page": "9",
+          "quote": "750 mm largest wing of a biplane",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "surface-area-min",
+          "title": "Minimum projected area of wing and horizontal tail combined",
+          "comparator": ">=",
+          "value": 34.0,
+          "unit": "dm^2",
+          "stated": true,
+          "paragraph": "5.2.6.1",
+          "page": "9",
+          "quote": "Total projected area of the lifting surfaces (wing and horizontal tail combined) shall be a minimum of 34 dm2",
+          "checkable": "information",
+          "needs": "fai_surface_area"
+        },
+        {
+          "id": "surface-area-max",
+          "title": "Maximum wing area",
+          "stated": false,
+          "paragraph": "5.2.6.1",
+          "page": "9",
+          "checkable": "information"
+        },
+        {
+          "id": "loading",
+          "title": "Wing loading",
+          "stated": false,
+          "paragraph": "5.2.4",
+          "page": "8",
+          "checkable": "information"
+        },
+        {
+          "id": "wing-root-thickness",
+          "title": "Minimum wing root thickness of a monoplane",
+          "comparator": ">=",
+          "value": 22.0,
+          "unit": "mm",
+          "stated": true,
+          "paragraph": "5.2.6.3",
+          "page": "9",
+          "quote": "root at least 22 mm (monoplane), 18 mm (biplane)",
+          "checkable": "information",
+          "needs": "wing_thickness"
+        },
+        {
+          "id": "fuselage-section",
+          "title": "Minimum fuselage height and width at the same cross-section",
+          "stated": true,
+          "paragraph": "5.2.5.1",
+          "page": "8-9",
+          "quote": "minimum height of 175 mm and a minimum width of 85 mm",
+          "checkable": "information",
+          "needs": "fuselage_section"
+        },
+        {
+          "id": "fuselage-area",
+          "title": "Minimum fuselage cross-sectional area",
+          "comparator": ">=",
+          "value": 100.0,
+          "unit": "cm^2",
+          "stated": true,
+          "paragraph": "5.2.5.1",
+          "page": "8-9",
+          "quote": "minimum cross-sectional area 100 cm2 excluding fillets",
+          "checkable": "information",
+          "needs": "fuselage_section"
+        },
+        {
+          "id": "configuration",
+          "title": "Configuration",
+          "stated": true,
+          "paragraph": "5.2.2 a), 5.2.6.1",
+          "page": "8-9",
+          "quote": "No delta or flying wing type aircraft",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "engine-swept-volume",
+          "title": "Engine swept volume",
+          "comparator": "<=",
+          "value": 6.6,
+          "unit": "cm^3",
+          "stated": true,
+          "paragraph": "5.2.7",
+          "page": "9",
+          "quote": "reciprocating piston type, with a maximum total swept volume of 6.6 cm3",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "air-intake-area",
+          "title": "Total air intake cross-section",
+          "comparator": "<=",
+          "value": 114.0,
+          "unit": "mm^2",
+          "stated": true,
+          "paragraph": "5.2.7",
+          "page": "9",
+          "quote": "limited to a total of 114 mm2",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "silencer-insertion-loss",
+          "title": "Silencer insertion loss",
+          "comparator": ">=",
+          "value": 20.0,
+          "unit": "dB(A)",
+          "stated": true,
+          "paragraph": "5.2.3; A.5P.1, A.5P.2",
+          "page": "8, 18-19",
+          "quote": "minimum requirement for IL is 20 dB(A)",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "radio-gyros",
+          "title": "Pre-programming, autopilots, gyros",
+          "stated": true,
+          "paragraph": "5.2.14 a), b)",
+          "page": "11",
+          "quote": "not permitted: pre-programming, autopilots or gyros",
+          "checkable": "information",
+          "needs": "none"
+        }
+      ],
+      "launch": {
+        "method": "rise off ground",
+        "text": "Start at the start-finish line; one minute to start and adjust the engine; released on the starting signal at one-second intervals, rise off ground, hand push allowed, no mechanical aid (5.2.17 g), h), p. 13). Starting positions by draw; at most three aircraft per heat (5.2.17 c), e), p. 13). Engine off by radio within five seconds of command; fail-safe on signal loss (5.2.9, p. 9)."
+      },
+      "task": {
+        "working_time_s": [],
+        "laps": 10,
+        "min_rounds": 3,
+        "text": "Triangle with sides of 40 m, 180 m and 180 m, three pylons 4-5 m high (5.2.16 a), d), p. 12). Ten laps with an individual nominal length of 400 m and a total nominal flying distance of 4000 m (5.2.16 f), p. 12). Counter-clockwise, left turns (5.2.17 n), p. 14). Persistent flying below the height of three consecutive pylons after passing pylon 1 on lap 1 is an infringement (5.2.17 p), p. 14). Over-flying the sideline is an infringement (5.2.17 o), p. 14). Rounds minimum 3, maximum 15 (5.2.16 h), p. 12). Average course speed is limited to 65 m/s (234 km/h) by the intention note (5.2 Note, p. 8). No numeric wind limit is stated."
+      },
+      "scoring": {
+        "landing_bonus": [],
+        "discards": [
+          {
+            "rounds_at_least": 4,
+            "dropped": 1
+          },
+          {
+            "rounds_at_least": 8,
+            "dropped": 2
+          },
+          {
+            "rounds_at_least": 12,
+            "dropped": 3
+          }
+        ],
+        "text": "The heat score is the corrected time in seconds and hundredths; one infringement adds one tenth of the ten-lap time, two or more infringements or a disqualification score 200 (5.2.20 d), e), p. 17). The lowest accumulated score wins; the worst score is discarded at 4 or more rounds, the worst two at 8 or more, the worst three at 12 or more (5.2.20 f), p. 17)."
+      },
+      "ambiguities": [
+        "The course diagram (p. 13) was read from the page image: sideline about 90 m from the pylon 2-3 line; 5.2.16 b) says the specification may be modified for safety or field conditions.",
+        "The propeller diameter and pitch are not limited, only blade count and material (5.2.8).",
+        "The mass is stated less fuel; the canon aircraft-mass is the value the caller passes.",
+        "The minimum wingspan differs for a monoplane (1150 mm) and a biplane (750 mm, largest wing); the canon check is entered for the monoplane."
+      ]
+    },
+    {
+      "id": "F3E",
+      "name": "Electric Powered Pylon Racing Aeroplanes",
+      "kind": "competition",
+      "status": "official",
+      "family": "speed",
+      "document": "ciam-f3-pylon-2025",
+      "limits": [
+        {
+          "id": "mass-min",
+          "title": "Minimum weight ready to fly",
+          "quantity": "aircraft-mass",
+          "comparator": ">=",
+          "value": 1000.0,
+          "unit": "g",
+          "stated": true,
+          "paragraph": "5.3.2.5",
+          "page": "38",
+          "quote": "Minimum weight ready to fly: 1,000 g",
+          "checkable": "canon"
+        },
+        {
+          "id": "mass-max",
+          "title": "Maximum mass",
+          "stated": false,
+          "paragraph": "5.3.2.5",
+          "page": "38",
+          "checkable": "information"
+        },
+        {
+          "id": "loading-max",
+          "title": "Maximum surface loading",
+          "comparator": "<=",
+          "value": 65.0,
+          "unit": "g/dm^2",
+          "stated": true,
+          "paragraph": "5.3.2.5",
+          "page": "38",
+          "quote": "Maximum surface loading 65 g/dm2",
+          "checkable": "information",
+          "needs": "fai_loading"
+        },
+        {
+          "id": "wingspan",
+          "title": "Wingspan",
+          "stated": false,
+          "paragraph": "5.3.2",
+          "page": "38",
+          "checkable": "information"
+        },
+        {
+          "id": "surface-area",
+          "title": "Surface area",
+          "stated": false,
+          "paragraph": "5.3.2",
+          "page": "38",
+          "checkable": "information"
+        },
+        {
+          "id": "battery-voltage",
+          "title": "No-load voltage",
+          "comparator": "between",
+          "min": 15.0,
+          "max": 21.0,
+          "unit": "V",
+          "stated": true,
+          "paragraph": "5.3.3 a)",
+          "page": "39",
+          "quote": "maximum no load voltage must not exceed 21 Volts",
+          "checkable": "information",
+          "needs": "no_load_voltage"
+        },
+        {
+          "id": "battery-cells",
+          "title": "Cells in series",
+          "comparator": "<=",
+          "value": 5.0,
+          "unit": "cells",
+          "stated": true,
+          "paragraph": "5.3.3 d)",
+          "page": "39",
+          "quote": "Any type of battery with a maximum of 5 cells in series",
+          "checkable": "information",
+          "needs": "cell_count"
+        },
+        {
+          "id": "energy",
+          "title": "Energy limiter",
+          "comparator": "<=",
+          "value": 1000.0,
+          "unit": "W*min",
+          "stated": true,
+          "paragraph": "5.3.5.1",
+          "page": "39",
+          "quote": "electronic limiter that stops energy supply to the motor: max 1000 Watt/min",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "radio-gyros",
+          "title": "Pre-programming, autopilots, gyros",
+          "stated": true,
+          "paragraph": "5.3.2.7",
+          "page": "38-39",
+          "quote": "not permitted: pre-programming, autopilots or gyros",
+          "checkable": "information",
+          "needs": "none"
+        }
+      ],
+      "launch": {
+        "method": "hand launch by the caller",
+        "energy_limit_wmin": 1000.0,
+        "text": "Start 10 s after the Starter has made sure everyone is ready; hand launch by the caller, push only, within 2 m of the start line on the starting signal at one-second intervals and within plus or minus 45 degrees of the launch direction (5.3.11 g) to i), p. 43-44). An early start of up to 2 s or in the wrong direction is one infringement, more than 2 s disqualifies from the heat (5.3.11 j), p. 44). The energy supply is stoppable by radio within five seconds of command (5.3.4, p. 39)."
+      },
+      "task": {
+        "working_time_s": [],
+        "laps": 10,
+        "min_rounds": 3,
+        "text": "Same triangle as F3D: 40 m, 180 m and 180 m, ten laps of 400 m nominal length, 4000 m (5.3.10 a), f), p. 41-42). Rounds minimum 3, maximum 15; at least twenty minutes between flights in different rounds or before a reflight (5.3.10 h), i), p. 42). With more than 5 m/s tail wind the course direction should be changed (5.3.10 a) ii), p. 42). At most three aircraft per heat (5.3.11 c), p. 43). Flying below the height of three consecutive pylons is an infringement (5.3.11 p), p. 44)."
+      },
+      "scoring": {
+        "landing_bonus": [],
+        "discards": [
+          {
+            "rounds_at_least": 4,
+            "dropped": 1
+          },
+          {
+            "rounds_at_least": 8,
+            "dropped": 2
+          },
+          {
+            "rounds_at_least": 12,
+            "dropped": 3
+          }
+        ],
+        "text": "As F3D: one infringement adds a tenth of the ten-lap time, two or more or a disqualification score 200, lowest total wins, worst 1/2/3 scores discarded at 4+/8+/12+ rounds (5.3.16 a) to g), p. 47). A competitor's own limiter exceeding 1000 Wmin plus 2 % disqualifies the round; infringement of the energy limitation discards the result of that round (5.3.5.4.2, 5.3.5.4.3, p. 40)."
+      },
+      "ambiguities": [
+        "The unit of the energy limit is printed Watt/min (5.3.5.1) and 1000Wmin (5.3.5.4.2); it is read as watt-minutes (60 kJ). The limiter specification is in the EDIC volume, not in the extract.",
+        "The area for the surface loading is not defined in F3E; CIAM B.4.22 is the only definition (wings plus horizontal stabilising surfaces).",
+        "F3E prints no span, area, airfoil, thickness, fuselage or noise rule."
+      ]
+    },
+    {
+      "id": "F3R",
+      "name": "Pylon Racing Limited Technology Aeroplanes",
+      "kind": "competition",
+      "status": "provisional",
+      "family": "speed",
+      "document": "ciam-f3-pylon-2025",
+      "limits": [
+        {
+          "id": "mass",
+          "title": "Flying mass (less fuel)",
+          "quantity": "aircraft-mass",
+          "comparator": "between",
+          "min": 1700.0,
+          "max": 2200.0,
+          "unit": "g",
+          "stated": true,
+          "paragraph": "5.4.3",
+          "page": "65",
+          "quote": "at least 1700 g and not more than 2200 g",
+          "checkable": "canon"
+        },
+        {
+          "id": "wingspan",
+          "title": "Wingspan",
+          "quantity": "wing-span",
+          "comparator": "between",
+          "min": 1270.0,
+          "max": 1320.0,
+          "unit": "mm",
+          "stated": true,
+          "paragraph": "5.4.5.2",
+          "page": "65",
+          "quote": "min 1270 mm, max 1320 mm",
+          "checkable": "canon"
+        },
+        {
+          "id": "wing-area-min",
+          "title": "Minimum projected area of the main wing",
+          "comparator": ">=",
+          "value": 32.0,
+          "unit": "dm^2",
+          "stated": true,
+          "paragraph": "5.4.5.1",
+          "page": "65",
+          "quote": "main wing projected area at least 32.0 dm2",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "constant-chord-span",
+          "title": "Span with constant chord",
+          "comparator": ">=",
+          "value": 1200.0,
+          "unit": "mm",
+          "stated": true,
+          "paragraph": "5.4.5.2",
+          "page": "65",
+          "quote": "constant chord over at least 1200 mm of span",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "wing-thickness",
+          "title": "Minimum wing thickness over the constant-chord span",
+          "comparator": ">=",
+          "value": 30.0,
+          "unit": "mm",
+          "stated": true,
+          "paragraph": "5.4.5.3",
+          "page": "65",
+          "quote": "at least 30.0 mm over a wingspan of at least 1200 mm",
+          "checkable": "information",
+          "needs": "wing_thickness"
+        },
+        {
+          "id": "fuselage-section",
+          "title": "Minimum fuselage height and width within the wing chord",
+          "stated": true,
+          "paragraph": "5.4.4.1",
+          "page": "65",
+          "quote": "min height 89.0 mm, min width 73.0 mm within the wing chord",
+          "checkable": "information",
+          "needs": "fuselage_section"
+        },
+        {
+          "id": "fairings",
+          "title": "Fillets and fairings between fuselage and wing",
+          "stated": true,
+          "paragraph": "5.4.4.2",
+          "page": "65",
+          "quote": "fillets or fairings between fuselage and wing not permitted",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "loading",
+          "title": "Wing loading",
+          "stated": false,
+          "paragraph": "5.4",
+          "page": "65",
+          "checkable": "information"
+        },
+        {
+          "id": "engine-swept-volume",
+          "title": "Engine swept volume",
+          "comparator": "<=",
+          "value": 6.6,
+          "unit": "cm^3",
+          "stated": true,
+          "paragraph": "5.4.6",
+          "page": "65-66",
+          "quote": "single cylinder piston, max swept volume 6.60 cm3",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "propeller-diameter-min",
+          "title": "Minimum propeller diameter",
+          "comparator": ">=",
+          "value": 222.0,
+          "unit": "mm",
+          "stated": true,
+          "paragraph": "5.4.9",
+          "page": "66",
+          "quote": "minimum diameter of 222 mm",
+          "checkable": "information",
+          "needs": "none"
+        }
+      ],
+      "launch": {
+        "method": "as F3D",
+        "text": "Start, timekeeping, infringements and scoring are those of F3D (5.4.17 to 5.4.21, see 5.2.16 to 5.2.20, p. 67); fuel and shut-off as F3D (5.4.11, 5.4.12, p. 66)."
+      },
+      "task": {
+        "working_time_s": [],
+        "laps": 10,
+        "text": "Course, laps and heats as F3D: triangle 40/180/180 m, ten laps, three aircraft per heat (5.4.17 to 5.4.21, p. 67). The average course speed is limited to 200 km/h, judged on the best half of the competitors over a year (5.4, p. 65). Where speeds are substantially lower the pylon distances and the safety line distance may be reduced accordingly (Annex 5W, p. 68)."
+      },
+      "scoring": {
+        "landing_bonus": [],
+        "discards": [],
+        "text": "As F3D (5.4.17 to 5.4.21, p. 67); 5.2.20.2 awards does not apply."
+      },
+      "ambiguities": [
+        "F3R and F3T are listed as provisional in the CIAM General Rules (class list p. 18-19), so the two-year rule freeze does not apply to them (p. 7).",
+        "F3R has two paragraphs numbered 5.4.5.2; the main wing area is the area of the main wing only, not wings plus tail.",
+        "The mass is stated less fuel; the canon aircraft-mass is the value the caller passes.",
+        "The noise limit is not stated (Annex 5W example 8 suggests a national class code)."
+      ]
+    },
+    {
+      "id": "F3T",
+      "name": "Semi-Scale Pylon Racing with Controlled Technology Aeroplanes",
+      "kind": "competition",
+      "status": "provisional",
+      "family": "speed",
+      "document": "ciam-f3-pylon-2025",
+      "limits": [
+        {
+          "id": "mass",
+          "title": "Flying mass (less fuel)",
+          "quantity": "aircraft-mass",
+          "comparator": "between",
+          "min": 1800.0,
+          "max": 2200.0,
+          "unit": "g",
+          "stated": true,
+          "paragraph": "5.5.3",
+          "page": "69",
+          "quote": "at least 1800 g and not more than 2200 g",
+          "checkable": "canon"
+        },
+        {
+          "id": "wingspan-max",
+          "title": "Maximum wing span",
+          "quantity": "wing-span",
+          "comparator": "<=",
+          "value": 1422.4,
+          "unit": "mm",
+          "stated": true,
+          "paragraph": "5.5.5.2",
+          "page": "70",
+          "quote": "maximum wing span shall be 1422.4 mm",
+          "checkable": "canon"
+        },
+        {
+          "id": "wingspan-min",
+          "title": "Minimum wing span",
+          "stated": false,
+          "paragraph": "5.5.5.2",
+          "page": "70",
+          "checkable": "information"
+        },
+        {
+          "id": "wing-area-min",
+          "title": "Minimum wing area",
+          "comparator": ">=",
+          "value": 25.8,
+          "unit": "dm^2",
+          "stated": true,
+          "paragraph": "5.5.5.1",
+          "page": "70",
+          "quote": "minimum of 25.8 dm2",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "wing-thickness",
+          "title": "Minimum wing thickness at 75 mm from the wing centre",
+          "comparator": ">=",
+          "value": 22.2,
+          "unit": "mm",
+          "stated": true,
+          "paragraph": "5.5.5.3",
+          "page": "70",
+          "quote": "at 75 mm from the wing centre at least 22.2 mm",
+          "checkable": "information",
+          "needs": "wing_thickness"
+        },
+        {
+          "id": "fuselage-depth",
+          "title": "Minimum fuselage depth at its deepest point",
+          "comparator": ">=",
+          "value": 127.0,
+          "unit": "mm",
+          "stated": true,
+          "paragraph": "5.5.4.1",
+          "page": "70",
+          "quote": "min 127.0 mm at its deepest point",
+          "checkable": "information",
+          "needs": "fuselage_section"
+        },
+        {
+          "id": "fuselage-width",
+          "title": "Minimum fuselage width",
+          "comparator": ">=",
+          "value": 76.2,
+          "unit": "mm",
+          "stated": true,
+          "paragraph": "5.5.4.1",
+          "page": "70",
+          "quote": "min 76.2 mm (body, excl. fins, fillets)",
+          "checkable": "information",
+          "needs": "fuselage_section"
+        },
+        {
+          "id": "fuselage-area",
+          "title": "Minimum fuselage area at some point",
+          "comparator": ">=",
+          "value": 80.7,
+          "unit": "cm^2",
+          "stated": true,
+          "paragraph": "5.5.4.2",
+          "page": "70",
+          "quote": "min 80.7 cm2 at some point, excluding fillets and cheek cowls",
+          "checkable": "information",
+          "needs": "fuselage_section"
+        },
+        {
+          "id": "semi-scale",
+          "title": "Semi-scale replica",
+          "stated": true,
+          "paragraph": "5.5.2",
+          "page": "69",
+          "quote": "recognisable replica of a full-scale, human-carrying, propeller-driven aircraft",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "loading",
+          "title": "Wing loading",
+          "stated": false,
+          "paragraph": "5.5",
+          "page": "69-70",
+          "checkable": "information"
+        },
+        {
+          "id": "engine-swept-volume",
+          "title": "Engine swept volume",
+          "comparator": "<=",
+          "value": 6.6,
+          "unit": "cm^3",
+          "stated": true,
+          "paragraph": "5.5.6",
+          "page": "70-71",
+          "quote": "single cylinder piston, max 6.60 cm3",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "propellers",
+          "title": "Permitted propellers",
+          "stated": true,
+          "paragraph": "5.5.9.1",
+          "page": "71",
+          "quote": "The only permitted propellers are the following",
+          "checkable": "information",
+          "needs": "none"
+        }
+      ],
+      "launch": {
+        "method": "as F3D",
+        "text": "Course, timekeeping and infringements as F3D (5.5.17, 5.5.19, 5.5.20, p. 72-73); fixed landing gear resembling the prototype, at least two wheels of diameter at least 2.25 in (5.5.10, p. 71-72)."
+      },
+      "task": {
+        "working_time_s": [],
+        "laps": 10,
+        "text": "As F3D: triangle 40/180/180 m, ten laps = 4000 m, at most three aircraft per heat (5.5.17, 5.5.18, p. 72). Only ApsCom-approved models and engines, commercially available equipment (5.5, p. 69)."
+      },
+      "scoring": {
+        "landing_bonus": [],
+        "discards": [],
+        "text": "Standard scoring as F3D (5.5.18, 5.5.21, p. 72-73): time, one tenth per infringement, 200 for two or more or a disqualification. Alternative scoring: one infringement is one extra lap (11 laps); heat points 3/2/1 in a three-plane heat, 4/3/2/1 in a four-plane heat, 2/1 in a two-plane heat; zero for DNS, DNF, two or more infringements and disqualification; the most points win (5.5.21 i) to vii), p. 73-74)."
+      },
+      "ambiguities": [
+        "Annex 5X (A.5X.1, A.5X.4) still describes ApsCom approval of propellers and a pre-approved APC family, whereas 5.5.9.1 lists only three APC propellers: the two texts are not consistent.",
+        "The mass is stated less fuel; the canon aircraft-mass is the value the caller passes.",
+        "The wing area is stated as the wing area; it is not wings plus horizontal tail."
+      ]
+    },
+    {
+      "id": "F3A",
+      "name": "RC Aerobatic Aircraft",
+      "kind": "competition",
+      "status": "official",
+      "family": "aerobatic",
+      "document": "ciam-f3-aerobatics-2025",
+      "limits": [
+        {
+          "id": "wingspan",
+          "title": "Maximum span",
+          "quantity": "wing-span",
+          "comparator": "<=",
+          "value": 2000.0,
+          "unit": "mm",
+          "stated": true,
+          "paragraph": "5.1.2",
+          "page": "12",
+          "quote": "Max span 2000 mm",
+          "checkable": "canon"
+        },
+        {
+          "id": "length",
+          "title": "Maximum length",
+          "comparator": "<=",
+          "value": 2000.0,
+          "unit": "mm",
+          "stated": true,
+          "paragraph": "5.1.2",
+          "page": "12",
+          "quote": "Max length 2000 mm",
+          "checkable": "information",
+          "needs": "length"
+        },
+        {
+          "id": "mass",
+          "title": "Maximum total weight with batteries or with a completely filled tank",
+          "quantity": "aircraft-mass",
+          "comparator": "<=",
+          "value": 5500.0,
+          "unit": "g",
+          "stated": true,
+          "paragraph": "5.1.2",
+          "page": "12",
+          "quote": "Max total weight, electric with batteries / IC with completely filled tank 5500 g",
+          "checkable": "canon"
+        },
+        {
+          "id": "mass-min",
+          "title": "Minimum mass",
+          "stated": false,
+          "paragraph": "5.1.2",
+          "page": "12",
+          "checkable": "information"
+        },
+        {
+          "id": "surface-area",
+          "title": "Maximum surface area (General Rules default)",
+          "comparator": "<=",
+          "value": 500.0,
+          "unit": "dm^2",
+          "stated": true,
+          "paragraph": "B.1.3 a)",
+          "page": "20",
+          "quote": "Max surface area 500 dm2",
+          "checkable": "information",
+          "needs": "fai_surface_area"
+        },
+        {
+          "id": "loading",
+          "title": "Maximum loading (General Rules default)",
+          "comparator": "<=",
+          "value": 250.0,
+          "unit": "g/dm^2",
+          "stated": true,
+          "paragraph": "B.1.3 a)",
+          "page": "20",
+          "quote": "Max loading 250 g/dm2",
+          "checkable": "information",
+          "needs": "fai_loading"
+        },
+        {
+          "id": "battery-voltage",
+          "title": "Maximum electric voltage, off load",
+          "comparator": "<=",
+          "value": 42.56,
+          "unit": "V",
+          "stated": true,
+          "paragraph": "5.1.2 b)",
+          "page": "12",
+          "quote": "Max electric voltage 42.56 V, propulsion circuit, measured off load before flight",
+          "checkable": "information",
+          "needs": "no_load_voltage"
+        },
+        {
+          "id": "noise",
+          "title": "Maximum noise",
+          "comparator": "<=",
+          "value": 94.0,
+          "unit": "dB(A)",
+          "stated": true,
+          "paragraph": "5.1.2 d)",
+          "page": "12",
+          "quote": "94 dB(A) at 3 m from model centre line, model on ground",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "sensors",
+          "title": "Sensor-actuated control surfaces",
+          "stated": true,
+          "paragraph": "5.1.2 h)",
+          "page": "13",
+          "quote": "Any airborne device or function that has the ability to use sensors to actuate any control surface",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "thrust-direction",
+          "title": "Variable thrust direction",
+          "stated": true,
+          "paragraph": "5.1.1",
+          "page": "12",
+          "quote": "Variable thrust direction of the propulsion device(s) is not allowed.",
+          "checkable": "information",
+          "needs": "none"
+        }
+      ],
+      "launch": {
+        "method": "unassisted take-off, no hand launch",
+        "text": "Take-off and landing unassisted, no hand launch; a jettisoned part ends scoring (5.1.12 b), p. 18). Two take-off circles of 3 m diameter at the runway middle, at least 15 m from the centre line (5.1.8 e), p. 14). Propulsion must shut off or fully idle on signal failure (5.1.2 c), p. 12)."
+      },
+      "task": {
+        "working_time_s": [
+          480.0
+        ],
+        "text": "Fly a 17-manoeuvre schedule in a manoeuvring zone in front of the pilot at about 150 m, bounded laterally by planes at 60 degrees left and right and above by a plane rising 60 degrees from the ground (5.1.8 e), p. 14). 2 min starting time and 8 min flying time; scoring ceases at 8 min and only completed manoeuvres are scored (5.1.11 l), p. 18). Schedules A-25, P-25, F-25 for 2024-25 and A-27, P-27, F-27 for 2026-27 (5.1.13, p. 18-19)."
+      },
+      "scoring": {
+        "normalised_to": 1000.0,
+        "landing_bonus": [],
+        "discards": [],
+        "text": "Each manoeuvre starts at 10 and is downgraded in 0.5 steps, mark times K-factor (5.1.8 b), p. 14); the winner of a round (judge group) is 1000, Points_X = S_X / S_W x 1000 (5.1.9 e), p. 16). World and Continental Championships: 4 preliminary flights of which the best 3 count, semi-finals and finals (5.1.9 a), b), p. 15-16)."
+      },
+      "ambiguities": [
+        "F3A states no minimum mass; the General Rules B.1.3 defaults for area and loading are entered because the extract's section 0 says they apply unless the class specifies otherwise; the class does not restate them.",
+        "Cover marks F3S provisional and F3M official; F3A and F3P carry no status marker on the cover; CIAM General Rules B.1.2.3 list F3A as official (p. 18-19)."
+      ]
+    },
+    {
+      "id": "F3P",
+      "name": "RC Indoor Aerobatic Aircraft",
+      "kind": "competition",
+      "status": "official",
+      "document": "ciam-f3-aerobatics-2025",
+      "limits": [
+        {
+          "id": "wingspan",
+          "title": "Maximum span",
+          "quantity": "wing-span",
+          "comparator": "<=",
+          "value": 1500.0,
+          "unit": "mm",
+          "stated": true,
+          "paragraph": "5.9.2",
+          "page": "93",
+          "quote": "Max span / length / weight with batteries 1500 mm / 1500 mm / 300 g",
+          "checkable": "canon"
+        },
+        {
+          "id": "length",
+          "title": "Maximum length",
+          "comparator": "<=",
+          "value": 1500.0,
+          "unit": "mm",
+          "stated": true,
+          "paragraph": "5.9.2",
+          "page": "93",
+          "quote": "Max span / length / weight with batteries 1500 mm / 1500 mm / 300 g",
+          "checkable": "information",
+          "needs": "length"
+        },
+        {
+          "id": "mass",
+          "title": "Maximum weight with batteries",
+          "quantity": "aircraft-mass",
+          "comparator": "<=",
+          "value": 300.0,
+          "unit": "g",
+          "stated": true,
+          "paragraph": "5.9.2",
+          "page": "93",
+          "quote": "Max span / length / weight with batteries 1500 mm / 1500 mm / 300 g",
+          "checkable": "canon"
+        },
+        {
+          "id": "mass-min-basic",
+          "title": "Minimum weight (F3P-Basic only)",
+          "comparator": ">=",
+          "value": 100.0,
+          "unit": "g",
+          "stated": true,
+          "paragraph": "5.9.2",
+          "page": "93",
+          "quote": "F3P-Basic only min weight 100 g",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "surface-area",
+          "title": "Maximum surface area (General Rules default)",
+          "comparator": "<=",
+          "value": 500.0,
+          "unit": "dm^2",
+          "stated": true,
+          "paragraph": "B.1.3 a)",
+          "page": "20",
+          "quote": "Max surface area 500 dm2",
+          "checkable": "information",
+          "needs": "fai_surface_area"
+        },
+        {
+          "id": "loading",
+          "title": "Maximum loading (General Rules default)",
+          "comparator": "<=",
+          "value": 250.0,
+          "unit": "g/dm^2",
+          "stated": true,
+          "paragraph": "B.1.3 a)",
+          "page": "20",
+          "quote": "Max loading 250 g/dm2",
+          "checkable": "information",
+          "needs": "fai_loading"
+        },
+        {
+          "id": "voltage",
+          "title": "Voltage limit",
+          "stated": false,
+          "paragraph": "5.9.2",
+          "page": "93",
+          "checkable": "information"
+        },
+        {
+          "id": "noise",
+          "title": "Noise limit",
+          "stated": false,
+          "paragraph": "5.9.2",
+          "page": "93",
+          "checkable": "information"
+        },
+        {
+          "id": "exhaust",
+          "title": "Propulsion with exhaust emission",
+          "stated": true,
+          "paragraph": "5.9.2 b)",
+          "page": "93",
+          "quote": "any except those producing exhaust emission",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "sensors",
+          "title": "Sensor-actuated control surfaces",
+          "stated": true,
+          "paragraph": "5.9.2 d)",
+          "page": "93-94",
+          "quote": "same list as F3A (no sensor actuation of control surfaces",
+          "checkable": "information",
+          "needs": "none"
+        }
+      ],
+      "launch": {
+        "method": "not stated",
+        "text": "Indoor flying in a hall; the extract states no launch method for F3P; propulsion must shut off or idle on signal failure (5.9.2 c), p. 93)."
+      },
+      "task": {
+        "working_time_s": [
+          300.0
+        ],
+        "text": "Hall recommended about 40 x 20 m, height 8-12 m; crossing the safety line parallel to the longest wall scores the whole flight zero (5.9.8 e), f), p. 95). AA, AP and AF: 1 min starting and 5 min flying; AFM: music 120 plus or minus 5 s, judging ends at the music stop or 125 s (5.9.11 h) to j), p. 97-98). Contact with floor, ceiling or walls scores the manoeuvre zero (5.9.12 d), p. 98). Schedules AB-24, AA-25, AP-25, AF-25 (p. 99-100)."
+      },
+      "scoring": {
+        "normalised_to": 1000.0,
+        "landing_bonus": [],
+        "discards": [],
+        "text": "10 downgraded in 0.5 steps times K; AFM is judged in 0-10 half marks on five criteria (5.9.8 b), h), p. 95). 4 preliminary flights (best 3), finals with the top 30 % (minimum 10), normalised to 1000 (5.9.9, p. 95-96)."
+      },
+      "ambiguities": [
+        "F3P has no voltage or noise rule of its own; the General Rules B.1.3 voltage default is not entered for F3P because the extract states the voltage limit as not stated.",
+        "The F3P-AB table is abbreviated in the extract (counts and totals only)."
+      ]
+    },
+    {
+      "id": "F3M",
+      "name": "RC Large Aerobatic Aircraft",
+      "kind": "competition",
+      "status": "official",
+      "family": "aerobatic",
+      "document": "ciam-f3-aerobatics-2025",
+      "limits": [
+        {
+          "id": "wingspan-min",
+          "title": "Minimum span of a monoplane",
+          "quantity": "wing-span",
+          "comparator": ">=",
+          "value": 2.1,
+          "unit": "m",
+          "stated": true,
+          "paragraph": "5.10.2",
+          "page": "61",
+          "quote": "Min span monoplane 2.1 m; biplane 1.8 m",
+          "checkable": "canon"
+        },
+        {
+          "id": "wingspan-min-biplane",
+          "title": "Minimum span of a biplane",
+          "comparator": ">=",
+          "value": 1.8,
+          "unit": "m",
+          "stated": true,
+          "paragraph": "5.10.2",
+          "page": "61",
+          "quote": "Min span monoplane 2.1 m; biplane 1.8 m",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "mass",
+          "title": "Maximum take-off weight with fuel and enhancers",
+          "quantity": "aircraft-mass",
+          "comparator": "<=",
+          "value": 25.0,
+          "unit": "kg",
+          "stated": true,
+          "paragraph": "5.10.2",
+          "page": "61",
+          "quote": "Max take-off weight (with fuel and enhancers) 25 kg",
+          "checkable": "canon"
+        },
+        {
+          "id": "surface-area",
+          "title": "Maximum surface area (General Rules default)",
+          "comparator": "<=",
+          "value": 500.0,
+          "unit": "dm^2",
+          "stated": true,
+          "paragraph": "B.1.3 a)",
+          "page": "20",
+          "quote": "Max surface area 500 dm2",
+          "checkable": "information",
+          "needs": "fai_surface_area"
+        },
+        {
+          "id": "loading",
+          "title": "Maximum loading (General Rules default)",
+          "comparator": "<=",
+          "value": 250.0,
+          "unit": "g/dm^2",
+          "stated": true,
+          "paragraph": "B.1.3 a)",
+          "page": "20",
+          "quote": "Max loading 250 g/dm2",
+          "checkable": "information",
+          "needs": "fai_loading"
+        },
+        {
+          "id": "battery-voltage",
+          "title": "Electric no-load voltage (General Rules default)",
+          "comparator": "<=",
+          "value": 72.0,
+          "unit": "V",
+          "stated": true,
+          "paragraph": "B.1.3 a)",
+          "page": "20",
+          "quote": "Electric motors power source max. no-load voltage 72 V",
+          "checkable": "information",
+          "needs": "no_load_voltage"
+        },
+        {
+          "id": "noise",
+          "title": "Maximum noise",
+          "comparator": "<=",
+          "value": 94.0,
+          "unit": "dB(A)",
+          "stated": true,
+          "paragraph": "5.10.3 2. a), c)",
+          "page": "63",
+          "quote": "94 dB(A) at 7 m (92 dB(A) over bare earth/short grass)",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "scale-outline",
+          "title": "Scaled-down full-size aerobatic aircraft",
+          "stated": true,
+          "paragraph": "5.10.1",
+          "page": "61",
+          "quote": "scaled-down version of a full-size aerobatic aircraft",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "autopilot",
+          "title": "Autopilot control",
+          "stated": true,
+          "paragraph": "5.10.2 e)",
+          "page": "61-62",
+          "quote": "Autopilot control utilising inertia, gravity or any type of terrestrial or non-terrestrial reference is prohibited",
+          "checkable": "information",
+          "needs": "none"
+        }
+      ],
+      "launch": {
+        "method": "not stated",
+        "text": "The extract states no launch method for F3M; propulsion is free with one propeller, one IC engine or several electric motors, with failsafe (5.10.2 b) to d), p. 61)."
+      },
+      "task": {
+        "working_time_s": [],
+        "text": "Classic (known and unknown sequences, Aresti catalogue) and Free-style (4 min) series scored independently (5.10.4, p. 63). Airspace Control figure K = 15 (5.10.10 d), p. 65). Free-style at most 4 min (5.10.15 d), p. 69)."
+      },
+      "scoring": {
+        "normalised_to": 1000.0,
+        "landing_bonus": [],
+        "discards": [],
+        "text": "Marks 0-10 per figure in half points; best raw score is 1000; Classic final is 75 % known and 25 % unknown sequence (5.10.11 a), c), p. 66); highest and lowest mark per figure are discarded with four or more judges (5.10.12 c), p. 66)."
+      },
+      "ambiguities": [
+        "K-factors for F3M Classic come from the Aresti catalogue, not from the volume.",
+        "The extract says F3M and F3S are outside the small-model regime of a design tool (25 kg class)."
+      ]
+    },
+    {
+      "id": "F3S",
+      "name": "RC Aerobatic Jet",
+      "kind": "competition",
+      "status": "provisional",
+      "family": "aerobatic",
+      "document": "ciam-f3-aerobatics-2025",
+      "limits": [
+        {
+          "id": "wingspan",
+          "title": "Maximum span",
+          "quantity": "wing-span",
+          "comparator": "<=",
+          "value": 3500.0,
+          "unit": "mm",
+          "stated": true,
+          "paragraph": "5.12.2",
+          "page": "111",
+          "quote": "Max span / length / take-off weight 3500 mm / 3500 mm / 25 kg",
+          "checkable": "canon"
+        },
+        {
+          "id": "length",
+          "title": "Maximum length",
+          "comparator": "<=",
+          "value": 3500.0,
+          "unit": "mm",
+          "stated": true,
+          "paragraph": "5.12.2",
+          "page": "111",
+          "quote": "Max span / length / take-off weight 3500 mm / 3500 mm / 25 kg",
+          "checkable": "information",
+          "needs": "length"
+        },
+        {
+          "id": "mass",
+          "title": "Maximum take-off weight",
+          "quantity": "aircraft-mass",
+          "comparator": "<=",
+          "value": 25.0,
+          "unit": "kg",
+          "stated": true,
+          "paragraph": "5.12.2",
+          "page": "111",
+          "quote": "Max span / length / take-off weight 3500 mm / 3500 mm / 25 kg",
+          "checkable": "canon"
+        },
+        {
+          "id": "surface-area",
+          "title": "Maximum surface area (General Rules default)",
+          "comparator": "<=",
+          "value": 500.0,
+          "unit": "dm^2",
+          "stated": true,
+          "paragraph": "B.1.3 a)",
+          "page": "20",
+          "quote": "Max surface area 500 dm2",
+          "checkable": "information",
+          "needs": "fai_surface_area"
+        },
+        {
+          "id": "loading",
+          "title": "Maximum loading (General Rules default)",
+          "comparator": "<=",
+          "value": 250.0,
+          "unit": "g/dm^2",
+          "stated": true,
+          "paragraph": "B.1.3 a)",
+          "page": "20",
+          "quote": "Max loading 250 g/dm2",
+          "checkable": "information",
+          "needs": "fai_loading"
+        },
+        {
+          "id": "battery-voltage",
+          "title": "Electric no-load voltage",
+          "comparator": "<=",
+          "value": 72.0,
+          "unit": "V",
+          "stated": true,
+          "paragraph": "5.12.2",
+          "page": "111",
+          "quote": "Electric no-load voltage 72 V",
+          "checkable": "information",
+          "needs": "no_load_voltage"
+        },
+        {
+          "id": "noise",
+          "title": "Noise",
+          "stated": true,
+          "paragraph": "5.12.2",
+          "page": "111",
+          "quote": "Noise limits do not apply",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "stabilisation",
+          "title": "Electronic stability augmentation",
+          "stated": true,
+          "paragraph": "5.12.2 Permitted 4",
+          "page": "111",
+          "quote": "electronic stability augmentation devices or gyros with or without speed related automatic gain control derived from a GPS signal",
+          "checkable": "information",
+          "needs": "none"
+        }
+      ],
+      "launch": {
+        "method": "not stated",
+        "text": "The extract states no launch method for F3S. Turbojet or ducted fan (electric allowed); rocket and pulse jet not allowed; thrust vectoring permitted (5.12.1, 5.12.2, p. 111)."
+      },
+      "task": {
+        "working_time_s": [
+          480.0
+        ],
+        "text": "Zone 150-200 m, 75 degrees left and right, ceiling 60 degrees (5.12.8 e), p. 112-113). 6 min starting time, 8 min flying time (5.12.11, p. 115). Schedules SB-24, SP-24, SF-19 and Freestyle FS (5.12.13, p. 117)."
+      },
+      "scoring": {
+        "normalised_to": 1000.0,
+        "landing_bonus": [],
+        "discards": [],
+        "text": "As F3A (overview, p. 5 of the extract): marks 10 downgraded in 0.5 steps times K, normalised to 1000 per round."
+      },
+      "ambiguities": [
+        "F3S is marked provisional on the cover; the extract's overview says F3S scores as F3A, without a paragraph of its own for the normalisation."
+      ]
+    },
+    {
+      "id": "F4C",
+      "name": "RC Scale Aeroplanes",
+      "kind": "competition",
+      "status": "official",
+      "family": "scale",
+      "document": "ciam-f4-scale-2025",
+      "limits": [
+        {
+          "id": "mass",
+          "title": "Maximum weight in flying condition without fuel",
+          "comparator": "<=",
+          "value": 15.0,
+          "unit": "kg",
+          "stated": true,
+          "paragraph": "6.3.2.1",
+          "page": "53",
+          "quote": "15 kg (about 150 N) of complete model in flying condition incl. dummy pilot, without fuel; electric models weighed without batteries",
+          "checkable": "information",
+          "needs": "mass_without_battery"
+        },
+        {
+          "id": "mass-with-fuel",
+          "title": "Maximum flying weight with fuel (General Rules default)",
+          "quantity": "aircraft-mass",
+          "comparator": "<=",
+          "value": 25.0,
+          "unit": "kg",
+          "stated": true,
+          "paragraph": "B.1.3 a)",
+          "page": "20",
+          "quote": "Max flying weight with fuel 25 kg",
+          "checkable": "canon"
+        },
+        {
+          "id": "wingspan",
+          "title": "Wingspan",
+          "stated": false,
+          "paragraph": "6.3.1.3.2",
+          "page": "42",
+          "checkable": "information"
+        },
+        {
+          "id": "surface-area",
+          "title": "Maximum surface area (General Rules default)",
+          "comparator": "<=",
+          "value": 500.0,
+          "unit": "dm^2",
+          "stated": true,
+          "paragraph": "B.1.3 a)",
+          "page": "20",
+          "quote": "Max surface area 500 dm2",
+          "checkable": "information",
+          "needs": "fai_surface_area"
+        },
+        {
+          "id": "loading",
+          "title": "Maximum loading (General Rules default)",
+          "comparator": "<=",
+          "value": 250.0,
+          "unit": "g/dm^2",
+          "stated": true,
+          "paragraph": "B.1.3 a)",
+          "page": "20",
+          "quote": "Max loading 250 g/dm2",
+          "checkable": "information",
+          "needs": "fai_loading"
+        },
+        {
+          "id": "battery-voltage",
+          "title": "Electric no-load voltage (General Rules default)",
+          "comparator": "<=",
+          "value": 72.0,
+          "unit": "V",
+          "stated": true,
+          "paragraph": "B.1.3 a)",
+          "page": "20",
+          "quote": "Electric no-load voltage 72 V",
+          "checkable": "information",
+          "needs": "no_load_voltage"
+        },
+        {
+          "id": "swept-volume",
+          "title": "Swept volume of piston motors (General Rules default)",
+          "comparator": "<=",
+          "value": 250.0,
+          "unit": "cm^3",
+          "stated": true,
+          "paragraph": "B.1.3 a)",
+          "page": "20",
+          "quote": "Max swept volume of piston motors 250 cm3",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "turbine-thrust",
+          "title": "Total turbine thrust (General Rules default)",
+          "comparator": "<=",
+          "value": 250.0,
+          "unit": "N",
+          "stated": true,
+          "paragraph": "B.1.3 a)",
+          "page": "20",
+          "quote": "Max total turbine thrust 25 kg (250 N)",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "noise",
+          "title": "Noise",
+          "stated": true,
+          "paragraph": "6.3.2.3",
+          "page": "53",
+          "quote": "96 dB(A) at 3 m over concrete/macadam, 94 dB(A) over bare earth or short grass",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "propellers",
+          "title": "Metal bladed flying propellers",
+          "stated": true,
+          "paragraph": "6.3.2.1",
+          "page": "53",
+          "quote": "Metal bladed flying propellers are forbidden",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "position-hold-sensors",
+          "title": "GPS, altitude and heading hold",
+          "stated": true,
+          "paragraph": "6.3.2.2",
+          "page": "53",
+          "quote": "not permitted: GPS or satellite data, altitude/heading hold sensors, pre-programmable flight-manoeuvre devices",
+          "checkable": "information",
+          "needs": "none"
+        }
+      ],
+      "launch": {
+        "method": "scale-like take-off",
+        "text": "In the manner of the full-size aircraft, direction of the pilot's choice (6.3.2.12, p. 56). Rocket and pulse jet are not permitted; turbines are allowed (6.3.2.1, p. 53). Not airborne within 7 min (plus 1 min per additional engine) ends the flight with no marks (6.3.2.7, p. 54)."
+      },
+      "task": {
+        "working_time_s": [
+          1020.0
+        ],
+        "max_wind_m_s": 9.0,
+        "text": "Eight chosen scale manoeuvres plus take-off and landing; the competitor orders the manoeuvres on the score sheet; Figure Eight and Descending 360 degree Circle are mandatory (6.3.2.9, p. 54-55). Flying time 17 min to complete, plus 1 min per additional engine (6.3.2.6, p. 54). Three rounds, two flight lines four rounds (6.3.2.5, p. 54). The contest may be interrupted when the wind is continuously above 9 m/s at 2 m height for one minute (6.3.2.5, p. 54). The competitor enters the cruising or maximum speed of the subject aircraft; Speed of the Model is a judged item (6.3.2.8, 6.3.2.11, p. 54, 56). Manoeuvres are parallel to the judges' line and any part behind it scores zero (6.3.2.12, p. 56). The model may be built to any scale, entered on the flight score sheet (6.3.1.3.2, p. 42)."
+      },
+      "scoring": {
+        "normalised_to": 1000.0,
+        "landing_bonus": [],
+        "discards": [],
+        "text": "Flight K-factors: take-off 11, options 1-8 at 7 each, approach and landing 11, realism in flight 22; total K 100 (6.3.2.11, p. 56). Static K total 100 (6.3.1.6, p. 44). Static normalised S_X/S_W x 1000, flight per round F_X/F_W x 1000 (6.3.1.8, 6.3.2.14, p. 44, 57); final score the normalised static plus the average of the two best normalised flights, 1:1 static to flight (6.1.6, p. 10). Without a dummy pilot where the full-size pilot is visible the total flight score is reduced by 10 % (6.3.2.12, p. 56)."
+      },
+      "ambiguities": [
+        "The F4 volume does not restate area, loading, engine and voltage limits; they come only through the pointer in 6.3.2.1 to CIAM B.1.3 (extract, ambiguities).",
+        "6.3.2.1 weighs without fuel and, for electric models, without batteries; CIAM B.4.26 also excludes fuel but not batteries; the F4C wording governs for F4C.",
+        "No span limit is stated: a scale model may be built to any scale (6.3.1.3.2).",
+        "The extract marks F4G and F4J as provisional and says nothing of a status for F4C and F4H; they are entered as official."
+      ]
+    },
+    {
+      "id": "F4H",
+      "name": "RC Stand-Off Scale",
+      "kind": "competition",
+      "status": "official",
+      "family": "scale",
+      "document": "ciam-f4-scale-2025",
+      "limits": [
+        {
+          "id": "mass",
+          "title": "Maximum weight in flying condition without fuel",
+          "comparator": "<=",
+          "value": 15.0,
+          "unit": "kg",
+          "stated": true,
+          "paragraph": "6.9.1, 6.3.2.1",
+          "page": "94, 53",
+          "quote": "15 kg (about 150 N) of complete model in flying condition incl. dummy pilot, without fuel; electric models weighed without batteries",
+          "checkable": "information",
+          "needs": "mass_without_battery"
+        },
+        {
+          "id": "mass-with-fuel",
+          "title": "Maximum flying weight with fuel (General Rules default)",
+          "quantity": "aircraft-mass",
+          "comparator": "<=",
+          "value": 25.0,
+          "unit": "kg",
+          "stated": true,
+          "paragraph": "6.9.1, 6.3.2.1, B.1.3 a)",
+          "page": "94, 53, 20",
+          "quote": "Max flying weight with fuel 25 kg",
+          "checkable": "canon"
+        },
+        {
+          "id": "wingspan",
+          "title": "Wingspan",
+          "stated": false,
+          "paragraph": "6.9.1, 6.3.1.3.2",
+          "page": "94, 42",
+          "checkable": "information"
+        },
+        {
+          "id": "surface-area",
+          "title": "Maximum surface area (General Rules default)",
+          "comparator": "<=",
+          "value": 500.0,
+          "unit": "dm^2",
+          "stated": true,
+          "paragraph": "6.9.1, 6.3.2.1, B.1.3 a)",
+          "page": "94, 53, 20",
+          "quote": "Max surface area 500 dm2",
+          "checkable": "information",
+          "needs": "fai_surface_area"
+        },
+        {
+          "id": "loading",
+          "title": "Maximum loading (General Rules default)",
+          "comparator": "<=",
+          "value": 250.0,
+          "unit": "g/dm^2",
+          "stated": true,
+          "paragraph": "6.9.1, 6.3.2.1, B.1.3 a)",
+          "page": "94, 53, 20",
+          "quote": "Max loading 250 g/dm2",
+          "checkable": "information",
+          "needs": "fai_loading"
+        },
+        {
+          "id": "battery-voltage",
+          "title": "Electric no-load voltage (General Rules default)",
+          "comparator": "<=",
+          "value": 72.0,
+          "unit": "V",
+          "stated": true,
+          "paragraph": "6.9.1, 6.3.2.1, B.1.3 a)",
+          "page": "94, 53, 20",
+          "quote": "Electric no-load voltage 72 V",
+          "checkable": "information",
+          "needs": "no_load_voltage"
+        },
+        {
+          "id": "swept-volume",
+          "title": "Swept volume of piston motors (General Rules default)",
+          "comparator": "<=",
+          "value": 250.0,
+          "unit": "cm^3",
+          "stated": true,
+          "paragraph": "6.9.1, 6.3.2.1, B.1.3 a)",
+          "page": "94, 53, 20",
+          "quote": "Max swept volume of piston motors 250 cm3",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "turbine-thrust",
+          "title": "Total turbine thrust (General Rules default)",
+          "comparator": "<=",
+          "value": 250.0,
+          "unit": "N",
+          "stated": true,
+          "paragraph": "6.9.1, 6.3.2.1, B.1.3 a)",
+          "page": "94, 53, 20",
+          "quote": "Max total turbine thrust 25 kg (250 N)",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "noise",
+          "title": "Noise",
+          "stated": true,
+          "paragraph": "6.9.1, 6.3.2.1, 6.3.2.3",
+          "page": "94, 53, 53",
+          "quote": "96 dB(A) at 3 m over concrete/macadam, 94 dB(A) over bare earth or short grass",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "propellers",
+          "title": "Metal bladed flying propellers",
+          "stated": true,
+          "paragraph": "6.9.1, 6.3.2.1, 6.3.2.1",
+          "page": "94, 53, 53",
+          "quote": "Metal bladed flying propellers are forbidden",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "position-hold-sensors",
+          "title": "GPS, altitude and heading hold",
+          "stated": true,
+          "paragraph": "6.9.1, 6.3.2.1, 6.3.2.2",
+          "page": "94, 53, 53",
+          "quote": "not permitted: GPS or satellite data, altitude/heading hold sensors, pre-programmable flight-manoeuvre devices",
+          "checkable": "information",
+          "needs": "none"
+        }
+      ],
+      "launch": {
+        "method": "scale-like take-off",
+        "text": "Flying rules as F4C (6.9.1, p. 94): In the manner of the full-size aircraft, direction of the pilot's choice (6.3.2.12, p. 56). Rocket and pulse jet are not permitted; turbines are allowed (6.3.2.1, p. 53). Not airborne within 7 min (plus 1 min per additional engine) ends the flight with no marks (6.3.2.7, p. 54)."
+      },
+      "task": {
+        "working_time_s": [
+          1020.0
+        ],
+        "max_wind_m_s": 9.0,
+        "text": "Eight chosen scale manoeuvres plus take-off and landing; the competitor orders the manoeuvres on the score sheet; Figure Eight and Descending 360 degree Circle are mandatory (6.3.2.9, p. 54-55; flying rules as F4C, 6.9.1, p. 94). Flying time 17 min to complete, plus 1 min per additional engine (6.3.2.6, p. 54). Three rounds, two flight lines four rounds (6.3.2.5, p. 54). The contest may be interrupted when the wind is continuously above 9 m/s at 2 m height for one minute (6.3.2.5, p. 54). The competitor enters the cruising or maximum speed of the subject aircraft; Speed of the Model is a judged item (6.3.2.8, 6.3.2.11, p. 54, 56). Manoeuvres are parallel to the judges' line and any part behind it scores zero (6.3.2.12, p. 56). The model may be built to any scale, entered on the flight score sheet (6.3.1.3.2, p. 42)."
+      },
+      "scoring": {
+        "normalised_to": 1000.0,
+        "landing_bonus": [],
+        "discards": [],
+        "text": "Static K-factors: side, front, top 7/7/7; markings accuracy 7, complexity 3; colour accuracy 4, complexity 2; realism 7; originality of model 6; total K 50 (6.9.7, p. 95). Static normalised to 500, flight to 1000; final = static plus the average of the two best flights (6.9.8 to 6.9.10, p. 96). Static to flight balance 1:2 (6.9.1, p. 94)."
+      },
+      "ambiguities": [
+        "The F4 volume does not restate area, loading, engine and voltage limits; they come only through the pointer in 6.3.2.1 to CIAM B.1.3 (extract, ambiguities).",
+        "6.3.2.1 weighs without fuel and, for electric models, without batteries; CIAM B.4.26 also excludes fuel but not batteries; the F4C wording governs for F4C.",
+        "No span limit is stated: a scale model may be built to any scale (6.3.1.3.2).",
+        "The extract marks F4G and F4J as provisional and says nothing of a status for F4C and F4H; they are entered as official.",
+        "F4H states its model limits as the same as F4C (6.3.2.1); the entries carry both paragraphs.",
+        "The built-by-competitor rule does not apply to F4H, and models placed in the top five at an F4C World or Continental Championship in the last six years are excluded (6.9.1 to 6.9.3, p. 94)."
+      ]
+    },
+    {
+      "id": "F4G",
+      "name": "RC Scale Aeroplanes up to 20 kg",
+      "kind": "competition",
+      "status": "provisional",
+      "family": "scale",
+      "document": "ciam-f4-scale-2025",
+      "limits": [
+        {
+          "id": "mass",
+          "title": "Maximum weight excluding fuel",
+          "comparator": "<=",
+          "value": 20.0,
+          "unit": "kg",
+          "stated": true,
+          "paragraph": "6.8.1",
+          "page": "122",
+          "quote": "max 20 kg excluding fuel",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "mass-with-fuel",
+          "title": "Maximum take-off weight including fuel (General Rules)",
+          "quantity": "aircraft-mass",
+          "comparator": "<=",
+          "value": 25.0,
+          "unit": "kg",
+          "stated": true,
+          "paragraph": "6.8.1, B.1.3 a)",
+          "page": "122, 20",
+          "quote": "25 kg take-off weight including fuel still applies (CIAM B.1.3)",
+          "checkable": "canon"
+        },
+        {
+          "id": "wingspan",
+          "title": "Wingspan",
+          "stated": false,
+          "paragraph": "6.8.1",
+          "page": "122",
+          "checkable": "information"
+        },
+        {
+          "id": "surface-area",
+          "title": "Maximum surface area (General Rules default)",
+          "comparator": "<=",
+          "value": 500.0,
+          "unit": "dm^2",
+          "stated": true,
+          "paragraph": "6.8.1, 6.3.2.1, B.1.3 a)",
+          "page": "122, 53, 20",
+          "quote": "Max surface area 500 dm2",
+          "checkable": "information",
+          "needs": "fai_surface_area"
+        },
+        {
+          "id": "loading",
+          "title": "Maximum loading (General Rules default)",
+          "comparator": "<=",
+          "value": 250.0,
+          "unit": "g/dm^2",
+          "stated": true,
+          "paragraph": "6.8.1, 6.3.2.1, B.1.3 a)",
+          "page": "122, 53, 20",
+          "quote": "Max loading 250 g/dm2",
+          "checkable": "information",
+          "needs": "fai_loading"
+        },
+        {
+          "id": "battery-voltage",
+          "title": "Electric no-load voltage (General Rules default)",
+          "comparator": "<=",
+          "value": 72.0,
+          "unit": "V",
+          "stated": true,
+          "paragraph": "6.8.1, 6.3.2.1, B.1.3 a)",
+          "page": "122, 53, 20",
+          "quote": "Electric no-load voltage 72 V",
+          "checkable": "information",
+          "needs": "no_load_voltage"
+        },
+        {
+          "id": "swept-volume",
+          "title": "Swept volume of piston motors (General Rules default)",
+          "comparator": "<=",
+          "value": 250.0,
+          "unit": "cm^3",
+          "stated": true,
+          "paragraph": "6.8.1, 6.3.2.1, B.1.3 a)",
+          "page": "122, 53, 20",
+          "quote": "Max swept volume of piston motors 250 cm3",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "turbine-thrust",
+          "title": "Total turbine thrust (General Rules default)",
+          "comparator": "<=",
+          "value": 250.0,
+          "unit": "N",
+          "stated": true,
+          "paragraph": "6.8.1, 6.3.2.1, B.1.3 a)",
+          "page": "122, 53, 20",
+          "quote": "Max total turbine thrust 25 kg (250 N)",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "noise",
+          "title": "Noise",
+          "stated": true,
+          "paragraph": "6.8.1, 6.3.2.1, 6.3.2.3",
+          "page": "122, 53, 53",
+          "quote": "96 dB(A) at 3 m over concrete/macadam, 94 dB(A) over bare earth or short grass",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "propellers",
+          "title": "Metal bladed flying propellers",
+          "stated": true,
+          "paragraph": "6.8.1, 6.3.2.1, 6.3.2.1",
+          "page": "122, 53, 53",
+          "quote": "Metal bladed flying propellers are forbidden",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "position-hold-sensors",
+          "title": "GPS, altitude and heading hold",
+          "stated": true,
+          "paragraph": "6.8.1, 6.3.2.1, 6.3.2.2",
+          "page": "122, 53, 53",
+          "quote": "not permitted: GPS or satellite data, altitude/heading hold sensors, pre-programmable flight-manoeuvre devices",
+          "checkable": "information",
+          "needs": "none"
+        }
+      ],
+      "launch": {
+        "method": "scale-like take-off",
+        "text": "As 6.1 plus the flying rules shared with F4C (6.8.1, p. 122; 6.3.2, p. 53): In the manner of the full-size aircraft, direction of the pilot's choice (6.3.2.12, p. 56). Rocket and pulse jet are not permitted; turbines are allowed (6.3.2.1, p. 53). Not airborne within 7 min (plus 1 min per additional engine) ends the flight with no marks (6.3.2.7, p. 54)."
+      },
+      "task": {
+        "working_time_s": [
+          1020.0
+        ],
+        "max_wind_m_s": 9.0,
+        "text": "Eight chosen scale manoeuvres plus take-off and landing; the competitor orders the manoeuvres on the score sheet; Figure Eight and Descending 360 degree Circle are mandatory (6.3.2.9, p. 54-55; flying rules shared with F4C, 6.8.1, p. 122). Flying time 17 min to complete, plus 1 min per additional engine (6.3.2.6, p. 54). Three rounds, two flight lines four rounds (6.3.2.5, p. 54). The contest may be interrupted when the wind is continuously above 9 m/s at 2 m height for one minute (6.3.2.5, p. 54). The competitor enters the cruising or maximum speed of the subject aircraft; Speed of the Model is a judged item (6.3.2.8, 6.3.2.11, p. 54, 56). Manoeuvres are parallel to the judges' line and any part behind it scores zero (6.3.2.12, p. 56). The model may be built to any scale, entered on the flight score sheet (6.3.1.3.2, p. 42)."
+      },
+      "scoring": {
+        "normalised_to": 1000.0,
+        "landing_bonus": [],
+        "discards": [],
+        "text": "As F4C (6.8.1, p. 122; see F4C): static plus the average of the two best normalised flights, each normalised to 1000."
+      },
+      "ambiguities": [
+        "F4G is provisional; the volume states only the 20 kg weight (6.8.1) and says as 6.1 plus the flying rules shared with F4C; the General Rules defaults are entered through those pointers.",
+        "No span limit is stated."
+      ]
+    },
+    {
+      "id": "F4J",
+      "name": "RC Scale Aeroplanes, Team of Pilot and Builder",
+      "kind": "competition",
+      "status": "provisional",
+      "family": "scale",
+      "document": "ciam-f4-scale-2025",
+      "limits": [
+        {
+          "id": "mass",
+          "title": "Maximum weight in flying condition without fuel",
+          "comparator": "<=",
+          "value": 15.0,
+          "unit": "kg",
+          "stated": true,
+          "paragraph": "6.10, 6.3.2.1",
+          "page": "123, 53",
+          "quote": "15 kg (about 150 N) of complete model in flying condition incl. dummy pilot, without fuel; electric models weighed without batteries",
+          "checkable": "information",
+          "needs": "mass_without_battery"
+        },
+        {
+          "id": "mass-with-fuel",
+          "title": "Maximum flying weight with fuel (General Rules default)",
+          "quantity": "aircraft-mass",
+          "comparator": "<=",
+          "value": 25.0,
+          "unit": "kg",
+          "stated": true,
+          "paragraph": "6.10, 6.3.2.1, B.1.3 a)",
+          "page": "123, 53, 20",
+          "quote": "Max flying weight with fuel 25 kg",
+          "checkable": "canon"
+        },
+        {
+          "id": "wingspan",
+          "title": "Wingspan",
+          "stated": false,
+          "paragraph": "6.10, 6.3.1.3.2",
+          "page": "123, 42",
+          "checkable": "information"
+        },
+        {
+          "id": "surface-area",
+          "title": "Maximum surface area (General Rules default)",
+          "comparator": "<=",
+          "value": 500.0,
+          "unit": "dm^2",
+          "stated": true,
+          "paragraph": "6.10, 6.3.2.1, B.1.3 a)",
+          "page": "123, 53, 20",
+          "quote": "Max surface area 500 dm2",
+          "checkable": "information",
+          "needs": "fai_surface_area"
+        },
+        {
+          "id": "loading",
+          "title": "Maximum loading (General Rules default)",
+          "comparator": "<=",
+          "value": 250.0,
+          "unit": "g/dm^2",
+          "stated": true,
+          "paragraph": "6.10, 6.3.2.1, B.1.3 a)",
+          "page": "123, 53, 20",
+          "quote": "Max loading 250 g/dm2",
+          "checkable": "information",
+          "needs": "fai_loading"
+        },
+        {
+          "id": "battery-voltage",
+          "title": "Electric no-load voltage (General Rules default)",
+          "comparator": "<=",
+          "value": 72.0,
+          "unit": "V",
+          "stated": true,
+          "paragraph": "6.10, 6.3.2.1, B.1.3 a)",
+          "page": "123, 53, 20",
+          "quote": "Electric no-load voltage 72 V",
+          "checkable": "information",
+          "needs": "no_load_voltage"
+        },
+        {
+          "id": "swept-volume",
+          "title": "Swept volume of piston motors (General Rules default)",
+          "comparator": "<=",
+          "value": 250.0,
+          "unit": "cm^3",
+          "stated": true,
+          "paragraph": "6.10, 6.3.2.1, B.1.3 a)",
+          "page": "123, 53, 20",
+          "quote": "Max swept volume of piston motors 250 cm3",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "turbine-thrust",
+          "title": "Total turbine thrust (General Rules default)",
+          "comparator": "<=",
+          "value": 250.0,
+          "unit": "N",
+          "stated": true,
+          "paragraph": "6.10, 6.3.2.1, B.1.3 a)",
+          "page": "123, 53, 20",
+          "quote": "Max total turbine thrust 25 kg (250 N)",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "noise",
+          "title": "Noise",
+          "stated": true,
+          "paragraph": "6.10, 6.3.2.1, 6.3.2.3",
+          "page": "123, 53, 53",
+          "quote": "96 dB(A) at 3 m over concrete/macadam, 94 dB(A) over bare earth or short grass",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "propellers",
+          "title": "Metal bladed flying propellers",
+          "stated": true,
+          "paragraph": "6.10, 6.3.2.1, 6.3.2.1",
+          "page": "123, 53, 53",
+          "quote": "Metal bladed flying propellers are forbidden",
+          "checkable": "information",
+          "needs": "none"
+        },
+        {
+          "id": "position-hold-sensors",
+          "title": "GPS, altitude and heading hold",
+          "stated": true,
+          "paragraph": "6.10, 6.3.2.1, 6.3.2.2",
+          "page": "123, 53, 53",
+          "quote": "not permitted: GPS or satellite data, altitude/heading hold sensors, pre-programmable flight-manoeuvre devices",
+          "checkable": "information",
+          "needs": "none"
+        }
+      ],
+      "launch": {
+        "method": "scale-like take-off",
+        "text": "As F4C (6.10, p. 123): In the manner of the full-size aircraft, direction of the pilot's choice (6.3.2.12, p. 56). Rocket and pulse jet are not permitted; turbines are allowed (6.3.2.1, p. 53). Not airborne within 7 min (plus 1 min per additional engine) ends the flight with no marks (6.3.2.7, p. 54)."
+      },
+      "task": {
+        "working_time_s": [
+          1020.0
+        ],
+        "max_wind_m_s": 9.0,
+        "text": "Eight chosen scale manoeuvres plus take-off and landing; the competitor orders the manoeuvres on the score sheet; Figure Eight and Descending 360 degree Circle are mandatory (6.3.2.9, p. 54-55; as F4C, 6.10, p. 123). Flying time 17 min to complete, plus 1 min per additional engine (6.3.2.6, p. 54). Three rounds, two flight lines four rounds (6.3.2.5, p. 54). The contest may be interrupted when the wind is continuously above 9 m/s at 2 m height for one minute (6.3.2.5, p. 54). The competitor enters the cruising or maximum speed of the subject aircraft; Speed of the Model is a judged item (6.3.2.8, 6.3.2.11, p. 54, 56). Manoeuvres are parallel to the judges' line and any part behind it scores zero (6.3.2.12, p. 56). The model may be built to any scale, entered on the flight score sheet (6.3.1.3.2, p. 42)."
+      },
+      "scoring": {
+        "normalised_to": 1000.0,
+        "landing_bonus": [],
+        "discards": [],
+        "text": "Flight K-factors: take-off 11, options 1-8 at 7 each, approach and landing 11, realism in flight 22; total K 100 (6.3.2.11, p. 56). Static K total 100 (6.3.1.6, p. 44). Static normalised S_X/S_W x 1000, flight per round F_X/F_W x 1000 (6.3.1.8, 6.3.2.14, p. 44, 57); final score the normalised static plus the average of the two best normalised flights, 1:1 static to flight (6.1.6, p. 10). Without a dummy pilot where the full-size pilot is visible the total flight score is reduced by 10 % (6.3.2.12, p. 56)."
+      },
+      "ambiguities": [
+        "The F4 volume does not restate area, loading, engine and voltage limits; they come only through the pointer in 6.3.2.1 to CIAM B.1.3 (extract, ambiguities).",
+        "6.3.2.1 weighs without fuel and, for electric models, without batteries; CIAM B.4.26 also excludes fuel but not batteries; the F4C wording governs for F4C.",
+        "No span limit is stated: a scale model may be built to any scale (6.3.1.3.2).",
+        "The extract marks F4G and F4J as provisional and says nothing of a status for F4C and F4H; they are entered as official.",
+        "F4J is the same as F4C except that the team is one pilot and one designated builder of the same NAC, with a declaration signed by both (6.10, p. 123)."
+      ]
+    },
+    {
+      "id": "trainer",
+      "name": "Trainer",
+      "kind": "non_competition",
+      "status": "none",
+      "family": "trainer",
+      "limits": [],
+      "ambiguities": []
+    },
+    {
+      "id": "aileron_trainer",
+      "name": "Aileron trainer",
+      "kind": "non_competition",
+      "status": "none",
+      "family": "aileron_trainer",
+      "limits": [],
+      "ambiguities": []
+    },
+    {
+      "id": "sport",
+      "name": "Sport",
+      "kind": "non_competition",
+      "status": "none",
+      "family": "sport",
+      "limits": [],
+      "ambiguities": []
+    },
+    {
+      "id": "aerobatic",
+      "name": "Aerobatic",
+      "kind": "non_competition",
+      "status": "none",
+      "family": "aerobatic",
+      "limits": [],
+      "ambiguities": []
+    },
+    {
+      "id": "3d",
+      "name": "3D",
+      "kind": "non_competition",
+      "status": "none",
+      "family": "3d",
+      "limits": [],
+      "ambiguities": []
+    },
+    {
+      "id": "speed",
+      "name": "Speed",
+      "kind": "non_competition",
+      "status": "none",
+      "family": "speed",
+      "limits": [],
+      "ambiguities": []
+    },
+    {
+      "id": "electric_glider",
+      "name": "Electric glider",
+      "kind": "non_competition",
+      "status": "none",
+      "family": "electric_glider",
+      "limits": [],
+      "ambiguities": []
+    },
+    {
+      "id": "scale",
+      "name": "Scale",
+      "kind": "non_competition",
+      "status": "none",
+      "family": "scale",
+      "limits": [],
+      "ambiguities": []
+    },
+    {
+      "id": "slow_flyer",
+      "name": "Slow flyer",
+      "kind": "non_competition",
+      "status": "none",
+      "family": "slow_flyer",
+      "limits": [],
+      "ambiguities": []
+    },
+    {
+      "id": "glider_trainer",
+      "name": "Glider trainer",
+      "kind": "non_competition",
+      "status": "none",
+      "family": "glider_trainer",
+      "limits": [],
+      "ambiguities": []
+    },
+    {
+      "id": "thermal",
+      "name": "Thermal",
+      "kind": "non_competition",
+      "status": "none",
+      "family": "thermal",
+      "limits": [],
+      "ambiguities": []
+    },
+    {
+      "id": "slope",
+      "name": "Slope",
+      "kind": "non_competition",
+      "status": "none",
+      "family": "slope",
+      "limits": [],
+      "ambiguities": []
+    },
+    {
+      "id": "throw_glider",
+      "name": "Throw glider",
+      "kind": "non_competition",
+      "status": "none",
+      "family": "throw_glider",
+      "limits": [],
+      "ambiguities": []
+    },
+    {
+      "id": "scale_glider",
+      "name": "Scale glider",
+      "kind": "non_competition",
+      "status": "none",
+      "family": "scale_glider",
+      "limits": [],
+      "ambiguities": []
+    },
+    {
+      "id": "racer",
+      "name": "Racer",
+      "kind": "non_competition",
+      "status": "none",
+      "family": "racer",
+      "limits": [],
+      "ambiguities": []
+    },
+    {
+      "id": "launch_glider",
+      "name": "Launch glider",
+      "kind": "non_competition",
+      "status": "none",
+      "family": "launch_glider",
+      "limits": [],
+      "ambiguities": []
+    },
+    {
+      "id": "fpv",
+      "name": "FPV",
+      "kind": "non_competition",
+      "status": "none",
+      "family": "fpv",
+      "limits": [],
+      "ambiguities": []
+    }
+  ]
+}

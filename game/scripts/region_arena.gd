@@ -56,6 +56,7 @@ static func folders() -> Array[String]:
 func _init(folder := "") -> void:
 	super()
 	_folder = folder
+	landing_spot = Vector3.INF
 	_description = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("region.json")))
 	title = _description.title
 	source = _description.source

@@ -20,6 +20,7 @@ enum PartKind { LIFTING, UPRIGHT, BODY }
 var data: Dictionary
 var span := 1.0
 var is_broken := false
+var paint_index := 0  # tells apart several of the same aircraft
 
 var _controls: Array[Dictionary] = []
 var _propeller: Node3D
@@ -115,7 +116,7 @@ func _break_off(prefix: String, arena: Arena, velocity: Vector3) -> void:
 
 ## Strong colours that tell above from below; every aircraft always gets the same pair.
 func _paint() -> void:
-	var colors: Array = PAINTS[String(data.name).hash() % PAINTS.size()]
+	var colors: Array = PAINTS[(String(data.name).hash() + paint_index) % PAINTS.size()]
 	var reaches := {}  # surface -> where it begins and ends along its span
 	for node: Node in _model.get_children():
 		var part := node as MeshInstance3D

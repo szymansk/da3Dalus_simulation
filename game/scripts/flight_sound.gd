@@ -12,7 +12,7 @@ var _motor := AudioStreamPlayer3D.new()
 var _air := AudioStreamPlayer3D.new()
 var _impact := AudioStreamPlayer3D.new()
 var _signal := AudioStreamPlayer.new()
-var _last_leg_signal := AudioStreamPlayer.new()
+var _long_signal := AudioStreamPlayer.new()
 var _time := 0.0
 var has_surf := false
 var _surf := AudioStreamPlayer.new()
@@ -64,7 +64,7 @@ func _ready() -> void:
 		add_child(player)
 		player.play()
 	_make_signal(_signal, 1)
-	_make_signal(_last_leg_signal, 2)
+	_make_signal(_long_signal, 2)
 	_make_impact(random)
 	_make_surroundings(random)
 	_make_surf(random)
@@ -75,9 +75,9 @@ func crash(speed: float) -> void:
 	_impact.play()
 
 
-## The judge at the turning plane presses a button.
-func signal_base(is_last_leg: bool) -> void:
-	(_last_leg_signal if is_last_leg else _signal).play()
+## The horn of the judges.
+func sound_horn(is_long: bool) -> void:
+	(_long_signal if is_long else _signal).play()
 
 
 func _make_signal(player: AudioStreamPlayer, beeps: int) -> void:

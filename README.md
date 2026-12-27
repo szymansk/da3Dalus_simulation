@@ -38,7 +38,7 @@ Oben links steht, was gerade aktiv ist: INAV-Modus, Kamera, Steuerung, Klappen u
 
 ![Aktive Einstellungen oben links](docs/images/einstellungen.jpg)
 
-Der **Vario-Ton** klingt wie bei den Bräuniger-Geräten der Gleitschirmflieger: Ab 0,1 m/s Steigen piept er, je besser das Steigen, desto höher und schneller. Ab 1 m/s Sinken brummt ein tiefer Dauerton, der mit dem Sinken tiefer wird. Dazwischen ist es still. Er zeigt das reine Steigen des Modells, also auch hochgezogene Fahrt. Grundlage ist die Anleitung des IQ-BASIC-GPS von 2010; wie stark sich Tonhöhe und Tonfolge je m/s ändern, steht dort nicht in Zahlen und ist nach Gehör gewählt. In der F3F-Wertung bleibt er stumm, weil die Regeln Variometer verbieten.
+Der **Vario-Ton** klingt wie bei den Bräuniger-Geräten der Gleitschirmflieger: Ab 0,1 m/s Steigen piept er, je besser das Steigen, desto höher und schneller. Ab 1 m/s Sinken brummt ein tiefer Dauerton, der mit dem Sinken tiefer wird. Dazwischen ist es still. Er zeigt das reine Steigen des Modells, also auch hochgezogene Fahrt. Grundlage ist die Anleitung des IQ-BASIC-GPS von 2010; wie stark sich Tonhöhe und Tonfolge je m/s ändern, steht dort nicht in Zahlen und ist nach Gehör gewählt. In der F3F- und F5J-Wertung bleibt er stumm, weil die Regeln Variometer verbieten.
 
 Oben rechts zeigt die Übersichtskarte (Norden oben) das Flugzeug als roten Pfeil mit seiner Spur, den Piloten als blauen Punkt und die wichtigsten Orte. Liegt der Pilot außerhalb des Ausschnitts, zeigt ein blauer Pfeil am Rand zu ihm. Ganz herausgezoomt zeigt sie das ganze Gebiet.
 
@@ -89,6 +89,22 @@ Die orange Leine hinter der Kante ist die Sicherheitslinie. Jeder Überflug wäh
 **Ballast** macht das Modell schwerer und damit schneller, erlaubt sind bis unter 75 g/dm² und 5 kg. Das Menü schlägt passend zum Wind etwas vor. **Die Gegner** fliegen dasselbe Flugzeug mit eigenem Ballast durch dieselbe Flugphysik. Sie sind keine vorgegebenen Zeiten und machen auch Fehler. Im Wettbewerb sind Fahrt- und Höhenanzeige ausgeblendet und du fliegst vom Hang aus, weil die Regeln Flugdaten verbieten. Im Training bleibt beides frei. Tasten: Eingabe oder R nächster Flug, G Flug aufgeben. Die Bestzeit je Flugzeug wird gespeichert.
 
 Die Zahlen stammen aus dem FAI Sporting Code, Section 4, Volume F3 Soaring, Ausgabe 2025 Version 2, und stehen mit Paragrafen in `game/competitions/f3f.json`. Vereinfacht sind: keine Vorbereitungszeit und keine Gruppen, keine Strafe für Berührungen hinter der Sicherheitslinie, Elektrosegler sind mit stehendem Motor zugelassen, und die Größe des Landefelds ist frei gewählt, weil die Regeln sie dem Veranstalter überlassen.
+
+## F5J-Wettbewerb am Modellflugplatz
+
+F5J ist Thermikflug mit Elektrostart: kurz mit Motor steigen, zehn Minuten oben bleiben und auf dem Punkt landen. Wähle den Modellflugplatz, darunter „F5J-Training“, „F5J kurz“ (ein Durchgang) oder „F5J-Wettbewerb“ (vier Durchgänge), und als Wetter am besten „Thermiktag“.
+
+![F5J am Modellflugplatz](docs/images/f5j.jpg)
+
+1. Nach dem Startsignal laufen die zehn Minuten Rahmenzeit. Die Leertaste gibt Vollgas und wirft das Modell, am Sender der Gasknüppel nach vorn.
+2. Der Motor läuft nur einmal und höchstens 30 s. Die Leertaste oder Gas zurück stellt ihn ab. Unter 3 s Laufzeit kosten 100 Strafpunkte.
+3. Als Starthöhe zählt die größte Höhe bis 10 s nach dem Abstellen. Jeder Meter kostet einen halben Punkt, über 200 m jeder weitere drei.
+4. Jede volle Flugsekunde bringt einen Punkt. Nach acht Minuten ertönt ein Signal, die letzten zehn Sekunden werden angezählt.
+5. Für die Landung gibt es 50 Punkte bis 1 m neben dem roten Punkt und je Meter 5 weniger. Gemessen wird an der Nase, wenn das Modell liegt. Die Ringe zeigen 1, 5 und 10 m. Nach dem Ende der Rahmenzeit entfallen die Landepunkte; über eine Minute zu spät oder mehr als 75 m daneben gibt null.
+
+Der Beste eines Durchgangs bekommt 1000 Punkte, die anderen anteilig. **Die Gegner** starten gleichzeitig neben dir mit demselben Flugzeug und fliegen in genau derselben Luft. Wo einer kreist und steigt, steigt es auch für dich. Sie wissen allerdings, wo in ihrer Sichtweite Thermik steht. In der Wertung sind Vario, Flugdaten und INAV aus, weil die Regeln sie verbieten.
+
+Die Zahlen kommen aus der Klassentabelle von da3Dalus (`game/competitions/mission_classes.json`, FAI Sporting Code, Section 4, Volume F5 Electric, Ausgabe 2025). Vereinfacht sind: 15 s Vorbereitung, vier statt mindestens sechs Piloten je Gruppe, kein Stechen, keine Prüfung von Startrichtung, Landerichtung und Sicherheitszonen, und Modelle stoßen nicht zusammen. Der Regeltext sagt nicht ausdrücklich, ob die drei Punkte nur für die Meter über 200 gelten; so ist es hier gerechnet.
 
 ## Sender mit EdgeTX
 
@@ -178,7 +194,7 @@ build/flight_core_tests && uv run pytest
 
 Eigenbewegungen und Taumelschwingung eines Flugzeugs rechnet `uv run python -m importer.flying_qualities <dokument.airplane.json>` ohne Bild und gibt JSON aus. Dazu kommen Abriss, Abfangen, Rollen, Start, Looping und Böen. Mit `--key-figures` entsteht der mit da3Dalus vereinbarte Datensatz mit Einheit, Bedingungen und Kennzeichnung geschätzter Eingaben.
 
-Statt `circuit` (Platzrunde und Absturz) gehen auch `transmitter` (nachgeahmter Sender), `thermal` (Segler im Aufwind), `weather`, `fpv`, `inav` (Modi und Rückkehr), `inav_display` (INAV-Display und Einstellungen), `inav_autotrim` (Autotrim lernen und speichern), `inav_stall` (INAV nach einem hängenden Bild), `inav_takeoff`, `inav_fleet` (alle Flugzeuge mit INAV), `inav_tremble` (Zittern mit INAV bis Vollgas), `dune` (Soaren an der Düne), `dune_views`, `vario` (Vario-Ton), `f3f` (ganzer Wettbewerb), `f3f_rules` (Kampfrichterregeln), `f3f_rivals` (Computergegner mit allen Seglern), `surfaces` (Nahaufnahmen), `region_views` und `region_flight` (Karlsruhe), `region_download`, `map` (Übersichtskarte), `places` (eigener Startpunkt und Markierungen), `fleet` (jedes Flugzeug fliegt geradeaus und kurvt, mit `DA3DALUS_FLEET=dardo,bryan` nur diese), `gallery` (Bild jedes Flugzeugs), `loading` (Ladebalken), `loading_often` (viele Ortswechsel hintereinander) und `tour`. Jeder Lauf fliegt selbstständig, prüft das Ergebnis und legt Bilder im angegebenen Ordner ab.
+Statt `circuit` (Platzrunde und Absturz) gehen auch `transmitter` (nachgeahmter Sender), `thermal` (Segler im Aufwind), `weather`, `fpv`, `inav` (Modi und Rückkehr), `inav_display` (INAV-Display und Einstellungen), `inav_autotrim` (Autotrim lernen und speichern), `inav_stall` (INAV nach einem hängenden Bild), `inav_takeoff`, `inav_fleet` (alle Flugzeuge mit INAV), `inav_tremble` (Zittern mit INAV bis Vollgas), `dune` (Soaren an der Düne), `dune_views`, `vario` (Vario-Ton), `f3f` (ganzer Wettbewerb), `f3f_rules` (Kampfrichterregeln), `f3f_rivals` (Computergegner mit allen Seglern), `f5j`, `f5j_rules` und `f5j_rivals` (dasselbe für F5J), `surfaces` (Nahaufnahmen), `region_views` und `region_flight` (Karlsruhe), `region_download`, `map` (Übersichtskarte), `places` (eigener Startpunkt und Markierungen), `fleet` (jedes Flugzeug fliegt geradeaus und kurvt, mit `DA3DALUS_FLEET=dardo,bryan` nur diese), `gallery` (Bild jedes Flugzeugs), `loading` (Ladebalken), `loading_often` (viele Ortswechsel hintereinander) und `tour`. Jeder Lauf fliegt selbstständig, prüft das Ergebnis und legt Bilder im angegebenen Ordner ab.
 
 Rechenmodell, Quellen, Vergleich mit da3Dalus und bekannte Grenzen: [docs/flugphysik.md](docs/flugphysik.md).
 

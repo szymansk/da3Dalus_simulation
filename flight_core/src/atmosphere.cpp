@@ -183,6 +183,14 @@ void Atmosphere::reseed_thermals(uint32_t seed) {
     for (int i = 0; i < count; ++i) thermals_.push_back(make_thermal(true));
 }
 
+void Atmosphere::restart_around(uint32_t seed, double north, double east) {
+    is_centre_fixed_ = false;
+    set_thermal_center(north, east);
+    is_centre_fixed_ = true;
+    time_ = 0;
+    reseed_thermals(seed);
+}
+
 void Atmosphere::step(double dt) {
     time_ += dt;
     const Vec3 drift = mean_wind(0.3 * weather_.mixing_height);

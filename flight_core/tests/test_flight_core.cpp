@@ -235,6 +235,33 @@ void test_hand_throw() {
     expect(s.state().velocity.x < 5, "the start in the air counts against the air", s.state().velocity.x);
 }
 
+void test_shared_air() {
+    // Two aircraft at different places and with different time steps meet the same thermals.
+    Weather w;
+    w.convective_velocity = 2.4;
+    w.wind_speed = 2;
+    Atmosphere a(7), b(7);
+    a.set_weather(w);
+    b.set_weather(w);
+    b.step(400);
+    a.restart_around(5, 0, 0);
+    b.restart_around(5, 0, 0);
+    for (int i = 0; i < 36000; ++i) {
+        a.set_thermal_center(700, -300);
+        a.step(1.0 / 60);
+    }
+    for (int i = 0; i < 72000; ++i) {
+        b.set_thermal_center(-500, 900);
+        b.step(1.0 / 120);
+    }
+    double largest = 0;
+    for (int i = 0; i < 200; ++i) {
+        const Vec3 at{-1000.0 + 10 * i, 5.0 * i - 500, -150};
+        largest = std::max(largest, length(a.wind_at(at) - b.wind_at(at)));
+    }
+    expect(largest < 0.05, "the same air for everybody", largest);
+}
+
 void test_wing_failure() {
     Aircraft a = test_aircraft();
     a.ultimate_root_moment = 6;
@@ -342,6 +369,7 @@ int main() {
     test_propeller_in_slanted_flow();
     test_ground();
     test_hand_throw();
+    test_shared_air();
     test_wing_failure();
     test_atmosphere();
     test_flow_over_a_ridge();

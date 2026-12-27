@@ -69,8 +69,15 @@ public:
     const Weather &weather() const { return weather_; }
     void set_thermal_area(double half_width) { thermal_half_width_ = half_width; }
     // The thermals fill a square around this place, normally the aircraft.
-    void set_thermal_center(double north, double east) { thermal_center_north_ = north; thermal_center_east_ = east; }
+    void set_thermal_center(double north, double east) {
+        if (is_centre_fixed_) return;
+        thermal_center_north_ = north;
+        thermal_center_east_ = east;
+    }
     void reseed_thermals(uint32_t seed);
+    // From now on the air depends only on the seed, the place and the time, not on where the aircraft flies.
+    void restart_around(uint32_t seed, double north, double east);
+    void follow_aircraft() { is_centre_fixed_ = false; }
     void step(double dt);
 
     double air_density() const { return density_; }
@@ -92,6 +99,7 @@ private:
     Weather weather_;
     double density_ = 1.225, viscosity_ = 1.81e-5;
     double time_ = 0;
+    bool is_centre_fixed_ = false;
     double thermal_half_width_ = 1500, thermal_center_north_ = 0, thermal_center_east_ = 0;
     std::vector<float> turbulence_;  // three components per node, unit variance
     std::vector<Thermal> thermals_;

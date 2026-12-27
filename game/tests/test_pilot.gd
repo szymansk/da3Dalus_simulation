@@ -50,6 +50,12 @@ func _ready() -> void:
 			_f3f_rules()
 		"f3f":
 			await _f3f(arguments[1])
+		"f5j_rivals":
+			_f5j_rivals()
+		"f5j_rules":
+			_f5j_rules()
+		"f5j":
+			await _f5j(arguments[1])
 		"f3f_rivals":
 			_f3f_rivals()
 		"dune_views":
@@ -466,11 +472,11 @@ func _vario() -> void:
 	await _wait(0.1)
 	_check(not main.vario.playing, "silent in the menu")
 	main.set_site(1)
-	main.start_contest("res://aircraft/dardo", SlopeContest.Kind.CONTEST, 0.0)
+	main.start_contest("res://aircraft/dardo", main.slope_contest, Contest.Kind.CONTEST, 4, 0.0)
 	main.contest.launch()
 	await _wait(0.3)
 	_check(not main.vario.playing, "silent in the contest")
-	main.start_contest("res://aircraft/dardo", SlopeContest.Kind.TRAINING, 0.0)
+	main.start_contest("res://aircraft/dardo", main.slope_contest, Contest.Kind.TRAINING, 1, 0.0)
 	main.contest.launch()
 	await _wait(0.3)
 	_check(main.vario.playing, "sounds in training")
@@ -610,10 +616,10 @@ func _f3f(folder: String) -> void:
 	main.menu._show_contest()
 	main.set_menu(true)
 	await _shoot(folder, "f3f_menu")
-	_check(main.menu.contest_kind() == SlopeContest.Kind.CONTEST and main.menu.ballast_kg() > 0.2, "contest with ballast chosen", main.menu.ballast_kg())
+	_check(main.menu.contest_choice().kind == Contest.Kind.CONTEST and main.menu.ballast_kg() > 0.2, "contest with ballast chosen", main.menu.ballast_kg())
 	InavFlightController.choose_for("DARDO", true)
 	main.menu.start_requested.emit("res://aircraft/dardo", Main.Start.RUNWAY)
-	var contest := main.contest
+	var contest := main.slope_contest
 	_check(contest.is_waiting() and main.controller.state == InavFlightController.State.OFF, "waits in the hand, without INAV")
 	_check(absf(main.aircraft.data.mass_kg - 1.35 - main.menu.ballast_kg()) < 1e-6, "flies with ballast", main.aircraft.data.mass_kg)
 	InavFlightController.choose_for("DARDO", false)
@@ -661,14 +667,14 @@ func _f3f(folder: String) -> void:
 			await get_tree().process_frame
 		_check(main.telemetry.propeller_rpm < 1500.0, "the motor stays off", main.telemetry.propeller_rpm)
 		var tables := Time.get_ticks_msec() + 60000
-		while not contest.race.is_round_complete(round_number) and Time.get_ticks_msec() < tables:
+		while not contest.scores.is_round_complete(round_number) and Time.get_ticks_msec() < tables:
 			await get_tree().process_frame
 		print(contest.describe().title, "\n", contest.describe().text)
-		_check(contest.race.is_round_complete(round_number), "all results are in")
+		_check(contest.scores.is_round_complete(round_number), "all results are in")
 		_check(contest.flight.is_valid() == (round_number != 2), "flight counts", contest.flight.failure)
 	await _shoot(folder, "f3f_result")
 	_check(contest.is_finished() and contest.describe().text.contains("gestrichen"), "contest is over")
-	_check(SlopeContest.records().get("DARDO", 0.0) > 30.0, "best time is kept", SlopeContest.records())
+	_check(contest.records().get("DARDO", 0.0) > 30.0, "best time is kept", contest.records())
 	_press(KEY_ENTER)
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -692,6 +698,155 @@ func _glide_down() -> void:
 	main.pilot.rudder = 0.0
 
 
+## The timekeeper of F5J with made up flights.
+func _f5j_rules() -> void:
+	var competition := CompetitionClass.new("F5J")
+	# motor 20 s up to 140 m, 6 m more in the ten seconds after that, landing 2.4 m from the spot with 5 s left
+	var flight := _timed_flight(competition, 20.0, 140.0, 146.0, 595.0 - 10.0, 2.4, 10.0)
+	_check(flight.failure == "" and absf(flight.flight_time - 585.0) < 0.02, "flight time from release to touchdown", flight.flight_time)
+	_check(floorf(flight.start_height) == 146.0, "start height up to ten seconds after the motor", flight.start_height)
+	_check(is_equal_approx(flight.score(), 585.0 - 73.0 + 40.0), "score", flight.score())
+	flight = _timed_flight(competition, 60.0, 240.0, 240.0, 500.0, 0.5, 0.0)
+	_check(absf(flight.motor_time - 30.0) < 0.02, "the motor stops after thirty seconds", flight.motor_time)
+	_check(is_equal_approx(flight.height_deduction(), 220.0) and flight.landing_points() == 50, "three points for every metre above 200", flight.height_deduction())
+	flight = _timed_flight(competition, 15.0, 100.0, 100.0, 620.0, 0.5, 0.0)
+	_check(int(flight.flight_time) == 600 and flight.landing_points() == 0 and is_equal_approx(flight.score(), 550.0), "late: no landing points, no more than 600 s", flight.score())
+	flight = _timed_flight(competition, 15.0, 100.0, 100.0, 661.0, 0.5, 0.0)
+	_check(flight.failure != "" and flight.score() == 0.0, "more than a minute late", flight.failure)
+	flight = _timed_flight(competition, 15.0, 100.0, 100.0, 300.0, 76.0, 0.0)
+	_check(flight.score() == 0.0, "too far from the spot", flight.failure)
+	flight = _timed_flight(competition, 2.0, 30.0, 30.0, 60.0, 9.5, 0.0)
+	_check(flight.penalty == 100 and flight.landing_points() == 5, "motor run too short", flight.penalty)
+	flight = _timed_flight(competition, 15.0, 100.0, 100.0, 595.0, 0.5, 20.0)
+	_check(absf(flight.flight_time - 580.0) < 0.02 and flight.landing_points() == 0, "the working time also runs before the launch", flight.flight_time)
+	var idle := DurationFlight.new(competition, 1.0)
+	idle.launch()
+	_check(idle.state == DurationFlight.State.PREPARING, "no launch before the signal")
+	for i in 602:
+		idle.wait(1.0)
+	_check(idle.failure != "", "never launched", idle.failure)
+	var scores := DurationScores.new(["a", "b"], 5, competition)
+	for value: float in [400.0, 600.0, 500.0, 500.0]:
+		scores.record(scores.results.size(), "a", value)
+		scores.record(scores.results.size() - 1, "b", 500.0, "", 0)
+	_check(scores.discards() == 0 and is_equal_approx(scores.points(0, "a"), 800.0) and is_equal_approx(scores.points(0, "b"), 1000.0), "in proportion to the best", scores.points(0, "a"))
+	scores.record(4, "a", 0.0, "failed")
+	scores.record(4, "b", 500.0, "", 100)
+	_check(scores.discards() == 1, "one discard from the fifth round on")
+	for entry in scores.standings():
+		_check(is_equal_approx(entry.total, 3800.0 if entry.pilot == "a" else 1000.0 * 4 - 833.3333 + 833.3333 - 100.0), "total of " + entry.pilot, entry.total)
+	for file: String in ["dardo", "bobber"]:
+		var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://aircraft/%s/aircraft.json" % file)) if FileAccess.file_exists("res://aircraft/%s/aircraft.json" % file) else {}
+		if not data.is_empty():
+			print(data.name, ": ", competition.objection(data), " ballast up to ", competition.largest_ballast(data))
+
+
+func _timed_flight(competition: CompetitionClass, motor_seconds: float, motor_height: float, highest: float, seconds_in_air: float, distance: float, waiting: float) -> DurationFlight:
+	const STEP := 0.01
+	var flight := DurationFlight.new(competition, 0.0)
+	flight.wait(0.0)
+	for i in int(waiting / STEP):
+		flight.wait(STEP)
+	flight.launch()
+	for i in roundi((seconds_in_air + 3.0) / STEP):
+		var time := (i + 1) * STEP
+		var is_down := time >= seconds_in_air - STEP / 2.0
+		var height := motor_height * minf(1.0, time / minf(motor_seconds, 30.0)) if time <= motor_seconds else highest if time < motor_seconds + 10.5 else 300.0 if time < seconds_in_air - 10.0 else 5.0
+		if motor_seconds > 30.0:
+			height = minf(height, motor_height)
+		flight.observe(0.0 if is_down else height, distance, 1.0 if time <= motor_seconds else 0.0, is_down, 0.0 if is_down else 10.0, false, STEP)
+	return flight
+
+
+## A short contest of one round, flown for the player by a computer pilot. The rivals fly in the background.
+func _f5j(folder: String) -> void:
+	main.pilot.is_overridden = true
+	main.set_menu(true)
+	main.weather.settings.merge(Weather.PRESETS["Thermiktag"], true)
+	main.menu._show_weather()
+	main.menu._aircraft.select(main.menu.folders.find("res://aircraft/dardo"))
+	main.menu._show_details()
+	main.menu._contest.select(main.menu._contest.get_item_index(4))
+	main.menu._contest.item_selected.emit(0)
+	await get_tree().create_timer(0.5).timeout
+	await _shoot(folder, "f5j_menu")
+	_check(main.menu.contest_choice().competition == "F5J" and main.menu.ballast_kg() == 0.0, "contest chosen, without ballast")
+	main.menu.start_requested.emit("res://aircraft/dardo", Main.Start.RUNWAY)
+	var contest := main.duration_contest
+	_check(main.contest == contest and contest.is_waiting() and not main._is_vario_allowed(), "waits in the hand, without vario")
+	var limit := Time.get_ticks_msec() + 90000
+	while contest.flight.state == DurationFlight.State.PREPARING and Time.get_ticks_msec() < limit:
+		await get_tree().process_frame
+	_check(contest._rival_views.size() == 3 and contest.flight.state == DurationFlight.State.WAITING, "start signal with all rivals", contest._rival_views.size())
+	await _shoot(folder, "f5j_waiting")
+	var space := InputEventKey.new()
+	space.physical_keycode = KEY_SPACE
+	space.pressed = true
+	main._unhandled_key_input(space)
+	_check(contest.flight.state == DurationFlight.State.MOTOR and main.pilot.throttle == 1.0, "thrown with the motor running")
+	var spare := FlightSimulator.new()
+	spare.load_aircraft(JSON.stringify(main.aircraft.data))
+	var racer := ThermalPilot.new(spare, main.aircraft.data, contest._spot, 1.0)
+	var pictures := {560.0: "f5j_climb", 480.0: "f5j_thermal", 18.0: "f5j_approach"}
+	var steps_ahead := int(OS.get_environment("DA3DALUS_HASTE"))  # extra steps per picture
+	while not contest.flight.is_over():
+		_let_fly(racer, contest.flight, maxf(get_process_delta_time(), 0.001))
+		for i in steps_ahead:
+			main._fly(1.0 / 60.0)
+			_let_fly(racer, contest.flight, 1.0 / 60.0)
+		for left: float in pictures.keys():
+			if contest.flight.time_left < left:
+				var picture: String = pictures[left]
+				pictures.erase(left)
+				_check(contest._rival_views.values().any(func(view: AircraftView) -> bool: return view.global_position.y > 20.0) or left < 100.0, "rivals are in the air")
+				print("%s: height %.0f m, rivals %s, %.0f pictures/s" % [picture, main.aircraft.global_position.y, contest._rival_views.values().map(func(view: AircraftView) -> String: return "%.0f" % view.global_position.y), Engine.get_frames_per_second()])
+				await _shoot(folder, picture)
+		await get_tree().process_frame
+	await get_tree().create_timer(1.0).timeout
+	print(contest.describe().title, "\n", contest.describe().text)
+	await _shoot(folder, "f5j_result")
+	_check(contest.flight.failure == "" and contest.flight.flight_time > 300.0, "flight counts", contest.flight.failure)
+	_check(contest.is_finished() and contest.scores.is_round_complete(0), "contest is over")
+	for rival: String in Contest.RIVALS:
+		var view: AircraftView = contest._rival_views[rival]
+		_check(view.global_position.distance_to(contest._rival_spot(rival)) < 80.0, "%s has landed" % rival, view.global_position.distance_to(contest._rival_spot(rival)))
+	main._go_on_with_contest()
+	_check(main.menu.visible and not contest.is_active() and contest._rival_views.is_empty(), "back in the menu")
+
+
+func _let_fly(racer: ThermalPilot, flight: DurationFlight, delta: float) -> void:
+	if not flight.is_in_the_air():
+		return
+	var sticks := racer.steer(main.simulator, flight, delta)
+	main.pilot.aileron = sticks.aileron
+	main.pilot.elevator = sticks.elevator
+	main.pilot.rudder = sticks.rudder
+	main.pilot.throttle = sticks.throttle
+
+
+## Computer pilots fly F5J with the gliders: DA3DALUS_FLEET, DA3DALUS_WEATHER.
+func _f5j_rivals() -> void:
+	main.pilot.is_overridden = true
+	var preset := OS.get_environment("DA3DALUS_WEATHER")
+	var weather: Dictionary = Weather.PRESETS[preset if preset != "" else "Thermiktag"]
+	var competition := CompetitionClass.new("F5J")
+	for folder in _chosen_aircraft():
+		var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("aircraft.json")))
+		if not data.is_glider or competition.objection(data) != "":
+			continue
+		for skill: float in [0.25, 0.6, 1.0]:
+			var started := Time.get_ticks_msec()
+			var simulator := FlightSimulator.new()
+			simulator.load_aircraft(JSON.stringify(data), 300)
+			main.arena.hand_over(simulator)
+			simulator.set_weather(weather)
+			var spot := main.arena.landing_spot
+			spot.y = main.arena.height_at(spot.x, spot.z)
+			var racer := ThermalPilot.new(simulator, data, spot, skill)
+			var flight := racer.fly(simulator, data, competition, spot + Vector3(0, 1.9, 0), weather.wind_from_deg, minf(data.cruise_speed_m_s * 0.9, 9.0), 1.0)
+			print("%s skill %.2f: score %.0f, flight %.0f s, start %.0f m, motor %.0f s, highest %.0f m, landing %.1f m with %.0f s left, %d points, penalty %d %s, %d ms" % [data.name, skill, flight.score(), flight.flight_time, flight.start_height, flight.motor_time, racer.highest, flight.landing_distance, flight.time_left, flight.landing_points(), flight.penalty, flight.failure + (" crashed " + str(simulator.get_telemetry().crash_reason) if simulator.get_telemetry().crashed else ""), Time.get_ticks_msec() - started])
+
+
 ## Computer pilots fly the F3F course with the gliders: DA3DALUS_FLEET, DA3DALUS_WIND.
 func _f3f_rivals() -> void:
 	main.pilot.is_overridden = true
@@ -709,7 +864,7 @@ func _f3f_rivals() -> void:
 		if not data.is_glider:
 			continue
 		var race := SlopeRace.new([], 4)
-		var loaded := SlopeRace.with_ballast(data, race.sensible_ballast(data, main.weather.settings.wind_speed))
+		var loaded := Contest.with_ballast(data, race.sensible_ballast(data, main.weather.settings.wind_speed))
 		for skill: float in [0.0, 0.5, 1.0]:
 			var started := Time.get_ticks_msec()
 			var simulator := FlightSimulator.new()

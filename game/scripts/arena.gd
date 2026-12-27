@@ -32,6 +32,7 @@ var markers := []  # set by the user: name, at [x, z]
 var own_start := Vector2.INF  # chosen by the user on the map, x and z
 var is_at_own_start := false
 var slope_course := {}  # for races along a slope edge: along, to_valley, safety_distance; empty where there is none
+var landing_spot := Vector3.INF  # for duration contests; none where the ground is not level
 var map_names := []  # name, at [x, z], is_landmark; the important ones first
 var cloud_shadow_size := 12000.0
 var roughness_length := 0.05  # m, open grassland
@@ -67,6 +68,7 @@ var _windsock_time := 0.0
 
 func _init() -> void:
 	_random.seed = 20
+	landing_spot = Vector3(0, 0, 2)
 	map_names = [{"name": "Dorf", "at": [VILLAGE.x, VILLAGE.y], "is_landmark": false}, {"name": "Hang", "at": [60, -540], "is_landmark": false}]
 	for setup: Array in [[_rolling, 11, 0.0011, 3], [_detail, 12, 0.006, 3], [_forest, 14, 0.0032, 2]]:
 		var noise: FastNoiseLite = setup[0]
