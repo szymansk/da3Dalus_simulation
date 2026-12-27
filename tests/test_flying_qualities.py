@@ -48,3 +48,12 @@ def test_key_figures_carry_their_origin(package):
     assert {figure["scenario"] for figure in record["figures"]} >= {"S1", "S2", "S4", "S5", "S7", "S12"}
     assert figures["dutch_roll_damping_ratio"]["confidence"] == "not_confirmed"
     assert all(figure["unit"] and figure["core_version"] and figure["conditions"]["mass_kg"] > 0 for figure in record["figures"])
+
+
+def test_full_elevator_turns_the_nose_and_names_its_deflection(package):
+    figures = {figure["name"]: figure for figure in key_figures(package, evaluate(package))["figures"]}
+    pull, push = figures["full_pull_pitch_acceleration"], figures["full_push_pitch_acceleration"]
+    assert pull["value"] > 0 > push["value"]
+    # Trailing edge down is positive, so a pull moves a tailplane's elevator the other way.
+    assert pull["conditions"]["elevator_deflection_deg"] < 0 < push["conditions"]["elevator_deflection_deg"]
+    assert pull["sensitivity"]["inertia_plus_30_percent"] == pytest.approx(pull["value"] / 1.3, rel=0.02)

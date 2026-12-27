@@ -164,6 +164,28 @@ def trimmed_flight(core: FlightCore, speed: float) -> dict[str, float]:
     return {"elevator_share": trim["elevator"], "static_load_factor_per_alpha_g_rad": lift_slope / level_lift}
 
 
+def full_elevator(core: FlightCore, speed: float) -> dict[str, dict[str, float]]:
+    """S2: pitch acceleration the moment the elevator is at its stop, from trimmed level flight; without servo travel and pitch damping."""
+    package, trim = core.aircraft, core.trim(speed)
+
+    def pitching_moment(elevator: float) -> float:
+        return core.steady_loads(speed, trim["alpha_deg"], elevator=elevator)[4]
+
+    def deflection_deg(elevator: float) -> float:
+        """The largest one of all elevators, trailing edge down positive."""
+        deflections = [0.0]
+        for strip in package["strips"]:
+            share = elevator * strip["mix"].get("elevator", 0)
+            deflections.append(share * strip["max_trailing_edge_down_deg" if share > 0 else "max_trailing_edge_up_deg"])
+        return max(deflections, key=abs)
+
+    level = pitching_moment(trim["elevator"])
+    return {
+        name: {"pitch_acceleration_rad_s2": (pitching_moment(stick) - level) / package["inertia_kg_m2"]["iyy"], "deflection_deg": deflection_deg(stick)}
+        for name, stick in (("pull", 1.0), ("push", -1.0))
+    }
+
+
 def elevator_step(core: FlightCore, speed: float, size: float = 0.1) -> dict[str, Any]:
     """S2: a small pull, as the difference to the flight without it."""
     trim = core.trim(speed)
@@ -379,6 +401,7 @@ def evaluate(package: dict[str, Any], speed: float | None = None) -> dict[str, A
     result = {"mass_kg": package["mass_kg"], "inertia_kg_m2": package["inertia_kg_m2"], "linear": linear, "trim": trimmed_flight(FlightCore(package), speed)}
     if "dutch_roll" in linear:
         result["rudder_doublet"] = rudder_doublet(FlightCore(package), speed, linear["dutch_roll"]["period_s"])
+    result["full_elevator"] = full_elevator(FlightCore(package), speed)
     result["elevator_step"] = elevator_step(FlightCore(package), speed)
     has_ailerons = any(strip["mix"].get("aileron") for strip in package["strips"])
     result["aileron_steps"] = [] if not has_ailerons else [aileron_step(FlightCore(package), speed, size) for size in (0.3, 1.0)]
@@ -432,6 +455,8 @@ KEY_FIGURES = {
     "dutch_roll_period": ("linear.dutch_roll.period_s", "s", "S5", MASS_INPUTS, True),
     "dutch_roll_damping_ratio": ("linear.dutch_roll.damping_ratio", "1", "S5", MASS_INPUTS, False),
     "load_factor_per_degree": ("elevator_step.load_factor_per_degree_of_angle_of_attack", "g/deg", "S2", MASS_INPUTS, True),
+    "full_pull_pitch_acceleration": ("full_elevator.pull.pitch_acceleration_rad_s2", "rad/s2", "S2", (*MASS_INPUTS, "control_travel", CONTROL_EFFECTIVENESS), False),
+    "full_push_pitch_acceleration": ("full_elevator.push.pitch_acceleration_rad_s2", "rad/s2", "S2", (*MASS_INPUTS, "control_travel", CONTROL_EFFECTIVENESS), False),
     "static_load_factor_per_alpha": ("trim.static_load_factor_per_alpha_g_rad", "g/rad", "S2", (), True),
     "time_to_60_deg_bank": ("aileron_steps.1.time_to_60_deg_bank_s", "s", "S4", (*MASS_INPUTS, CONTROL_EFFECTIVENESS), False),
     "steady_roll_rate": ("steady_roll.roll_rate_deg_s", "deg/s", "S4", (CONTROL_EFFECTIVENESS,), False),
@@ -463,7 +488,7 @@ def key_figures(package: dict[str, Any], result: dict[str, Any], geometry_sha256
     if any(name in estimated for name in MASS_INPUTS):
         for label, factor in (("inertia_minus_30_percent", 0.7), ("inertia_plus_30_percent", 1.3)):
             scaled = package | {"inertia_kg_m2": {key: factor * value for key, value in package["inertia_kg_m2"].items()}}
-            varied[label] = {"linear": rounded(linear_modes(FlightCore(scaled), speed))}
+            varied[label] = rounded({"linear": linear_modes(FlightCore(scaled), speed), "full_elevator": full_elevator(FlightCore(scaled), speed)})
     conditions = {"mass_kg": package["mass_kg"], "cg_x_m": round(float(package["center_of_gravity_document_m"][0]), 5)}
     speeds = {"S3": None, "S9": None, "S10": round(1.1 * package["cruise_speed_m_s"] / 1.5, 3), "S11": None}
     figures = []
@@ -473,11 +498,13 @@ def key_figures(package: dict[str, Any], result: dict[str, Any], geometry_sha256
             continue
         figure = {
             "name": name, "value": value, "unit": unit, "scenario": scenario, "conditions": {"speed_m_s": speeds.get(scenario, speed)} | conditions,
-            "method": "linear" if path.startswith(("linear", "steady_roll", "flare", "trim")) else "flown", "estimated_inputs": [i for i in ("mass", *inputs) if i in estimated or i == CONTROL_EFFECTIVENESS],
+            "method": "linear" if path.startswith(("linear", "steady_roll", "flare", "trim", "full_elevator")) else "flown", "estimated_inputs": [i for i in ("mass", *inputs) if i in estimated or i == CONTROL_EFFECTIVENESS],
             "confidence": "ok" if is_confirmed else "not_confirmed", "core_version": version,
         }
         sensitivity = {label: look_up(tree, path) for label, tree in varied.items()}
-        if path.startswith("linear") and sensitivity and None not in sensitivity.values():  # a motion can change its kind
+        if path.startswith("full_elevator"):
+            figure["conditions"]["elevator_deflection_deg"] = look_up(result, path.rsplit(".", 1)[0] + ".deflection_deg")  # trailing edge down positive
+        if path.startswith(("linear", "full_elevator")) and sensitivity and None not in sensitivity.values():  # a motion can change its kind
             figure["sensitivity"] = sensitivity
         figures.append(figure)
     return {"geometry_sha256": geometry_sha256, "aircraft": package["name"], "figures": figures}
