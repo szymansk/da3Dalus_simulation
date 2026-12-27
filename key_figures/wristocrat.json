@@ -15,7 +15,7 @@
    "method": "linear",
    "estimated_inputs": [],
    "confidence": "ok",
-   "core_version": "v0.14.2-8-gf66934c",
+   "core_version": "v0.15.1-1-gd1eb1bd",
    "sensitivity": {
     "inertia_minus_30_percent": 5.394,
     "inertia_plus_30_percent": 5.414
@@ -34,7 +34,7 @@
    "method": "linear",
    "estimated_inputs": [],
    "confidence": "ok",
-   "core_version": "v0.14.2-8-gf66934c",
+   "core_version": "v0.15.1-1-gd1eb1bd",
    "sensitivity": {
     "inertia_minus_30_percent": 0.05729,
     "inertia_plus_30_percent": 0.03563
@@ -55,7 +55,7 @@
     "inertia"
    ],
    "confidence": "ok",
-   "core_version": "v0.14.2-8-gf66934c",
+   "core_version": "v0.15.1-1-gd1eb1bd",
    "sensitivity": {
     "inertia_minus_30_percent": 20.25,
     "inertia_plus_30_percent": 14.93
@@ -76,7 +76,7 @@
     "inertia"
    ],
    "confidence": "ok",
-   "core_version": "v0.14.2-8-gf66934c",
+   "core_version": "v0.15.1-1-gd1eb1bd",
    "sensitivity": {
     "inertia_minus_30_percent": 0.8498,
     "inertia_plus_30_percent": 0.9015
@@ -97,7 +97,7 @@
     "inertia"
    ],
    "confidence": "ok",
-   "core_version": "v0.14.2-8-gf66934c",
+   "core_version": "v0.15.1-1-gd1eb1bd",
    "sensitivity": {
     "inertia_minus_30_percent": 0.01426,
     "inertia_plus_30_percent": 0.02617
@@ -116,7 +116,7 @@
    "method": "linear",
    "estimated_inputs": [],
    "confidence": "ok",
-   "core_version": "v0.14.2-8-gf66934c",
+   "core_version": "v0.15.1-1-gd1eb1bd",
    "sensitivity": {
     "inertia_minus_30_percent": 4.052,
     "inertia_plus_30_percent": 4.598
@@ -137,7 +137,7 @@
     "inertia"
    ],
    "confidence": "ok",
-   "core_version": "v0.14.2-8-gf66934c",
+   "core_version": "v0.15.1-1-gd1eb1bd",
    "sensitivity": {
     "inertia_minus_30_percent": 1.088,
     "inertia_plus_30_percent": 1.371
@@ -158,7 +158,7 @@
     "inertia"
    ],
    "confidence": "not_confirmed",
-   "core_version": "v0.14.2-8-gf66934c",
+   "core_version": "v0.15.1-1-gd1eb1bd",
    "sensitivity": {
     "inertia_minus_30_percent": 0.2579,
     "inertia_plus_30_percent": 0.1626
@@ -179,7 +179,53 @@
     "inertia"
    ],
    "confidence": "ok",
-   "core_version": "v0.14.2-8-gf66934c"
+   "core_version": "v0.15.1-1-gd1eb1bd"
+  },
+  {
+   "name": "full_pull_pitch_acceleration",
+   "value": 31.22,
+   "unit": "rad/s2",
+   "scenario": "S2",
+   "conditions": {
+    "speed_m_s": 7.236,
+    "mass_kg": 0.34,
+    "cg_x_m": 0.22832,
+    "elevator_deflection_deg": -10.0
+   },
+   "method": "linear",
+   "estimated_inputs": [
+    "inertia",
+    "control_effectiveness"
+   ],
+   "confidence": "not_confirmed",
+   "core_version": "v0.15.1-1-gd1eb1bd",
+   "sensitivity": {
+    "inertia_minus_30_percent": 44.6,
+    "inertia_plus_30_percent": 24.01
+   }
+  },
+  {
+   "name": "full_push_pitch_acceleration",
+   "value": -32.49,
+   "unit": "rad/s2",
+   "scenario": "S2",
+   "conditions": {
+    "speed_m_s": 7.236,
+    "mass_kg": 0.34,
+    "cg_x_m": 0.22832,
+    "elevator_deflection_deg": 10.0
+   },
+   "method": "linear",
+   "estimated_inputs": [
+    "inertia",
+    "control_effectiveness"
+   ],
+   "confidence": "not_confirmed",
+   "core_version": "v0.15.1-1-gd1eb1bd",
+   "sensitivity": {
+    "inertia_minus_30_percent": -46.42,
+    "inertia_plus_30_percent": -24.99
+   }
   },
   {
    "name": "static_load_factor_per_alpha",
@@ -194,7 +240,7 @@
    "method": "linear",
    "estimated_inputs": [],
    "confidence": "ok",
-   "core_version": "v0.14.2-8-gf66934c"
+   "core_version": "v0.15.1-1-gd1eb1bd"
   },
   {
    "name": "dive_recovery_time",
@@ -209,7 +255,7 @@
    "method": "flown",
    "estimated_inputs": [],
    "confidence": "ok",
-   "core_version": "v0.14.2-8-gf66934c"
+   "core_version": "v0.15.1-1-gd1eb1bd"
   },
   {
    "name": "dive_recovery_height_loss",
@@ -224,7 +270,7 @@
    "method": "flown",
    "estimated_inputs": [],
    "confidence": "ok",
-   "core_version": "v0.14.2-8-gf66934c"
+   "core_version": "v0.15.1-1-gd1eb1bd"
   },
   {
    "name": "stall_height_loss",
@@ -241,7 +287,7 @@
     "inertia"
    ],
    "confidence": "ok",
-   "core_version": "v0.14.2-8-gf66934c"
+   "core_version": "v0.15.1-1-gd1eb1bd"
   },
   {
    "name": "stall_bank_after_1_s",
@@ -258,7 +304,7 @@
     "inertia"
    ],
    "confidence": "not_confirmed",
-   "core_version": "v0.14.2-8-gf66934c"
+   "core_version": "v0.15.1-1-gd1eb1bd"
   },
   {
    "name": "trim_elevator_share",
@@ -275,7 +321,7 @@
     "control_effectiveness"
    ],
    "confidence": "ok",
-   "core_version": "v0.14.2-8-gf66934c"
+   "core_version": "v0.15.1-1-gd1eb1bd"
   },
   {
    "name": "flare_elevator_reserve",
@@ -292,7 +338,7 @@
     "control_effectiveness"
    ],
    "confidence": "ok",
-   "core_version": "v0.14.2-8-gf66934c"
+   "core_version": "v0.15.1-1-gd1eb1bd"
   },
   {
    "name": "loop_entry_speed",
@@ -309,7 +355,7 @@
     "propulsion"
    ],
    "confidence": "not_confirmed",
-   "core_version": "v0.14.2-8-gf66934c"
+   "core_version": "v0.15.1-1-gd1eb1bd"
   },
   {
    "name": "gust_bank_scatter",
@@ -326,7 +372,7 @@
     "inertia"
    ],
    "confidence": "ok",
-   "core_version": "v0.14.2-8-gf66934c"
+   "core_version": "v0.15.1-1-gd1eb1bd"
   },
   {
    "name": "gust_yaw_rate_scatter",
@@ -343,7 +389,7 @@
     "inertia"
    ],
    "confidence": "not_confirmed",
-   "core_version": "v0.14.2-8-gf66934c"
+   "core_version": "v0.15.1-1-gd1eb1bd"
   }
  ]
 }
