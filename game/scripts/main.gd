@@ -26,6 +26,7 @@ var loading := LoadingScreen.new()
 var planner := PlacePlanner.new()
 var slope_contest := SlopeContest.new()
 var duration_contest := DurationContest.new()
+var lee_contest := LeeContest.new()
 var contest: Contest = slope_contest  # the one flown last
 var vario := VarioSound.new()
 var wants_loading_bar := OS.get_cmdline_user_args().is_empty()  # the test pilot changes places at once
@@ -38,7 +39,7 @@ var _setup_layer := CanvasLayer.new()
 var _sound := FlightSound.new()
 var _folder := ""
 var _loaded_ballast := 0.0
-var _sites: Array[Arena] = [Arena.new(), DuneCoast.new()]  # and the regions on this computer
+var _sites: Array[Arena] = [Arena.new(), DuneCoast.new(), RidgeEdge.new()]  # and the regions on this computer
 var _start_mode := Start.RUNWAY
 var _places_of_sites := {}  # index of a site -> _place
 var _place := 0  # start place, -1 for the one chosen on the map
@@ -59,7 +60,7 @@ func _ready() -> void:
 	add_child(controller)
 	controller.autotrim_changed.connect(func(text: String) -> void: hud.show_notice(text, 5.0))
 	add_child(vario)
-	for each: Contest in [slope_contest, duration_contest]:
+	for each: Contest in [slope_contest, duration_contest, lee_contest]:
 		add_child(each)
 		each.announced.connect(func(text: String, seconds: float) -> void: hud.show_notice(text, seconds))
 		each.horn_sounded.connect(_sound.sound_horn)
@@ -84,7 +85,7 @@ func _ready() -> void:
 		if choice.kind == Contest.Kind.NONE:
 			start_free_flight(folder, start_mode)
 		else:
-			start_contest(folder, duration_contest if choice.competition == "F5J" else slope_contest, choice.kind, choice.rounds, menu.ballast_kg()))
+			start_contest(folder, {"F3F": slope_contest, "F5J": duration_contest, "Lee": lee_contest}[choice.competition], choice.kind, choice.rounds, menu.ballast_kg()))
 	menu.weather_changed.connect(func(_settings: Dictionary) -> void: _apply_weather())
 	menu.transmitter_requested.connect(_open_setup)
 	menu.fpv_setup_requested.connect(_open_fpv_setup)
@@ -226,7 +227,7 @@ func _show_site(index: int) -> void:
 
 func _competitions_here() -> Array[String]:
 	var titles: Array[String] = []
-	for each: Contest in [slope_contest, duration_contest]:
+	for each: Contest in [slope_contest, duration_contest, lee_contest]:
 		if each.is_possible_at(arena):
 			titles.append(each.title)
 	return titles
@@ -499,9 +500,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				start_flight(_folder, _start_mode)
 		KEY_SPACE:
 			if is_running() and contest.is_active():
+				var was_waiting := contest.is_waiting()
 				if not pilot.is_flown_by_transmitter():
 					pilot.throttle = contest.throttle_for_space_bar(pilot.throttle)
-				if contest.is_waiting() and (contest == slope_contest or pilot.throttle > Contest.HIGH_THROTTLE):
+				if was_waiting and (contest != duration_contest or pilot.throttle > Contest.HIGH_THROTTLE):
 					contest.launch()
 		KEY_G:
 			if is_running() and contest.is_active():
@@ -615,7 +617,7 @@ func _active_settings() -> Array:
 		lines.append({"title": "INAV", "choices": modes, "is_pending": not controller.is_mode_active(), "announce": "INAV"})
 		lines.append({"title": "Trimmung", "choices": [["7 Autotrim", controller.wants_autotrim]], "is_pending": not controller.is_autotrim_measured()})
 	else:
-		lines.append({"title": "INAV", "choices": [["in %s nicht erlaubt" % contest.title if contest.is_active() else "aus, im Menü einschaltbar" if controller.state == InavFlightController.State.OFF else "gestört", false]]})
+		lines.append({"title": "INAV", "choices": [[("in dieser Übung aus" if contest == lee_contest else "in %s nicht erlaubt" % contest.title) if contest.is_active() else "aus, im Menü einschaltbar" if controller.state == InavFlightController.State.OFF else "gestört", false]]})
 	var views := []
 	for i in FlightCamera.NAMES.size():
 		views.append([FlightCamera.NAMES[i], i == camera.view])

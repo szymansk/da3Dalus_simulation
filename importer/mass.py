@@ -30,6 +30,21 @@ def surface_points(surface: Surface, count: int = 16) -> tuple[np.ndarray, np.nd
     return np.array(points), weights / weights.sum()
 
 
+def body_points(body: Body, center: np.ndarray, count: int = 16) -> tuple[np.ndarray, np.ndarray]:
+    """Points along a body with their share of its mass: by its skin, tilted until the given centre of gravity comes out."""
+    x = np.linspace(body.centers[0, 0], body.centers[-1, 0], count)
+    weights = np.interp(x, body.centers[:, 0], body.perimeter)
+    weights /= weights.sum()
+    low, high = -60.0, 60.0  # 1/m
+    for _ in range(50):
+        tilt = 0.5 * (low + high)
+        tilted = weights * np.exp(tilt * (x - center[0]))
+        tilted /= tilted.sum()
+        low, high = (tilt, high) if tilted @ x < center[0] else (low, tilt)
+    points = np.stack([np.interp(x, body.centers[:, 0], body.centers[:, axis]) for axis in range(3)], axis=1)
+    return points + (center - tilted @ points), tilted
+
+
 def half_wing(document: dict[str, Any], wing: Surface, mass_kg: float) -> dict[str, float]:
     """Mass of one wing half and its distance from the symmetry plane, for the relief of the wing root."""
     known = sum(e["mass_kg"] for e in document.get("structure_mass") or [] if e["attached_to"] == wing.name)
@@ -57,6 +72,7 @@ def from_document(document: dict[str, Any], surfaces: list[Surface], bodies: lis
     without_mass = [p["name"] for p in installations if p.get("position_m") is None or p.get("mass_kg") is None]
     points, masses, own = [], [], np.zeros((3, 3))
     by_name = {s.name: s for s in surfaces}
+    bodies_by_name = {b.name: b for b in bodies}
     for entry in structure:
         if entry.get("inertia_kg_m2"):
             t = entry["inertia_kg_m2"]
@@ -66,6 +82,10 @@ def from_document(document: dict[str, Any], surfaces: list[Surface], bodies: lis
         elif entry["attached_to"] in by_name and not entry.get("device"):
             spread, weights = surface_points(by_name[entry["attached_to"]])
             spread = spread + (np.array(entry["cg_m"]) - weights @ spread)
+            points.extend(spread)
+            masses.extend(weights * entry["mass_kg"])
+        elif entry["attached_to"] in bodies_by_name:
+            spread, weights = body_points(bodies_by_name[entry["attached_to"]], np.array(entry["cg_m"], dtype=float))
             points.extend(spread)
             masses.extend(weights * entry["mass_kg"])
         else:

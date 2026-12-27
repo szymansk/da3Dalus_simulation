@@ -8,7 +8,7 @@ import pytest
 
 from importer.document import load_document_file
 from importer.flight_core import FlightCore
-from importer.package import read_strength, write_package
+from importer.package import build_package, read_strength, write_package
 
 REPOSITORY = Path(__file__).resolve().parent.parent
 DOCUMENT = REPOSITORY / "tests" / "data" / "ultra_mini_stick.airplane.json"
@@ -65,3 +65,51 @@ def test_every_bundled_aircraft_can_be_flown():
     with ProcessPoolExecutor(6) as pool:
         found = {name: [line for line in lines if not line.startswith(("hands off", "take-off"))] for name, lines, _ in pool.map(check, folders)}
     assert {name: lines for name, lines in found.items() if lines} == {}
+
+
+def slope_glider(*, winglets: bool) -> dict:
+    """A small glider with a motor in its list of parts and an elliptical wing."""
+    sections = [{"xyz_le": [0.4 - chord, y, 0.0], "chord": chord, "airfoil": "naca2410"} for y, chord in ((0.0, 0.17), (0.4, 0.15), (0.6, 0.1), (0.7, 0.06))]
+    if winglets:
+        sections.append({"xyz_le": [0.36, 0.71, 0.05], "chord": 0.035, "airfoil": "naca0010"})
+    tail = [{"xyz_le": [0.9, y, 0.0], "chord": 0.07, "airfoil": "naca0008", "trailing_edge_device": {"role": "elevator", "rel_chord_root": 0.6}} for y in (0.0, 0.18)]
+    return {
+        "name": "SLOPE_GLIDER", "total_mass_kg": 0.7, "xyz_ref": [0.3, 0.0, 0.0],
+        "wings": {"main_wing": {"surface_type": "main_wing", "symmetric": True, "x_secs": sections}, "horizontal_tail": {"surface_type": "horizontal_tail", "symmetric": True, "x_secs": tail}},
+        "fuselages": {"fuselage": {"name": "fuselage", "x_secs": [{"xyz": [x, 0.0, 0.0], "a": r, "b": r, "n": 2.0} for x, r in ((0.05, 0.01), (0.2, 0.025), (0.4, 0.006), (0.97, 0.005))]}},
+        "installations": [{"name": "motor", "kind": "motor", "specs": {"max_power_w": 250, "kv_rpm_per_volt": 1500}}],
+    }
+
+
+def test_glider_with_a_motor_has_no_landing_gear():
+    package, _, _ = build_package(slope_glider(winglets=False))
+    assert package["is_glider"] and package["propulsion"]["folding"]
+    assert not any(contact["is_wheel"] for contact in package["contacts"])
+
+
+def test_listed_landing_gear_is_built():
+    document = slope_glider(winglets=False)
+    document["installations"].append({"name": "gear", "kind": "landing_gear"})
+    package, _, _ = build_package(document)
+    assert not package["is_glider"] and any(contact["is_wheel"] for contact in package["contacts"])
+
+
+def test_winglets_get_strips_of_their_own():
+    package, _, _ = build_package(slope_glider(winglets=True))
+    upright = [strip for strip in package["strips"] if strip["is_main_wing"] and abs(strip["normal_dir"][1]) > 0.9]
+    assert len(upright) == 8  # four on each side
+    straight = [strip for strip in package["strips"] if strip["is_main_wing"] and strip not in upright]
+    assert max(abs(strip["bound_right_m"][1]) for strip in straight) == pytest.approx(0.7, abs=1e-3)
+
+
+def test_mass_of_a_fuselage_is_spread_along_it():
+    document = slope_glider(winglets=False)
+    part = {"status": "proposed", "source": "user"}
+    document["structure_mass"] = [part | {"attached_to": name, "mass_kg": mass, "cg_m": [x, 0.0, 0.0]} for name, mass, x in (("main_wing", 0.3, 0.32), ("horizontal_tail", 0.01, 0.94), ("fuselage", 0.15, 0.3))]
+    document["installations"][0] |= {"mass_kg": 0.05, "position_m": [0.07, 0.0, 0.0]}
+    package, _, _ = build_package(document)
+    masses, places = [0.3, 0.01, 0.15, 0.05], [0.32, 0.94, 0.3, 0.07]
+    center = sum(m * x for m, x in zip(masses, places)) / sum(masses)
+    as_points = sum(m * (x - center) ** 2 for m, x in zip(masses, places))
+    assert package["center_of_gravity_document_m"][0] == pytest.approx(center, abs=1e-6)
+    assert package["inertia_kg_m2"]["iyy"] > as_points + 0.15 * 0.1**2

@@ -136,13 +136,29 @@ def section_frame(surface: Surface, s: float, twist_deg: float) -> tuple[np.ndar
 STRIPS_PER_HALF = {"main_wing": 14, "tandem_wing": 12, "canard": 6, "horizontal_tail": 7, "v_tail": 7, "vertical_tail": 7, "winglet": 4}
 
 
+WINGLET_KINK_DEG = 30.0
+STRIPS_PER_WINGLET = 4
+
+
+def winglet_start(surface: Surface) -> float | None:
+    """Span coordinate where the outer end of a wing turns up or down into a winglet."""
+    steps = np.diff(surface.leading_edge[:, 1:], axis=0)
+    slope_deg = np.degrees(np.arctan2(steps[:, 1], steps[:, 0]))
+    kinks = np.flatnonzero(np.abs(np.diff(slope_deg)) > WINGLET_KINK_DEG)
+    return float(surface.span_coordinate[kinks[0] + 1]) if surface.role == "main_wing" and len(kinks) else None
+
+
 def strip_edges(surface: Surface) -> np.ndarray:
-    """Strip borders: about equal widths, with a border at every end of a control surface."""
+    """Strip borders: about equal widths, with a border at every end of a control surface and at a winglet."""
     grid = surface.span_coordinate
     total = grid[-1]
     borders = {0.0, total}
     for device in surface.devices:
         borders.update((float(grid[device.first_segment]), float(grid[device.last_segment + 1])))
+    winglet = winglet_start(surface)
+    if winglet is not None:
+        total = winglet
+        borders = {border for border in borders if border < winglet} | {winglet}
     width = total / STRIPS_PER_HALF.get(surface.role, 6)
     ordered = [0.0]
     for border in sorted(borders)[1:]:  # merge borders closer than a third of a strip
@@ -153,6 +169,8 @@ def strip_edges(surface: Surface) -> np.ndarray:
     for low, high in zip(ordered[:-1], ordered[1:]):
         count = max(1, round((high - low) / width))
         edges.extend(np.linspace(low, high, count + 1)[1:])
+    if winglet is not None:
+        edges.extend(np.linspace(winglet, grid[-1], STRIPS_PER_WINGLET + 1)[1:])
     return np.array(edges)
 
 

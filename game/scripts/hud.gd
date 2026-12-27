@@ -101,6 +101,7 @@ func show_inav_display(view_kind: String, telemetry: Dictionary, battery_capacit
 	inav_display.visible = wants_inav_display[view_kind] and inav_display.is_available()
 	for part: Control in [_values, _hint]:
 		part.visible = not inav_display.visible and not is_contest
+	_hint.visible = _hint.visible and not race_panel.visible  # they would cover each other
 	for part: Control in [_status, _settings]:
 		part.visible = not inav_display.visible or view_kind != "fpv"
 	# In the goggles only the map itself stays, if it is wanted.

@@ -241,17 +241,19 @@ def build_package(document: dict[str, Any], strength_file: Path | None = None) -
     foremost = min(main_bodies, key=lambda b: b.centers[0, 0], default=None)
     nose = foremost.centers[0] if foremost is not None else wing.leading_edge[0]
     has_spinner = any(b.role == "spinner" for b in bodies)
-    is_glider = aspect_ratio > GLIDER_ASPECT_RATIO and not has_spinner and installed(document, "motor") is None
+    parts = {part["kind"] for part in document.get("installations") or []}
+    # Without a list of parts a spinner tells a motor aircraft. A glider may have a motor for short climbs too.
+    is_glider = aspect_ratio > GLIDER_ASPECT_RATIO and "landing_gear" not in parts and ("motor" in parts or not has_spinner)
     propulsion = build_propulsion(document, mass_kg, np.array(nose, dtype=float), is_glider, cruise_speed, assumptions, known.get("propulsion", {}), any(s.role in ("horizontal_tail", "v_tail") for s in surfaces))
     if is_glider:
-        assumptions.append("Als Segler erkannt (große Streckung, kein Spinner): Klapppropeller, kein Fahrwerk")
+        assumptions.append(f"Als Segler erkannt (große Streckung, {'kein Fahrwerk in der Teileliste' if 'motor' in parts else 'kein Spinner'}): Klapppropeller, kein Fahrwerk")
 
     center = documented[1] if documented else reference_center(document, assumptions)
     center_known = center is not None
     if center is None:
         center = np.array([chord_leading_edge + 0.25 * chord, 0.0, float(wing.leading_edge[0, 2])])
 
-    has_landing_gear = not is_glider and known.get("has_landing_gear", True)
+    has_landing_gear = "landing_gear" in parts or not is_glider and known.get("has_landing_gear", True)
 
     def assemble(center: np.ndarray) -> dict[str, Any]:
         polars: list[dict] = []

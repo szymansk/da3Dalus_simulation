@@ -27,7 +27,7 @@ func _init() -> void:
 	air_start = Vector3(-10, 25, 0)
 	windsock_position = Vector3(5, 0, 24)
 	has_sea = true
-	slope_course = {"along": Vector3(0, 0, -1), "to_valley": Vector3(-1, 0, 0), "safety_distance": 4.0}
+	slope_course = {"along": Vector3(0, 0, -1), "to_valley": Vector3(-1, 0, 0), "safety_distance": 4.0, "is_for_races": true}
 	roughness_length = 0.0005  # wind that has crossed water and a beach
 	tree_candidates = 9000
 	grass_shader = "dune_grass"

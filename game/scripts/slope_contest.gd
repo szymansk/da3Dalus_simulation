@@ -13,7 +13,7 @@ func _ready() -> void:
 
 
 func is_possible_at(place: Arena) -> bool:
-	return not place.slope_course.is_empty()
+	return place.slope_course.get("is_for_races", false)
 
 
 func is_waiting() -> bool:

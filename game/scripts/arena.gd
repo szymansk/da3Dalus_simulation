@@ -31,7 +31,7 @@ var places := []  # start places to choose from
 var markers := []  # set by the user: name, at [x, z]
 var own_start := Vector2.INF  # chosen by the user on the map, x and z
 var is_at_own_start := false
-var slope_course := {}  # for races along a slope edge: along, to_valley, safety_distance; empty where there is none
+var slope_course := {}  # along a slope edge: along, to_valley, safety_distance, is_for_races; empty where there is none
 var landing_spot := Vector3.INF  # for duration contests; none where the ground is not level
 var map_names := []  # name, at [x, z], is_landmark; the important ones first
 var cloud_shadow_size := 12000.0
@@ -134,7 +134,6 @@ static func surface_texture(file: String) -> Texture2D:
 
 
 func shape_height(x: float, z: float) -> float:
-	var distance := sqrt(x * x + z * z)
 	var field_distance := sqrt(x * x / 2.6 + z * z)
 	var relief := smoothstep(110.0, 420.0, field_distance)
 	var height := (_rolling.get_noise_2d(x, z) * 34.0 + 6.0 + _detail.get_noise_2d(x, z) * 5.0) * relief
@@ -142,13 +141,15 @@ func shape_height(x: float, z: float) -> float:
 	var along := (x - 60.0) / 520.0
 	var across := (z + 540.0) / 135.0
 	height += 62.0 * exp(-across * across) * exp(-along * along * along * along) * (1.0 + 0.25 * _detail.get_noise_2d(x * 0.6, 77.0))
-	# Mountains: high in the north, lower elsewhere.
+	return height + _mountains(x, z)
+
+
+## High in the north, lower elsewhere.
+func _mountains(x: float, z: float) -> float:
 	var north := smoothstep(1050.0, 3300.0, -z + absf(x) * 0.25)
-	var around := smoothstep(1700.0, 6000.0, distance) * 0.45
+	var around := smoothstep(1700.0, 6000.0, sqrt(x * x + z * z)) * 0.45
 	var mountain := maxf(north, around)
-	if mountain > 0.0:
-		height += mountain * (40.0 + 980.0 * _mountain_shape(x, z))
-	return height
+	return mountain * (40.0 + 980.0 * _mountain_shape(x, z)) if mountain > 0.0 else 0.0
 
 
 ## Rounded ridges that carry smaller ridges; valleys stay smooth. Range 0 to about 1.

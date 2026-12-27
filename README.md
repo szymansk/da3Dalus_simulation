@@ -67,6 +67,8 @@ Nach einer Landung oder einem Absturz zeigt Esc den Flugbericht. Bericht (`.md`)
 
 ![Düne am Meer](docs/images/duene.jpg)
 
+- **Hangkante im Mittelgebirge:** Ein 70 m hoher Rücken quer zum Südwind, vorn starker Aufwind, hinten ein steiler Abfall mit Abwind und Rückströmung. Hier wird die Übung „Raus aus dem Lee“ geflogen. Bei 8 m/s Wind bläst es an der Kante mit rund 12 m/s, leichte Modelle brauchen also Ballast oder weniger Wind.
+
 - **Karlsruhe bis Pfinztal:** 23 × 10 km echte Landschaft vom Rheinhafen über die Stadt und Durlach bis Söllingen, mit Geländehöhen, Gebäuden samt Dachformen, Luftbildern und Bäumen an ihrem echten Platz. Vier Startplätze: Rheinhafen, Schlossgarten, Durlach am Turmberg, Pfinztal-Söllingen. Start aus der Hand. Am besten kommt die Gegend mit der FPV-Kamera oder dem Verfolger (Taste C) zur Geltung.
 
 ![Karlsruhe](docs/images/karlsruhe.jpg)
@@ -89,6 +91,18 @@ Die orange Leine hinter der Kante ist die Sicherheitslinie. Jeder Überflug wäh
 **Ballast** macht das Modell schwerer und damit schneller, erlaubt sind bis unter 75 g/dm² und 5 kg. Das Menü schlägt passend zum Wind etwas vor. **Die Gegner** fliegen dasselbe Flugzeug mit eigenem Ballast durch dieselbe Flugphysik. Sie sind keine vorgegebenen Zeiten und machen auch Fehler. Im Wettbewerb sind Fahrt- und Höhenanzeige ausgeblendet und du fliegst vom Hang aus, weil die Regeln Flugdaten verbieten. Im Training bleibt beides frei. Tasten: Eingabe oder R nächster Flug, G Flug aufgeben. Die Bestzeit je Flugzeug wird gespeichert.
 
 Die Zahlen stammen aus dem FAI Sporting Code, Section 4, Volume F3 Soaring, Ausgabe 2025 Version 2, und stehen mit Paragrafen in `game/competitions/f3f.json`. Vereinfacht sind: keine Vorbereitungszeit und keine Gruppen, keine Strafe für Berührungen hinter der Sicherheitslinie, Elektrosegler sind mit stehendem Motor zugelassen, und die Größe des Landefelds ist frei gewählt, weil die Regeln sie dem Veranstalter überlassen.
+
+## Übung: Raus aus dem Lee
+
+![Raus aus dem Lee](docs/images/lee.jpg)
+
+Für Hangsegler mit einem Motor, der nur kurz läuft. Der Wind hat das Modell hinter die Kante getragen, dort sinkt die Luft. Wähle die Hangkante im Mittelgebirge oder die Düne und darunter „Raus aus dem Lee“.
+
+1. Das Modell steht 40 m hinter und 5 m über der Kante. Die Leertaste lässt es los.
+2. Der Motor darf einmal laufen, höchstens 10 s. Leertaste oder Gasknüppel schaltet ihn ein und wieder aus.
+3. Geschafft ist es, wenn das Modell 3 s lang ohne Motor mindestens 10 m vor und 5 m über der Kante gleitet. Danach beginnt der nächste Flug 20 m weiter hinten, bis 160 m.
+
+Die Anzeige nennt Motorlaufzeit und verbrauchte Energie, die größte geschaffte Entfernung je Flugzeug wird gespeichert. Laufzeit, Abstände und Höhen sind frei gewählt, das ist keine Wettbewerbsklasse. Wie weit hinten ein Motorlauf noch reicht, rechnet der Computerpilot aus: `lee_pilots` (siehe unten), mit `DA3DALUS_AIRCRAFT=<Ordner>` auch für ein Flugzeug außerhalb der Simulation.
 
 ## F5J-Wettbewerb am Modellflugplatz
 
@@ -194,7 +208,7 @@ build/flight_core_tests && uv run pytest
 
 Eigenbewegungen und Taumelschwingung eines Flugzeugs rechnet `uv run python -m importer.flying_qualities <dokument.airplane.json>` ohne Bild und gibt JSON aus. Dazu kommen Abriss, Abfangen, Rollen, Start, Looping und Böen. Mit `--key-figures` entsteht der mit da3Dalus vereinbarte Datensatz mit Einheit, Bedingungen und Kennzeichnung geschätzter Eingaben.
 
-Statt `circuit` (Platzrunde und Absturz) gehen auch `transmitter` (nachgeahmter Sender), `thermal` (Segler im Aufwind), `weather`, `fpv`, `inav` (Modi und Rückkehr), `inav_display` (INAV-Display und Einstellungen), `inav_autotrim` (Autotrim lernen und speichern), `inav_stall` (INAV nach einem hängenden Bild), `inav_takeoff`, `inav_fleet` (alle Flugzeuge mit INAV), `inav_tremble` (Zittern mit INAV bis Vollgas), `dune` (Soaren an der Düne), `dune_views`, `vario` (Vario-Ton), `f3f` (ganzer Wettbewerb), `f3f_rules` (Kampfrichterregeln), `f3f_rivals` (Computergegner mit allen Seglern), `f5j`, `f5j_rules` und `f5j_rivals` (dasselbe für F5J), `surfaces` (Nahaufnahmen), `region_views` und `region_flight` (Karlsruhe), `region_download`, `map` (Übersichtskarte), `places` (eigener Startpunkt und Markierungen), `fleet` (jedes Flugzeug fliegt geradeaus und kurvt, mit `DA3DALUS_FLEET=dardo,bryan` nur diese), `gallery` (Bild jedes Flugzeugs), `loading` (Ladebalken), `loading_often` (viele Ortswechsel hintereinander) und `tour`. Jeder Lauf fliegt selbstständig, prüft das Ergebnis und legt Bilder im angegebenen Ordner ab.
+Statt `circuit` (Platzrunde und Absturz) gehen auch `transmitter` (nachgeahmter Sender), `thermal` (Segler im Aufwind), `weather`, `fpv`, `inav` (Modi und Rückkehr), `inav_display` (INAV-Display und Einstellungen), `inav_autotrim` (Autotrim lernen und speichern), `inav_stall` (INAV nach einem hängenden Bild), `inav_takeoff`, `inav_fleet` (alle Flugzeuge mit INAV), `inav_tremble` (Zittern mit INAV bis Vollgas), `dune` (Soaren an der Düne), `dune_views`, `vario` (Vario-Ton), `f3f` (ganzer Wettbewerb), `f3f_rules` (Kampfrichterregeln), `f3f_rivals` (Computergegner mit allen Seglern), `f5j`, `f5j_rules` und `f5j_rivals` (dasselbe für F5J), `lee`, `lee_rules` und `lee_pilots` (Übung im Lee), `lee_wind` (Wind hinter den Kanten), `surfaces` (Nahaufnahmen), `region_views` und `region_flight` (Karlsruhe), `region_download`, `map` (Übersichtskarte), `places` (eigener Startpunkt und Markierungen), `fleet` (jedes Flugzeug fliegt geradeaus und kurvt, mit `DA3DALUS_FLEET=dardo,bryan` nur diese), `gallery` (Bild jedes Flugzeugs), `loading` (Ladebalken), `loading_often` (viele Ortswechsel hintereinander) und `tour`. Jeder Lauf fliegt selbstständig, prüft das Ergebnis und legt Bilder im angegebenen Ordner ab.
 
 Rechenmodell, Quellen, Vergleich mit da3Dalus und bekannte Grenzen: [docs/flugphysik.md](docs/flugphysik.md).
 

@@ -43,6 +43,14 @@ func _ready() -> void:
 			await _inav_fleet(arguments[1])
 		"dune":
 			await _dune(arguments[1])
+		"lee_wind":
+			_lee_wind()
+		"lee_rules":
+			_lee_rules()
+		"lee_pilots":
+			_lee_pilots()
+		"lee":
+			await _lee(arguments[1])
 		"vario":
 			await _vario()
 			_save_vario_sample(arguments[1].path_join("vario.wav"))
@@ -425,6 +433,151 @@ func _dune(folder: String) -> void:
 	_check(main.telemetry.on_ground and not main.telemetry.crashed, "stands on the runway")
 
 
+## Mean wind behind the edges, in shares of a wind of 10 m/s.
+func _lee_wind() -> void:
+	main.weather.settings.gustiness = 0.0
+	main.weather.settings.convective_velocity = 0.0
+	main.weather.settings.wind_speed = 10.0
+	for case: Array in [["dune", 1, 270.0, Vector3.ZERO, Vector3(1, 0, 0), 20.0], ["ridge", 2, 180.0, Vector3.ZERO, Vector3(0, 0, -1), 20.0]]:
+		main.set_site(case[1])
+		main.weather.settings.wind_speed = 10.0
+		main.weather.settings.gustiness = 0.0
+		main.weather.settings.convective_velocity = 0.0
+		main.weather.settings.wind_from_deg = case[2]
+		main._apply_weather()
+		var profile := []
+		for i in range(-10, 41):
+			var at: Vector3 = case[3] + case[4] * i * case[5]
+			profile.append("%.0f" % main.arena.height_at(at.x, at.z))
+		print(case[0], " ground every %.0f m: " % case[5], " ".join(profile))
+		for above: float in [2.0, 5.0, 10.0, 20.0, 40.0]:
+			var line := []
+			for i in range(-3, 21):
+				var at: Vector3 = case[3] + case[4] * i * case[5] * 0.5
+				at.y = main.arena.height_at(at.x, at.z) + above
+				var wind := main.simulator.wind_at(at)
+				line.append("%.0f/%+.1f" % [wind.dot(case[4]), wind.y])
+			print("  %2.0f m above ground, along/up: %s" % [above, " ".join(line)])
+
+
+## Shortest motor run that brings a glider back from each distance behind the edge: DA3DALUS_FLEET or DA3DALUS_AIRCRAFT, DA3DALUS_WIND.
+func _lee_pilots() -> void:
+	main.pilot.is_overridden = true
+	main.set_site(2)
+	var wind := OS.get_environment("DA3DALUS_WIND").to_float()
+	if wind > 0.0:
+		main.weather.settings.wind_speed = wind
+	var course := SlopeCourse.new()
+	add_child(course)
+	course.build(main.arena, 100.0)
+	for folder in _chosen_aircraft():
+		main.start_flight(folder, Main.Start.HAND)
+		var data := main.aircraft.data
+		if not data.is_glider:
+			continue
+		for ballast_share: float in [0.0, 1.0]:
+			var loaded := Contest.with_ballast(data, ballast_share * SlopeRace.new([], 4).sensible_ballast(data, main.weather.settings.wind_speed))
+			var line := []
+			for distance: float in [40.0, 80.0, 120.0, 160.0]:
+				var best: LeeFlight = null
+				for motor: float in [0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0]:
+					var tries: Array[LeeFlight] = []
+					for number in 3:  # other gusts
+						var simulator := FlightSimulator.new()
+						simulator.load_aircraft(JSON.stringify(loaded), number + 1)
+						main.arena.hand_over(simulator)
+						simulator.set_weather(main.weather.settings)
+						tries.append(LeePilot.new(simulator, loaded, motor).fly(simulator, course, loaded, LeeContest.start_behind(course, main.arena, distance), 180.0, loaded.cruise_speed_m_s * 1.2))
+					if tries.all(func(flight: LeeFlight) -> bool: return flight.state == LeeFlight.State.SAFE):
+						best = tries[0]
+						break
+				line.append("%.0f m: %s" % [distance, "%.0f s, %.2f Wh, down to %+.0f m" % [best.motor_seconds, best.energy_wh, best.lowest_height] if best else "not within %.0f s" % LeeFlight.LONGEST_MOTOR_RUN])
+			print("%s %.2f kg, wind %.0f m/s   %s" % [data.name, loaded.mass_kg, main.weather.settings.wind_speed, "   ".join(line)])
+
+
+func _lee_rules() -> void:
+	var fly := func(flight: LeeFlight, seconds: float, in_front: float, height: float, throttle: float, touches := false) -> void:
+		for i in roundi(seconds * 60.0):
+			flight.observe(in_front, height, flight.allowed_throttle(throttle), 0.0, touches, 1.0 / 60.0)
+	var flight := LeeFlight.new()
+	_check(flight.allowed_throttle(1.0) == 0.0, "no motor before the start")
+	flight.launch()
+	fly.call(flight, 2.0, -50.0, -3.0, 0.0)
+	fly.call(flight, 4.0, -30.0, 2.0, 1.0)
+	_check(flight.is_motor_running() and absf(flight.motor_seconds_left() - 6.0) < 0.05, "the clock of the motor runs", flight.motor_seconds_left())
+	fly.call(flight, 1.0, -10.0, 6.0, 0.0)
+	_check(flight.allowed_throttle(1.0) == 0.0 and absf(flight.motor_seconds - 4.0) < 0.05, "only one run", flight.motor_seconds)
+	fly.call(flight, 2.5, 12.0, 6.0, 0.0)
+	fly.call(flight, 1.0, 8.0, 6.0, 0.0)
+	fly.call(flight, 2.5, 12.0, 6.0, 0.0)
+	_check(not flight.is_over(), "leaving the safe area starts the count again")
+	fly.call(flight, 1.0, 12.0, 6.0, 0.0)
+	_check(flight.state == LeeFlight.State.SAFE and is_equal_approx(flight.lowest_height, -3.0), "safe after three seconds of gliding", flight.lowest_height)
+	flight = LeeFlight.new()
+	flight.launch()
+	fly.call(flight, 8.0, 20.0, 20.0, 1.0)
+	_check(not flight.is_over(), "with the motor running nobody is safe")
+	fly.call(flight, 3.0, -20.0, 20.0, 1.0)
+	_check(flight.is_motor_spent and absf(flight.motor_seconds - LeeFlight.LONGEST_MOTOR_RUN) < 0.05, "the motor stops after ten seconds", flight.motor_seconds)
+	fly.call(flight, 0.1, -20.0, -20.0, 0.0, true)
+	_check(flight.state == LeeFlight.State.FAILED, "touching the ground ends it", flight.failure)
+
+
+## The exercise as a player sees it: chosen in the menu, flown twice, the second time from farther behind.
+func _lee(folder: String) -> void:
+	main.pilot.is_overridden = true
+	main.set_site(2)
+	_check(main.menu._contest.visible, "exercises can be chosen at the ridge")
+	var index := main.menu._contest.get_item_index(3)
+	main.menu._contest.select(index)
+	main.menu._contest.item_selected.emit(index)
+	main.menu._aircraft.select(main.menu.folders.find("res://aircraft/dardo"))
+	main.menu._show_details()
+	main.set_menu(true)
+	await _shoot(folder, "lee_menu")
+	_check(main.menu.contest_choice().competition == "Lee", "lee exercise chosen", main.menu.contest_choice().text)
+	main.menu.start_requested.emit("res://aircraft/dardo", Main.Start.RUNWAY)
+	var contest := main.lee_contest
+	_check(main.contest == contest and contest.is_waiting(), "waits behind the edge")
+	for flight_number in 2:
+		var expected := LeeContest.FIRST_DISTANCE + flight_number * LeeContest.FARTHER
+		_check(contest.distance == expected, "start behind the edge", contest.distance)
+		await _wait(0.6)
+		_check(contest.is_waiting() and main.aircraft.global_position.distance_to(contest.hand()) < 0.1, "stays where it is")
+		await _shoot(folder, "lee_waiting_%d" % flight_number)
+		main.pilot.throttle = 0.0
+		_press(KEY_SPACE)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		_check(contest.flight.state == LeeFlight.State.FLYING and main.pilot.throttle == 0.0, "let go with the motor off")
+		_press(KEY_SPACE)
+		await get_tree().process_frame
+		_check(main.pilot.throttle == 1.0, "space starts the motor")
+		var pilot := LeePilot.new(main.simulator, main.aircraft.data, 7.0)
+		var has_picture := false
+		var limit := Time.get_ticks_msec() + 130000
+		while not contest.flight.is_over() and Time.get_ticks_msec() < limit:
+			var sticks := pilot.steer(main.simulator, contest.course, contest.flight)
+			main.pilot.aileron = sticks.aileron
+			main.pilot.elevator = sticks.elevator
+			main.pilot.rudder = sticks.rudder
+			main.pilot.throttle = sticks.throttle
+			if not has_picture and contest.flight.motor_seconds > 3.0:
+				has_picture = true
+				await _shoot(folder, "lee_motor_%d" % flight_number)
+			await get_tree().process_frame
+		await get_tree().process_frame
+		await get_tree().process_frame
+		print(contest.describe().title, "\n", contest.describe().text)
+		_check(contest.flight.state == LeeFlight.State.SAFE, "back in the lift", contest.flight.failure)
+		await _shoot(folder, "lee_result_%d" % flight_number)
+		if flight_number == 0:
+			_press(KEY_ENTER)
+			await get_tree().process_frame
+			await get_tree().process_frame
+	_check(contest.records().get("DARDO", 0.0) == LeeContest.FIRST_DISTANCE + LeeContest.FARTHER, "farthest start is kept", contest.records())
+
+
 ## Flies along the dune, -1 to the north or 1 to the south, and turns into the wind at the ends.
 func _soar(leg: float, to_the_east: float, along: float) -> void:
 	var pose := main.aircraft.global_basis
@@ -766,7 +919,7 @@ func _f5j(folder: String) -> void:
 	main.menu._show_weather()
 	main.menu._aircraft.select(main.menu.folders.find("res://aircraft/dardo"))
 	main.menu._show_details()
-	main.menu._contest.select(main.menu._contest.get_item_index(4))
+	main.menu._contest.select(main.menu._contest.get_item_index(5))
 	main.menu._contest.item_selected.emit(0)
 	await get_tree().create_timer(0.5).timeout
 	await _shoot(folder, "f5j_menu")
@@ -847,10 +1000,10 @@ func _f5j_rivals() -> void:
 			print("%s skill %.2f: score %.0f, flight %.0f s, start %.0f m, motor %.0f s, highest %.0f m, landing %.1f m with %.0f s left, %d points, penalty %d %s, %d ms" % [data.name, skill, flight.score(), flight.flight_time, flight.start_height, flight.motor_time, racer.highest, flight.landing_distance, flight.time_left, flight.landing_points(), flight.penalty, flight.failure + (" crashed " + str(simulator.get_telemetry().crash_reason) if simulator.get_telemetry().crashed else ""), Time.get_ticks_msec() - started])
 
 
-## Computer pilots fly the F3F course with the gliders: DA3DALUS_FLEET, DA3DALUS_WIND.
+## Computer pilots fly the F3F course with the gliders: DA3DALUS_FLEET, DA3DALUS_WIND, DA3DALUS_SITE (1 dune, 2 ridge).
 func _f3f_rivals() -> void:
 	main.pilot.is_overridden = true
-	main.set_site(1)
+	main.set_site(maxi(1, OS.get_environment("DA3DALUS_SITE").to_int()))
 	var course := SlopeCourse.new()
 	add_child(course)
 	course.build(main.arena, 100.0)
@@ -872,7 +1025,7 @@ func _f3f_rivals() -> void:
 			main.arena.hand_over(simulator)
 			simulator.set_weather(main.weather.settings)
 			var racer := SlopeRacer.new(simulator, loaded, skill)
-			var flight := racer.fly(simulator, course, loaded, rules, main._pilot_ground() + main.arena.hand_start + Vector3(0, 1.9, 0), 270.0)
+			var flight := racer.fly(simulator, course, loaded, rules, main._pilot_ground() + main.arena.hand_start + Vector3(0, 1.9, 0), main.weather.settings.wind_from_deg)
 			print("%s skill %.1f: %.2f s, %d legs, penalty %d %s, computed in %d ms, %.2f kg, at %s" % [data.name, skill, flight.time, flight.legs, flight.penalty, flight.failure, Time.get_ticks_msec() - started, loaded.mass_kg, course.place(simulator.get_transform().origin)])
 
 
@@ -906,16 +1059,16 @@ func _region_download() -> void:
 	download.fetch(package)
 	while download.is_busy():
 		await get_tree().process_frame
-	_check(main._sites.size() == 2 and "beschädigt" in main.menu._region_state.text, "a damaged file is refused")
+	_check(main._sites.size() == 3 and "beschädigt" in main.menu._region_state.text, "a damaged file is refused")
 	download.fetch(package.merged({"url": OS.get_environment("DA3DALUS_TEST_URL") + "x"}, true))
 	while download.is_busy():
 		await get_tree().process_frame
-	_check(main._sites.size() == 2 and "404" in main.menu._region_state.text, "a missing file is reported")
+	_check(main._sites.size() == 3 and "404" in main.menu._region_state.text, "a missing file is reported")
 	download.fetch(package.merged({"sha256": OS.get_environment("DA3DALUS_TEST_SHA256")}, true))
 	while download.is_busy():
 		await get_tree().process_frame
-	_check(main._sites.size() == 3 and not main.menu._region_state.visible, "the region is there after loading")
-	main.set_site(2)
+	_check(main._sites.size() == 4 and not main.menu._region_state.visible, "the region is there after loading")
+	main.set_site(3)
 	_check(main.arena.title == "Testregion" and main.menu._place.visible, "the region can be chosen")
 
 
@@ -962,7 +1115,7 @@ func _watch_bar(folder: String, label: String) -> void:
 func _loading_often() -> void:
 	main.pilot.is_overridden = true
 	main.start_flight("res://aircraft/dardo", Main.Start.AIR)
-	main.set_site(2)
+	main.set_site(3)
 	var started := Time.get_ticks_msec()
 	var count := 0
 	while Time.get_ticks_msec() - started < 15000:
@@ -1065,8 +1218,10 @@ func _gallery(folder: String) -> void:
 	await _shoot(folder, "gallery_menu")
 
 
-## Names or a part of the fleet (0/5 to 4/5) from DA3DALUS_FLEET, else all.
+## The folder in DA3DALUS_AIRCRAFT, for a design that is not in the game, else names or a part of the fleet (0/5 to 4/5) from DA3DALUS_FLEET, else all.
 func _chosen_aircraft() -> Array[String]:
+	if OS.has_environment("DA3DALUS_AIRCRAFT"):
+		return [OS.get_environment("DA3DALUS_AIRCRAFT")]
 	var choice := OS.get_environment("DA3DALUS_FLEET")
 	var part := choice.split("/", false)
 	var chosen: Array[String] = []
@@ -1169,7 +1324,7 @@ func _map(folder: String) -> void:
 			time += get_process_delta_time()
 		var place := main.simulator.get_transform().origin
 		_check(map.sheet.aircraft.distance_to(Vector2(place.x, place.z)) < 1.0 and map.sheet.track.size() > 5, "the map follows the aircraft at %s" % main.arena.title)
-		var velocity := main.simulator.get_velocity()
+		var velocity := main.simulator.get_velocity() - main.simulator.wind_at(place)  # strong wind may carry it backwards
 		_check(absf(angle_difference(map.sheet.heading, atan2(velocity.x, -velocity.z))) < 0.5, "the arrow points where the aircraft flies", rad_to_deg(map.sheet.heading))
 		var widths := map.sheet.widths()
 		for i in widths.size():
@@ -1200,7 +1355,7 @@ func _map(folder: String) -> void:
 ## Real flights in the region: hand launch at every place, water, a building, a tree and a turn over the city.
 func _region_flight(folder: String) -> void:
 	main.pilot.is_overridden = true
-	main.set_site(2)
+	main.set_site(3)
 	var region := main.arena as RegionArena
 	for index in region.places.size():
 		main.set_place(index)
@@ -1268,7 +1423,7 @@ func _hold_attitude(wanted_bank: float, wanted_pitch: float, throttle: float) ->
 func _region_views(folder: String) -> void:
 	main.pilot.is_overridden = true
 	var started := Time.get_ticks_msec()
-	main.set_site(2)
+	main.set_site(3)
 	print("site built in %d ms" % (Time.get_ticks_msec() - started))
 	var region := main.arena as RegionArena
 	main.start_flight("res://aircraft/dardo", Main.Start.AIR)

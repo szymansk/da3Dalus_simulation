@@ -27,6 +27,7 @@ const CONTESTS := [
 	{"text": "Frei fliegen", "competition": "", "kind": Contest.Kind.NONE, "rounds": 0},
 	{"text": "F3F-Training gegen die Uhr", "competition": "F3F", "kind": Contest.Kind.TRAINING, "rounds": 1},
 	{"text": "F3F-Wettbewerb, 4 Durchgänge, 3 Gegner", "competition": "F3F", "kind": Contest.Kind.CONTEST, "rounds": 4},
+	{"text": "Raus aus dem Lee, mit einem kurzen Motorlauf", "competition": "Lee", "kind": Contest.Kind.TRAINING, "rounds": 1},
 	{"text": "F5J-Training, Thermik und Ziellandung", "competition": "F5J", "kind": Contest.Kind.TRAINING, "rounds": 1},
 	{"text": "F5J kurz, 1 Durchgang von 10 min, 3 Gegner", "competition": "F5J", "kind": Contest.Kind.CONTEST, "rounds": 1},
 	{"text": "F5J-Wettbewerb, 4 Durchgänge, 3 Gegner", "competition": "F5J", "kind": Contest.Kind.CONTEST, "rounds": 4},
@@ -336,6 +337,8 @@ func _objection() -> String:
 			return _slope_rules.objection(_aircraft_data)
 		"F5J":
 			return _duration_rules.objection(_aircraft_data) if _aircraft_data.propulsion else "kein Motor"
+		"Lee":
+			return "" if _aircraft_data.propulsion else "kein Motor"
 	return ""
 
 
@@ -366,12 +369,12 @@ func _show_contest() -> void:
 	var competition := _wanted_competition()
 	var objection := _objection()
 	var is_wanted := competition != ""
-	_contest_objection.text = "Für %s nicht zugelassen: %s" % [competition, objection]
+	_contest_objection.text = "Für %s nicht geeignet: %s" % [competition, objection] if competition == "Lee" else "Für %s nicht zugelassen: %s" % [competition, objection]
 	_contest_objection.visible = is_wanted and objection != ""
 	_ballast_row.visible = is_wanted and objection == ""
 	_start_mode.disabled = is_wanted and objection == ""
 	# In thermals every gram is one too many, along a slope ballast makes fast.
-	var is_slope := competition == "F3F"
+	var is_slope := competition in ["F3F", "Lee"]
 	_ballast.max_value = _slope_rules.largest_ballast(_aircraft_data) if is_slope else _duration_rules.largest_ballast(_aircraft_data)
 	_ballast.value = _slope_rules.sensible_ballast(_aircraft_data, _weather.wind_speed) if is_slope else 0.0
 	_show_ballast()
