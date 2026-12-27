@@ -174,6 +174,14 @@ def neutral_point_x(package: dict[str, Any], center_x: float) -> float:
     return center_x + margin * package["reference"]["chord_m"]
 
 
+# Plans state how far back the centre of gravity is, never how high. The height moves the neutral point at high lift.
+CENTER_HEIGHT_NOTES = {
+    "estimated": "Höhe des Schwerpunkts nicht gemessen, grobe Schätzung aus dem Dokument",
+    "wing_root_nose": "Höhe des Schwerpunkts unbekannt, angenommen auf Höhe der Flügelnase an der Wurzel",
+    "zero": "Höhe des Schwerpunkts unbekannt, angenommen auf der Bezugslinie des Dokuments",
+}
+
+
 def raise_cruise_speed_to_trim(package: dict[str, Any]) -> None:
     """Flying wings with little elevon travel cannot hold the high lift of the usual cruise speed; they fly faster."""
     from .flight_core import FlightCore
@@ -280,6 +288,8 @@ def build_package(document: dict[str, Any], strength_file: Path | None = None) -
         center = np.array([neutral_point - 0.10 * chord, 0.0, center[2]])
         assumptions.append(f"Schwerpunkt nicht im Dokument: 10 % Stabilitätsmaß vor dem berechneten Neutralpunkt, x = {center[0]:.3f} m")
         package = assemble(center)
+    elif not documented and "inertia_kg_m2" not in known:  # both come with a real centre of gravity
+        assumptions.append(CENTER_HEIGHT_NOTES[known.get("center_of_gravity_height", "estimated")])
     if "inertia_kg_m2" in known:
         assumptions.append("Trägheit aus Messung am echten Flugzeug, Kopplung zwischen Rollen und Gieren als 0 angenommen")
     elif not documented:

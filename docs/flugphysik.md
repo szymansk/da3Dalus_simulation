@@ -50,6 +50,10 @@ Beide Seiten sind Rechnungen, keine Flugmessungen. Erzeugt mit `uv run python -m
 
 STING_RAY steht nicht in der da3Dalus-Datenbank und ist unverglichen.
 
+Neuer Vergleich über 36 Flugzeuge am 27.12.2026 (Simulation v0.17.0, da3Dalus `e581dc4c`): Die Abrissgeschwindigkeit liegt bei 35 Flugzeugen höchstens 10 % auseinander, das größte Gleitverhältnis ohne Fahrwerk bei 31. Das Stabilitätsmaß liegt bei 17 in der Spanne von da3Dalus und bei 19 darüber. Gründe sind der Dickenfaktor der AVL-Rechnung von da3Dalus, der Auftriebsbeiwert und die Schwerpunkthöhe des Vergleichs und die Profildaten bei kleiner Reynoldszahl. Ein Rest bis etwa 5 % der Flügeltiefe ist nicht erklärt ([Zerlegung](https://github.com/szymansk/da3Dalus_simulation/issues/2#issuecomment-8129956523)).
+
+Die Höhe des Schwerpunkts nennt kein Bauplan. Nur bei ULTRA_STICK_120 ist sie gemessen, bei BRYAN folgt sie aus den Massen der Teile, sonst ist sie geschätzt oder angenommen. Sie wirkt vor allem bei hohem Auftrieb auf die Längsstabilität.
+
 ## Auftrieb und Widerstand
 
 Höchstauftrieb aus demselben Lauf. Der Auftriebsanstieg ist auf beiden Seiten aus dem Auftrieb bei 0° und 4° gebildet, bei der Geschwindigkeit des geringsten Widerstands (`uv run python -m importer.compare_lift_with_da3dalus <flugzeug>`). Das Wirbelgitter von AeroSandbox rechnet reibungsfrei, ohne Rumpf und bei der Reisegeschwindigkeit.

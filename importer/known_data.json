@@ -11,21 +11,25 @@
         "cells": 4,
         "capacity_mah": 6000
       }
-    }
+    },
+    "center_of_gravity_height": "zero"
   },
   "CLOUD_NINER": {
     "mass_kg": 2.95,
     "is_estimated": true,
-    "source": "da3Dalus fleet, weight of STING_RAY with the same engine class"
+    "source": "da3Dalus fleet, weight of STING_RAY with the same engine class",
+    "center_of_gravity_height": "zero"
   },
   "MAGNUM_60": {
     "mass_kg": 2.95,
     "is_estimated": true,
-    "source": "da3Dalus fleet, weight of STING_RAY with the same engine class"
+    "source": "da3Dalus fleet, weight of STING_RAY with the same engine class",
+    "center_of_gravity_height": "wing_root_nose"
   },
   "ME_163B": {
     "mass_kg": 3.18,
-    "source": "published with the plan: 7 lbs dry"
+    "source": "published with the plan: 7 lbs dry",
+    "center_of_gravity_height": "zero"
   },
   "RCM_FLYING_WING": {
     "mass_kg": 1.2,
@@ -36,7 +40,8 @@
         "diameter_in": 7,
         "pitch_in": 5
       }
-    }
+    },
+    "center_of_gravity_height": "wing_root_nose"
   },
   "RV-7": {
     "mass_kg": 0.5,
@@ -84,5 +89,9 @@
   "WINDFREAK": {
     "has_landing_gear": false,
     "source": "own flight check: with an assumed landing gear it cannot take off straight, so it is launched by hand"
+  },
+  "STING_RAY": {
+    "center_of_gravity_height": "wing_root_nose",
+    "source": "center_of_gravity_height: plugin agent in szymansk/da3Dalus-plugins#15, 2026-12-27"
   }
 }
