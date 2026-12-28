@@ -128,3 +128,16 @@ def test_mass_of_a_fuselage_is_spread_along_it():
     as_points = sum(m * (x - center) ** 2 for m, x in zip(masses, places))
     assert package["center_of_gravity_document_m"][0] == pytest.approx(center, abs=1e-6)
     assert package["inertia_kg_m2"]["iyy"] > as_points + 0.15 * 0.1**2
+
+
+@pytest.mark.parametrize(("body_radius", "tailplane_x", "share"), [(0.005, 0.7, 0.05), (0.005, 0.88, 0.45), (0.04, 0.7, 0.75)])
+def test_fin_is_closed_by_a_thick_body_or_by_the_tailplane(body_radius, tailplane_x, share):
+    document = slope_glider(winglets=False)
+    document["wings"]["vertical_tail"] = {"surface_type": "vertical_tail", "symmetric": False, "x_secs": [{"xyz_le": [0.87, 0.0, z], "chord": 0.09, "airfoil": "naca0008"} for z in (0.0, 0.2)]}
+    for section in document["wings"]["horizontal_tail"]["x_secs"]:
+        section["xyz_le"][0] = tailplane_x
+    for section in document["fuselages"]["fuselage"]["x_secs"][1:]:
+        section["a"] = section["b"] = body_radius
+    package, _, _ = build_package(document)
+    fin = [strip for strip in package["strips"] if strip["surface_name"] == "vertical_tail"]
+    assert all(strip["body_image_share"] == pytest.approx(share, abs=0.12) for strip in fin)

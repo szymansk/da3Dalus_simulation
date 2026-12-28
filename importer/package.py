@@ -22,6 +22,8 @@ KNOWN_DATA = json.loads((Path(__file__).parent / "known_data.json").read_text(en
 GLIDER_ASPECT_RATIO = 8.5
 ALL_MOVING_HINGE = 0.03
 FIN_IMAGE_SHARE = 0.75  # reaches the yaw stability of the Ultra Stick 120 in the wind tunnel, 0.053 per rad
+FULL_IMAGE_DEPTH = 0.25  # depth of the body over height of the fin at the Ultra Stick 120; a thinner body closes the root less
+TAILPLANE_IMAGE_SHARE = 0.45  # reaches the vortex lattice for a fin on a thin boom with the tailplane at its root
 
 
 def to_body(vector: np.ndarray, origin: np.ndarray | float = 0.0) -> list[float]:
@@ -86,8 +88,16 @@ def build_strips(surface: Surface, surface_index: int, center: np.ndarray, polar
     return strips
 
 
+def is_at_root(tailplane: Surface, fin: Surface) -> bool:
+    """The tailplane lies at the root of the fin along at least half of its chord."""
+    (tail_front, tail_rear), (fin_front, fin_rear) = ((s.leading_edge[0, 0], s.leading_edge[0, 0] + s.chord[0]) for s in (tailplane, fin))
+    overlap = min(tail_rear, fin_rear) - max(tail_front, fin_front)
+    height = abs(fin.leading_edge[-1, 2] - fin.leading_edge[0, 2])
+    return overlap > 0.5 * fin.chord[0] and abs(tailplane.leading_edge[0, 2] - fin.leading_edge[0, 2]) < 0.1 * height
+
+
 def add_fin_images(strips: list[dict[str, Any]], surfaces: list[Surface], bodies: list[Body], center: np.ndarray) -> None:
-    """A fin that stands on the fuselage gets an image below its root, because the body keeps air from flowing around it.
+    """A fin that stands on the fuselage gets an image below its root, because body and tailplane keep air from flowing around it.
 
     Fins that reach down behind the body start with a short chord; their area below is already part of the surface.
     """
@@ -103,8 +113,11 @@ def add_fin_images(strips: list[dict[str, Any]], surfaces: list[Surface], bodies
                 continue
             bottom, top = (np.interp(x, body.centers[:, 0], body.centers[:, 2] + edge(body.outlines[:, :, 1], axis=1)) for edge in (np.min, np.max))
             if bottom.min() - 0.01 <= root[2] <= top.max() + 0.2 * height:
+                share = FIN_IMAGE_SHARE * min(1.0, float(np.mean(top - bottom)) / height / FULL_IMAGE_DEPTH)
+                if any(is_at_root(tailplane, surface) for tailplane in surfaces if tailplane.role == "horizontal_tail"):
+                    share = max(share, TAILPLANE_IMAGE_SHARE)
                 for strip in (s for s in strips if s["surface"] == index):
-                    strip["body_image_z_m"], strip["body_image_share"] = float(center[2] - root[2]), FIN_IMAGE_SHARE
+                    strip["body_image_z_m"], strip["body_image_share"] = float(center[2] - root[2]), share
 
 
 def build_contacts(surfaces: list[Surface], bodies: list[Body], center: np.ndarray, mass_kg: float, propulsion: dict, has_wheels: bool) -> tuple[list[dict], float]:
