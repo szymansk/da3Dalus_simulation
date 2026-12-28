@@ -136,16 +136,21 @@ def section_frame(surface: Surface, s: float, twist_deg: float) -> tuple[np.ndar
 STRIPS_PER_HALF = {"main_wing": 14, "tandem_wing": 12, "canard": 6, "horizontal_tail": 7, "v_tail": 7, "vertical_tail": 7, "winglet": 4}
 
 
-WINGLET_KINK_DEG = 30.0
+WINGLET_BEND_DEG = 30.0  # against the wing inside of it, in one kink or in several steps
+WINGLET_SEARCH_FROM = 0.7  # share of the half span
 STRIPS_PER_WINGLET = 4
 
 
 def winglet_start(surface: Surface) -> float | None:
     """Span coordinate where the outer end of a wing turns up or down into a winglet."""
+    grid = surface.span_coordinate
     steps = np.diff(surface.leading_edge[:, 1:], axis=0)
     slope_deg = np.degrees(np.arctan2(steps[:, 1], steps[:, 0]))
-    kinks = np.flatnonzero(np.abs(np.diff(slope_deg)) > WINGLET_KINK_DEG)
-    return float(surface.span_coordinate[kinks[0] + 1]) if surface.role == "main_wing" and len(kinks) else None
+    outer = int(np.searchsorted(grid, WINGLET_SEARCH_FROM * grid[-1], side="right")) - 1
+    bend_deg = np.abs(slope_deg[outer:] - slope_deg[outer])
+    if surface.role != "main_wing" or bend_deg[-1] <= WINGLET_BEND_DEG:
+        return None
+    return float(grid[outer + np.flatnonzero(bend_deg > WINGLET_BEND_DEG / 3)[0]])
 
 
 def strip_edges(surface: Surface) -> np.ndarray:

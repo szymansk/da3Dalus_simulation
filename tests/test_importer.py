@@ -1,6 +1,7 @@
 """Import of a geometry document and flight of the result in the flight core."""
 
 import json
+import math
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -99,6 +100,20 @@ def test_winglets_get_strips_of_their_own():
     upright = [strip for strip in package["strips"] if strip["is_main_wing"] and abs(strip["normal_dir"][1]) > 0.9]
     assert len(upright) == 8  # four on each side
     straight = [strip for strip in package["strips"] if strip["is_main_wing"] and strip not in upright]
+    assert max(abs(strip["bound_right_m"][1]) for strip in straight) == pytest.approx(0.7, abs=1e-3)
+
+
+def test_winglet_bent_up_in_small_steps_is_found():
+    document = slope_glider(winglets=False)
+    sections = document["wings"]["main_wing"]["x_secs"]
+    y, z = 0.7, 0.0
+    for angle_deg, chord in ((20, 0.055), (40, 0.05), (60, 0.042), (80, 0.03)):
+        y, z = y + 0.015 * math.cos(math.radians(angle_deg)), z + 0.015 * math.sin(math.radians(angle_deg))
+        sections.append({"xyz_le": [0.4 - chord, y, z], "chord": chord, "airfoil": "naca2410"})
+    package, _, _ = build_package(document)
+    bent = [strip for strip in package["strips"] if strip["is_main_wing"] and abs(strip["normal_dir"][1]) > 0.2]
+    assert len(bent) == 8  # four on each side
+    straight = [strip for strip in package["strips"] if strip["is_main_wing"] and strip not in bent]
     assert max(abs(strip["bound_right_m"][1]) for strip in straight) == pytest.approx(0.7, abs=1e-3)
 
 
