@@ -10,6 +10,13 @@ if(NOT CMAKE_BUILD_TYPE)
 endif()
 
 include(FetchContent)
+# A cached override that points to a deleted folder would stop the build: fetch the dependency instead.
+foreach(override FETCHCONTENT_SOURCE_DIR_JSON FETCHCONTENT_SOURCE_DIR_GODOT-CPP)
+  if(${override} AND NOT IS_DIRECTORY "${${override}}")
+    message(STATUS "${override} is missing (${${override}}), fetching it")
+    unset(${override} CACHE)
+  endif()
+endforeach()
 FetchContent_Declare(json URL https://github.com/nlohmann/json/releases/download/v3.12.0/json.tar.xz DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
 FetchContent_MakeAvailable(json)
 
