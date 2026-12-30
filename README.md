@@ -30,6 +30,7 @@ Danach `Testflug starten.command` doppelklicken. Beim ersten Mal wird der Flugke
 | 7 | mit INAV: Autotrim ein und aus |
 | O | mit INAV: INAV-Display ein und aus, getrennt für FPV-Bild und Außenansichten |
 | M, + / − | Übersichtskarte ein und aus, Maßstab ändern (auch mit dem Mausrad) |
+| B | Schiebefaden im FPV-Bild ein und aus |
 | N | Markierungen in der Landschaft ein und aus |
 | V | Vario-Ton ein und aus |
 | R / P / Esc | neu starten / Pause / Menü |
@@ -134,6 +135,14 @@ Funktionen müssen auf den Kanälen 1 bis 8 liegen. Die Kanäle ab 9 sendet Edge
 
 Taste C wechselt bis zur FPV-Kamera. „FPV-Kamera einstellen“ im Menü legt je Flugzeug fest, wo der Drehpunkt sitzt, wie weit die Linse davor liegt, wie die Kamera eingebaut ist und wie groß ihr Bildwinkel ist. Für die Servos sind Tempo und Anschläge nach links, rechts, oben und unten einstellbar. Am Anschlag bleibt die Kamera stehen. Das Bild im Hintergrund zeigt jede Änderung sofort.
 
+### Schiebefaden
+
+![Schiebefaden, das Flugzeug schiebt](docs/images/schiebefaden.jpg)
+
+Vor der FPV-Kamera hängt ein roter Faden wie auf der Haube eines Segelflugzeugs. Liegt er über dem schwarzen Draht, fliegt das Modell sauber. Weht er zur Seite, schiebt es. Weht er nach rechts, hilft Seitenruder nach links oder etwas mehr Querruder nach rechts, und umgekehrt. Taste B schaltet ihn ein und aus, die Wahl bleibt gespeichert.
+
+Der Faden folgt der Luft an seinem Platz: Schiebewinkel, Drehung des Modells und Böen gehen ein. Nicht berücksichtigt sind der Propellerstrahl und die Umströmung des Rumpfs, die den Ausschlag am echten Modell verändern. Er bewegt sich nur seitlich, als läge er auf der Haube. Der Anstellwinkel ist daran nicht abzulesen.
+
 Head-Tracking kommt über den Sender:
 
 1. Die Brille mit dem Trainer-Eingang des Senders verbinden.
@@ -208,7 +217,7 @@ build/flight_core_tests && uv run pytest
 
 Eigenbewegungen und Taumelschwingung eines Flugzeugs rechnet `uv run python -m importer.flying_qualities <dokument.airplane.json>` ohne Bild und gibt JSON aus. Dazu kommen Abriss, Abfangen, Rollen, Start, Looping und Böen. Mit `--key-figures` entsteht der mit da3Dalus vereinbarte Datensatz mit Einheit, Bedingungen und Kennzeichnung geschätzter Eingaben.
 
-Statt `circuit` (Platzrunde und Absturz) gehen auch `transmitter` (nachgeahmter Sender), `thermal` (Segler im Aufwind), `weather`, `fpv`, `inav` (Modi und Rückkehr), `inav_display` (INAV-Display und Einstellungen), `inav_autotrim` (Autotrim lernen und speichern), `inav_stall` (INAV nach einem hängenden Bild), `inav_takeoff`, `inav_fleet` (alle Flugzeuge mit INAV), `inav_tremble` (Zittern mit INAV bis Vollgas), `dune` (Soaren an der Düne), `dune_views`, `vario` (Vario-Ton), `f3f` (ganzer Wettbewerb), `f3f_rules` (Kampfrichterregeln), `f3f_rivals` (Computergegner mit allen Seglern), `f5j`, `f5j_rules` und `f5j_rivals` (dasselbe für F5J), `lee`, `lee_rules` und `lee_pilots` (Übung im Lee), `lee_wind` (Wind hinter den Kanten), `surfaces` (Nahaufnahmen), `region_views` und `region_flight` (Karlsruhe), `region_download`, `map` (Übersichtskarte), `places` (eigener Startpunkt und Markierungen), `fleet` (jedes Flugzeug fliegt geradeaus und kurvt, mit `DA3DALUS_FLEET=dardo,bryan` nur diese), `gallery` (Bild jedes Flugzeugs), `loading` (Ladebalken), `loading_often` (viele Ortswechsel hintereinander) und `tour`. Jeder Lauf fliegt selbstständig, prüft das Ergebnis und legt Bilder im angegebenen Ordner ab.
+Statt `circuit` (Platzrunde und Absturz) gehen auch `transmitter` (nachgeahmter Sender), `thermal` (Segler im Aufwind), `weather`, `fpv`, `yaw_string` (Schiebefaden), `inav` (Modi und Rückkehr), `inav_display` (INAV-Display und Einstellungen), `inav_autotrim` (Autotrim lernen und speichern), `inav_stall` (INAV nach einem hängenden Bild), `inav_takeoff`, `inav_fleet` (alle Flugzeuge mit INAV), `inav_tremble` (Zittern mit INAV bis Vollgas), `dune` (Soaren an der Düne), `dune_views`, `vario` (Vario-Ton), `f3f` (ganzer Wettbewerb), `f3f_rules` (Kampfrichterregeln), `f3f_rivals` (Computergegner mit allen Seglern), `f5j`, `f5j_rules` und `f5j_rivals` (dasselbe für F5J), `lee`, `lee_rules` und `lee_pilots` (Übung im Lee), `lee_wind` (Wind hinter den Kanten), `surfaces` (Nahaufnahmen), `region_views` und `region_flight` (Karlsruhe), `region_download`, `map` (Übersichtskarte), `places` (eigener Startpunkt und Markierungen), `fleet` (jedes Flugzeug fliegt geradeaus und kurvt, mit `DA3DALUS_FLEET=dardo,bryan` nur diese), `gallery` (Bild jedes Flugzeugs), `loading` (Ladebalken), `loading_often` (viele Ortswechsel hintereinander) und `tour`. Jeder Lauf fliegt selbstständig, prüft das Ergebnis und legt Bilder im angegebenen Ordner ab.
 
 Rechenmodell, Quellen, Vergleich mit da3Dalus und bekannte Grenzen: [docs/flugphysik.md](docs/flugphysik.md).
 

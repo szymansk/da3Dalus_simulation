@@ -72,6 +72,12 @@ func turn(head_pan: float, head_tilt: float, delta: float) -> void:
 	tilt_deg = move_toward(tilt_deg, clampf(head_tilt * full, -values.down_limit_deg, values.up_limit_deg), step)
 
 
+## Pose of the lens before pan and tilt turn it.
+func straight_lens_pose() -> Transform3D:
+	var base := Basis(Vector3.RIGHT, deg_to_rad(values.uptilt_deg))
+	return Transform3D(base, Vector3(values.right_mm, values.up_mm, -values.forward_mm) / 1000.0 + base * Vector3(0, 0, -values.lens_mm / 1000.0))
+
+
 ## Pose of the lens in the model: x right, y up, z back, origin at the centre of gravity.
 func lens_pose() -> Transform3D:
 	var pivot := Vector3(values.right_mm, values.up_mm, -values.forward_mm) / 1000.0

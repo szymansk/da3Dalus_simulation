@@ -50,7 +50,7 @@ func _ready() -> void:
 	_warning.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_warning.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
-	_hint.text = "Esc Menü · R neu starten · C Kamera · Z Zoom · P Pause · F Klappen\nPfeile Quer/Höhe · A/D Seite · W/S Gas · Umschalt volle Ausschläge\nMit INAV: 1 Manuell · 2 Acro · 3 Angle · 4 Höhe · 5 Position · 6 Rückkehr · 7 Autotrim\nJ/L/I/K FPV-Kamera drehen · H gerade · T Kopf oder automatisch folgen · O INAV-Display\nM Karte · + und − Kartenmaßstab · N Markierungen · V Vario-Ton"
+	_hint.text = "Esc Menü · R neu starten · C Kamera · Z Zoom · P Pause · F Klappen\nPfeile Quer/Höhe · A/D Seite · W/S Gas · Umschalt volle Ausschläge\nMit INAV: 1 Manuell · 2 Acro · 3 Angle · 4 Höhe · 5 Position · 6 Rückkehr · 7 Autotrim\nJ/L/I/K FPV-Kamera drehen · H gerade · T Kopf oder automatisch folgen · O INAV-Display\nB Schiebefaden im FPV-Bild · M Karte · + und − Kartenmaßstab · N Markierungen · V Vario-Ton"
 
 
 func show_flight(telemetry: Dictionary, wind: Vector3, height: float, distance: float, throttle: float, strength: Variant) -> void:

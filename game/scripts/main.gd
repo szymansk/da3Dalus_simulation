@@ -29,6 +29,7 @@ var duration_contest := DurationContest.new()
 var lee_contest := LeeContest.new()
 var contest: Contest = slope_contest  # the one flown last
 var vario := VarioSound.new()
+var yaw_string := YawString.new()
 var wants_loading_bar := OS.get_cmdline_user_args().is_empty()  # the test pilot changes places at once
 var controls := {"aileron": 0.0, "elevator": 0.0, "rudder": 0.0, "throttle": 0.0}  # what reaches the aircraft
 
@@ -60,6 +61,7 @@ func _ready() -> void:
 	add_child(controller)
 	controller.autotrim_changed.connect(func(text: String) -> void: hud.show_notice(text, 5.0))
 	add_child(vario)
+	add_child(yaw_string)
 	for each: Contest in [slope_contest, duration_contest, lee_contest]:
 		add_child(each)
 		each.announced.connect(func(text: String, seconds: float) -> void: hud.show_notice(text, seconds))
@@ -387,6 +389,7 @@ func _process(delta: float) -> void:
 	var velocity := simulator.get_velocity()
 	pilot.update_head(delta)
 	camera.follow(aircraft, velocity, arena, pilot, delta)
+	yaw_string.update(aircraft.global_transform, camera.mount, telemetry, camera.view == FlightCamera.View.FPV, delta if is_running() else 0.0)
 	arena.follow_camera(camera)
 	weather.update(simulator, delta)
 	arena.update_windsock(simulator.wind_at(arena.windsock_position + Vector3(0, arena.height_at(arena.windsock_position.x, arena.windsock_position.z) + 5.0, 0)), delta)
@@ -529,6 +532,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				hud.show_notice("Vario-Ton %s" % ("an" if vario.is_on else "aus"))
 			else:
 				hud.show_notice("Im Wettbewerb ist ein Vario verboten", 3.0)
+		KEY_B:
+			yaw_string.toggle()
+			hud.show_notice("Schiebefaden %s" % (("an" if camera.view == FlightCamera.View.FPV else "an, zu sehen mit der FPV-Kamera") if yaw_string.is_on else "aus"))
 		KEY_M:
 			hud.overview_map.toggle()
 		KEY_P:
@@ -629,7 +635,7 @@ func _active_settings() -> Array:
 				options.append(["T Kopf frei", camera.is_head_free])
 			lines.append({"title": "Blick", "choices": options, "announce": "Blick"})
 		FlightCamera.View.FPV:
-			lines.append({"title": "Blick", "choices": [["Brille" if pilot.has_head_tracking() else "Tasten J L I K", true]]})
+			lines.append({"title": "Blick", "choices": [["Brille" if pilot.has_head_tracking() else "Tasten J L I K", true], ["B Schiebefaden", yaw_string.is_on]]})
 	if controller.is_active() and controller.state != InavFlightController.State.FAILED:
 		lines.append({"title": "Anzeige", "choices": [["O INAV-Display", hud.wants_inav_display[_view_kind()]]]})
 	var control := [["Testpilot" if pilot.is_overridden else (pilot.device_name if pilot.is_flown_by_transmitter() else "Tastatur"), true]]

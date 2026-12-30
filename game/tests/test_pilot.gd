@@ -27,6 +27,8 @@ func _ready() -> void:
 			await _surfaces(arguments[1])
 		"fpv":
 			await _fpv(arguments[1])
+		"yaw_string":
+			await _yaw_string(arguments[1])
 		"inav":
 			await _inav(arguments[1])
 		"inav_display":
@@ -1500,6 +1502,68 @@ func _fpv(folder: String) -> void:
 	await _wait(0.3)
 	await _shoot(folder, "fpv_setup")
 	main._fpv_setup.cancel()
+
+
+## The thread shows from which side the air comes, is in the picture of every aircraft and can be switched off.
+func _yaw_string(folder: String) -> void:
+	var thread := main.yaw_string
+	main.pilot.is_overridden = true
+	main.weather.settings.merge(Weather.PRESETS.values()[0], true)
+	main.weather.settings.merge({"wind_speed": 0.0, "gustiness": 0.0, "convective_velocity": 0.0}, true)
+	main._apply_weather()
+	main.start_flight("res://aircraft/sonas_40", Main.Start.AIR)
+	main.camera.mount.values = FpvMount.defaults(main.aircraft.data)
+	_check(not thread.visible, "no thread in the view of the pilot")
+	main.camera.view = FlightCamera.View.FPV
+	await _wait(1.5)
+	_check(thread.visible and absf(thread.angle_deg) < 2.0, "clean flight: it streams straight back", thread.angle_deg)
+	await _shoot(folder, "yaw_string_clean")
+	for side: float in [1.0, -1.0]:
+		main.pilot.rudder = side
+		await _wait(0.5)
+		var flow := main.aircraft.global_basis.orthonormalized().inverse() * (main.simulator.wind_at(main.aircraft.global_position) - main.simulator.get_velocity())
+		var expected := rad_to_deg(atan2(flow.x, flow.z))
+		_check(thread.angle_deg * side > 3.0, "rudder %s: it streams to that side" % ("right" if side > 0.0 else "left"), thread.angle_deg)
+		_check(absf(thread.angle_deg - expected) < 3.0, "it follows the air at the aircraft", Vector2(thread.angle_deg, expected))
+		_check(thread.to_local(thread.tip()).x * side > 0.0, "its free end lies on that side")
+		await _shoot(folder, "yaw_string_%s" % ("right" if side > 0.0 else "left"))
+		main.pilot.rudder = 0.0
+		await _wait(2.0)
+	var spread := []
+	for gustiness: float in [0.0, 1.0]:
+		main.weather.settings.merge({"wind_speed": 9.0, "gustiness": gustiness}, true)
+		main._apply_weather()
+		main.start_flight("res://aircraft/sonas_40", Main.Start.AIR)
+		await _wait(1.0)
+		var lowest := INF
+		var highest := -INF
+		for i in 120:
+			await get_tree().process_frame
+			lowest = minf(lowest, thread.angle_deg)
+			highest = maxf(highest, thread.angle_deg)
+		spread.append(highest - lowest)
+	_check(spread[1] > 2.0 * spread[0] and spread[1] > 1.0, "gusts move it, steady wind does not", spread)
+	var picture := main.get_viewport().get_visible_rect()
+	for path in main.menu.folders:
+		main.start_flight(path, Main.Start.AIR)
+		main.camera.mount.values = FpvMount.defaults(main.aircraft.data)
+		for lens: float in [60.0, 100.0, 150.0]:
+			main.camera.mount.values.field_of_view_deg = lens
+			await _wait(0.1)
+			for at: Vector3 in [thread.global_position, thread.tip()]:
+				if main.camera.is_position_behind(at) or not picture.has_point(main.camera.unproject_position(at)):
+					_check(false, "%s with %.0f°: the thread is in the picture" % [path.get_file(), lens], main.camera.unproject_position(at))
+	_check(true, "%d aircraft looked at" % main.menu.folders.size())
+	_press(KEY_B)
+	await _wait(0.1)
+	_check(not thread.visible and not thread.is_on, "B switches it off")
+	var again := YawString.new()
+	main.add_child(again)
+	_check(not again.is_on, "the choice is kept for the next start")
+	again.free()
+	_press(KEY_B)
+	await _wait(0.1)
+	_check(thread.visible, "B switches it on again")
 
 
 func _move_axis(axis: int, value: float) -> void:
