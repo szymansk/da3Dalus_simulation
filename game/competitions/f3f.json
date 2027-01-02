@@ -1,0 +1,12 @@
+{
+	"class": "F3F",
+	"source": "FAI Sporting Code Section 4, Volume F3 Soaring, 2025 edition version 2, valid from 1 June 2025",
+	"course": {"length_m": 100.0, "legs": 10, "paragraph": "F3F.1.8"},
+	"launch": {"seconds_to_launch": 30.0, "seconds_to_enter_course": 30.0, "paragraph": "F3F.1.7"},
+	"climb_after_course": {"seconds": 5.0, "paragraph": "F3F.1.6 h)"},
+	"penalties": {"safety_plane_points": 100, "paragraph": "F3F.1.10"},
+	"scoring": {"winner_points": 1000.0, "paragraph": "F3F.1.12"},
+	"rounds": {"fewest_valid": 4, "two_discards_above": 14, "paragraph": "F3F.1.13"},
+	"wind": {"slowest_m_s": 3.0, "fastest_m_s": 25.0, "largest_deviation_deg": 45.0, "seconds": 20.0, "paragraph": "F3F.1.17"},
+	"model": {"largest_area_dm2": 150.0, "largest_mass_kg": 5.0, "loading_below_g_dm2": 75.0, "paragraph": "F3F.1.2"}
+}

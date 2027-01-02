@@ -1,0 +1,430 @@
+{
+ "geometry_sha256": null,
+ "aircraft": "D520_DEWOITINE",
+ "figures": [
+  {
+   "name": "phugoid_period",
+   "value": 5.396,
+   "unit": "s",
+   "scenario": "S1",
+   "conditions": {
+    "speed_m_s": 11.15,
+    "mass_kg": 0.36,
+    "cg_x_m": 0.20756
+   },
+   "method": "linear",
+   "estimated_inputs": [],
+   "confidence": "ok",
+   "core_version": "v0.15.1-1-gd1eb1bd",
+   "sensitivity": {
+    "inertia_minus_30_percent": 5.394,
+    "inertia_plus_30_percent": 5.397
+   }
+  },
+  {
+   "name": "phugoid_damping_ratio",
+   "value": 0.03826,
+   "unit": "1",
+   "scenario": "S1",
+   "conditions": {
+    "speed_m_s": 11.15,
+    "mass_kg": 0.36,
+    "cg_x_m": 0.20756
+   },
+   "method": "linear",
+   "estimated_inputs": [],
+   "confidence": "ok",
+   "core_version": "v0.15.1-1-gd1eb1bd",
+   "sensitivity": {
+    "inertia_minus_30_percent": 0.04342,
+    "inertia_plus_30_percent": 0.03301
+   }
+  },
+  {
+   "name": "short_period_frequency",
+   "value": 17.96,
+   "unit": "rad/s",
+   "scenario": "S2",
+   "conditions": {
+    "speed_m_s": 11.15,
+    "mass_kg": 0.36,
+    "cg_x_m": 0.20756
+   },
+   "method": "linear",
+   "estimated_inputs": [
+    "inertia"
+   ],
+   "confidence": "ok",
+   "core_version": "v0.15.1-1-gd1eb1bd",
+   "sensitivity": {
+    "inertia_minus_30_percent": 21.45,
+    "inertia_plus_30_percent": 15.75
+   }
+  },
+  {
+   "name": "short_period_damping_ratio",
+   "value": 0.5456,
+   "unit": "1",
+   "scenario": "S2",
+   "conditions": {
+    "speed_m_s": 11.15,
+    "mass_kg": 0.36,
+    "cg_x_m": 0.20756
+   },
+   "method": "linear",
+   "estimated_inputs": [
+    "inertia"
+   ],
+   "confidence": "ok",
+   "core_version": "v0.15.1-1-gd1eb1bd",
+   "sensitivity": {
+    "inertia_minus_30_percent": 0.5563,
+    "inertia_plus_30_percent": 0.5489
+   }
+  },
+  {
+   "name": "roll_time_constant",
+   "value": 0.03787,
+   "unit": "s",
+   "scenario": "S4",
+   "conditions": {
+    "speed_m_s": 11.15,
+    "mass_kg": 0.36,
+    "cg_x_m": 0.20756
+   },
+   "method": "linear",
+   "estimated_inputs": [
+    "inertia"
+   ],
+   "confidence": "ok",
+   "core_version": "v0.15.1-1-gd1eb1bd",
+   "sensitivity": {
+    "inertia_minus_30_percent": 0.02671,
+    "inertia_plus_30_percent": 0.04884
+   }
+  },
+  {
+   "name": "spiral_time_to_double",
+   "value": 73.95,
+   "unit": "s",
+   "scenario": "S6",
+   "conditions": {
+    "speed_m_s": 11.15,
+    "mass_kg": 0.36,
+    "cg_x_m": 0.20756
+   },
+   "method": "linear",
+   "estimated_inputs": [],
+   "confidence": "ok",
+   "core_version": "v0.15.1-1-gd1eb1bd",
+   "sensitivity": {
+    "inertia_minus_30_percent": 70.99,
+    "inertia_plus_30_percent": 75.71
+   }
+  },
+  {
+   "name": "dutch_roll_period",
+   "value": 0.7914,
+   "unit": "s",
+   "scenario": "S5",
+   "conditions": {
+    "speed_m_s": 11.15,
+    "mass_kg": 0.36,
+    "cg_x_m": 0.20756
+   },
+   "method": "linear",
+   "estimated_inputs": [
+    "inertia"
+   ],
+   "confidence": "ok",
+   "core_version": "v0.15.1-1-gd1eb1bd",
+   "sensitivity": {
+    "inertia_minus_30_percent": 0.6757,
+    "inertia_plus_30_percent": 0.8885
+   }
+  },
+  {
+   "name": "dutch_roll_damping_ratio",
+   "value": 0.1669,
+   "unit": "1",
+   "scenario": "S5",
+   "conditions": {
+    "speed_m_s": 11.15,
+    "mass_kg": 0.36,
+    "cg_x_m": 0.20756
+   },
+   "method": "linear",
+   "estimated_inputs": [
+    "inertia"
+   ],
+   "confidence": "not_confirmed",
+   "core_version": "v0.15.1-1-gd1eb1bd",
+   "sensitivity": {
+    "inertia_minus_30_percent": 0.2046,
+    "inertia_plus_30_percent": 0.1409
+   }
+  },
+  {
+   "name": "load_factor_per_degree",
+   "value": 0.1689,
+   "unit": "g/deg",
+   "scenario": "S2",
+   "conditions": {
+    "speed_m_s": 11.15,
+    "mass_kg": 0.36,
+    "cg_x_m": 0.20756
+   },
+   "method": "flown",
+   "estimated_inputs": [
+    "inertia"
+   ],
+   "confidence": "ok",
+   "core_version": "v0.15.1-1-gd1eb1bd"
+  },
+  {
+   "name": "full_pull_pitch_acceleration",
+   "value": 37.12,
+   "unit": "rad/s2",
+   "scenario": "S2",
+   "conditions": {
+    "speed_m_s": 11.15,
+    "mass_kg": 0.36,
+    "cg_x_m": 0.20756,
+    "elevator_deflection_deg": -15.0
+   },
+   "method": "linear",
+   "estimated_inputs": [
+    "inertia",
+    "control_effectiveness"
+   ],
+   "confidence": "not_confirmed",
+   "core_version": "v0.15.1-1-gd1eb1bd",
+   "sensitivity": {
+    "inertia_minus_30_percent": 52.95,
+    "inertia_plus_30_percent": 28.51
+   }
+  },
+  {
+   "name": "full_push_pitch_acceleration",
+   "value": -61.0,
+   "unit": "rad/s2",
+   "scenario": "S2",
+   "conditions": {
+    "speed_m_s": 11.15,
+    "mass_kg": 0.36,
+    "cg_x_m": 0.20756,
+    "elevator_deflection_deg": 15.0
+   },
+   "method": "linear",
+   "estimated_inputs": [
+    "inertia",
+    "control_effectiveness"
+   ],
+   "confidence": "not_confirmed",
+   "core_version": "v0.15.1-1-gd1eb1bd",
+   "sensitivity": {
+    "inertia_minus_30_percent": -87.1,
+    "inertia_plus_30_percent": -46.9
+   }
+  },
+  {
+   "name": "static_load_factor_per_alpha",
+   "value": 10.76,
+   "unit": "g/rad",
+   "scenario": "S2",
+   "conditions": {
+    "speed_m_s": 11.15,
+    "mass_kg": 0.36,
+    "cg_x_m": 0.20756
+   },
+   "method": "linear",
+   "estimated_inputs": [],
+   "confidence": "ok",
+   "core_version": "v0.15.1-1-gd1eb1bd"
+  },
+  {
+   "name": "time_to_60_deg_bank",
+   "value": 1.355,
+   "unit": "s",
+   "scenario": "S4",
+   "conditions": {
+    "speed_m_s": 11.15,
+    "mass_kg": 0.36,
+    "cg_x_m": 0.20756
+   },
+   "method": "flown",
+   "estimated_inputs": [
+    "inertia",
+    "control_effectiveness"
+   ],
+   "confidence": "not_confirmed",
+   "core_version": "v0.15.1-1-gd1eb1bd"
+  },
+  {
+   "name": "steady_roll_rate",
+   "value": 72.78,
+   "unit": "deg/s",
+   "scenario": "S4",
+   "conditions": {
+    "speed_m_s": 11.15,
+    "mass_kg": 0.36,
+    "cg_x_m": 0.20756
+   },
+   "method": "linear",
+   "estimated_inputs": [
+    "control_effectiveness"
+   ],
+   "confidence": "not_confirmed",
+   "core_version": "v0.15.1-1-gd1eb1bd"
+  },
+  {
+   "name": "dive_recovery_time",
+   "value": 1.265,
+   "unit": "s",
+   "scenario": "S7",
+   "conditions": {
+    "speed_m_s": 11.15,
+    "mass_kg": 0.36,
+    "cg_x_m": 0.20756
+   },
+   "method": "flown",
+   "estimated_inputs": [],
+   "confidence": "ok",
+   "core_version": "v0.15.1-1-gd1eb1bd"
+  },
+  {
+   "name": "dive_recovery_height_loss",
+   "value": 4.844,
+   "unit": "m",
+   "scenario": "S7",
+   "conditions": {
+    "speed_m_s": 11.15,
+    "mass_kg": 0.36,
+    "cg_x_m": 0.20756
+   },
+   "method": "flown",
+   "estimated_inputs": [],
+   "confidence": "ok",
+   "core_version": "v0.15.1-1-gd1eb1bd"
+  },
+  {
+   "name": "hand_launch_height_loss",
+   "value": 4.198,
+   "unit": "m",
+   "scenario": "S9",
+   "conditions": {
+    "speed_m_s": null,
+    "mass_kg": 0.36,
+    "cg_x_m": 0.20756
+   },
+   "method": "flown",
+   "estimated_inputs": [
+    "propulsion"
+   ],
+   "confidence": "ok",
+   "core_version": "v0.15.1-1-gd1eb1bd"
+  },
+  {
+   "name": "trim_elevator_share",
+   "value": 0.2865,
+   "unit": "1",
+   "scenario": "S1",
+   "conditions": {
+    "speed_m_s": 11.15,
+    "mass_kg": 0.36,
+    "cg_x_m": 0.20756
+   },
+   "method": "linear",
+   "estimated_inputs": [
+    "control_effectiveness"
+   ],
+   "confidence": "ok",
+   "core_version": "v0.15.1-1-gd1eb1bd"
+  },
+  {
+   "name": "flare_elevator_reserve",
+   "value": 0.1688,
+   "unit": "1",
+   "scenario": "S10",
+   "conditions": {
+    "speed_m_s": 8.18,
+    "mass_kg": 0.36,
+    "cg_x_m": 0.20756
+   },
+   "method": "linear",
+   "estimated_inputs": [
+    "control_effectiveness"
+   ],
+   "confidence": "ok",
+   "core_version": "v0.15.1-1-gd1eb1bd"
+  },
+  {
+   "name": "climb_angle",
+   "value": 47.53,
+   "unit": "deg",
+   "scenario": "S11",
+   "conditions": {
+    "speed_m_s": null,
+    "mass_kg": 0.36,
+    "cg_x_m": 0.20756
+   },
+   "method": "flown",
+   "estimated_inputs": [
+    "propulsion"
+   ],
+   "confidence": "not_confirmed",
+   "core_version": "v0.15.1-1-gd1eb1bd"
+  },
+  {
+   "name": "loop_entry_speed",
+   "value": 9.667,
+   "unit": "m/s",
+   "scenario": "S11",
+   "conditions": {
+    "speed_m_s": null,
+    "mass_kg": 0.36,
+    "cg_x_m": 0.20756
+   },
+   "method": "flown",
+   "estimated_inputs": [
+    "propulsion"
+   ],
+   "confidence": "not_confirmed",
+   "core_version": "v0.15.1-1-gd1eb1bd"
+  },
+  {
+   "name": "gust_bank_scatter",
+   "value": 11.97,
+   "unit": "deg",
+   "scenario": "S12",
+   "conditions": {
+    "speed_m_s": 11.15,
+    "mass_kg": 0.36,
+    "cg_x_m": 0.20756
+   },
+   "method": "flown",
+   "estimated_inputs": [
+    "inertia"
+   ],
+   "confidence": "ok",
+   "core_version": "v0.15.1-1-gd1eb1bd"
+  },
+  {
+   "name": "gust_yaw_rate_scatter",
+   "value": 16.94,
+   "unit": "deg/s",
+   "scenario": "S12",
+   "conditions": {
+    "speed_m_s": 11.15,
+    "mass_kg": 0.36,
+    "cg_x_m": 0.20756
+   },
+   "method": "flown",
+   "estimated_inputs": [
+    "inertia"
+   ],
+   "confidence": "not_confirmed",
+   "core_version": "v0.15.1-1-gd1eb1bd"
+  }
+ ]
+}
