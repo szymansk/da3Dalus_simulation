@@ -8,7 +8,7 @@
 | Profile | NeuralFoil-Polaren je Profil über ±180° Anstellwinkel, zwölf Reynoldszahlen und bis zu sieben Ruderausschläge. Jenseits des Abrisses gehen sie in die ebene Platte über. |
 | Abriss | Die Ablösung folgt dem Anstellwinkel um 4,5 Flügeltiefen verzögert. Schnelles Ziehen bringt kurz mehr Auftrieb, das Wiederanlegen dauert länger. |
 | Rumpf | Theorie schlanker Körper, dazu Querströmung und Reibung |
-| Antrieb | Propeller nach Blattelementtheorie, Motor mit Innenwiderstand und Leerlaufstrom, Akku mit Entladekurve, Drall im Propellerstrahl, Rückdrehmoment, Kreiselmoment, einseitiger Schub bei schräger Anströmung (P-Faktor) |
+| Antrieb | Propeller nach Blattelementtheorie, Motor mit Innenwiderstand und Leerlaufstrom, Akku mit Entladekurve, Drall im Propellerstrahl, Strahl folgt der Anströmung statt der Motorachse, Rückdrehmoment, Kreiselmoment, einseitiger Schub bei schräger Anströmung (P-Faktor) |
 | Boden | Federnde Räder und Rumpfpunkte mit Reibung, unebene Grasnarbe (auf der Piste glatter), Bodeneffekt, Absturzerkennung |
 | Festigkeit | Biegemoment an der Flügelwurzel aus der Luftkraft, abzüglich der Massenkraft des Flügels. Bei bekanntem Bruchmoment bricht der Flügel. |
 | Wind | Logarithmisches Profil über der Höhe, von-Karman-Turbulenz. Hügel: Potentialströmung über dem Gelände mit Ablöseblase hinter steilen Hängen |

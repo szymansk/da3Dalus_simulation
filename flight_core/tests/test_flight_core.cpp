@@ -208,6 +208,41 @@ void test_propeller_in_slanted_flow() {
     expect_near(yaw_rate(-1), -yaw_rate(1), 1e-6, "the other way round it pulls right");
 }
 
+void test_slipstream_path() {
+    // Motor tilted 15 degrees down, the tail 1 m behind: straight along the shaft the slipstream would pass above it.
+    const auto elevator_response = [](double speed, double throttle) {
+        Aircraft a = test_aircraft();
+        Propulsion &p = a.propulsion;
+        p.present = true;
+        p.diameter = 0.25;
+        p.inertia = 1e-4;
+        p.position = {0.3, 0, 0};
+        p.thrust_dir = {std::cos(15 * kDegToRad), 0, std::sin(15 * kDegToRad)};
+        p.spin_sign = 1;
+        p.advance_ratio = {0, 1.6};
+        p.thrust_coefficient = {0.1, 0};
+        p.power_coefficient = {0.04, 0.01};
+        p.motor_kv_rad_per_volt_second = 100;
+        p.circuit_resistance = 0.05;
+        p.max_current = 40;
+        p.battery_cells = 3;
+        p.battery_capacity_ah = 2;
+        const auto pitch_rate = [&](double elevator) {
+            Simulator s(a);
+            State state;
+            state.position = {0, 0, -100};
+            state.velocity = {speed, 0, 0};
+            state.propeller_speed = throttle > 0 ? 900 : 0;
+            s.reset(state);
+            for (int i = 0; i < 20; ++i) s.step(0.005, {0, elevator, 0, throttle, 0});
+            return s.state().angular_velocity.y;
+        };
+        return pitch_rate(0.2) - pitch_rate(-0.2);
+    };
+    const double gain = elevator_response(20, 1) / elevator_response(20, 0);
+    expect(gain > 1.15, "in flight the slipstream of a tilted motor drifts back onto the tail", gain);
+}
+
 void test_ground() {
     Simulator s(test_aircraft());
     s.place_on_ground(0, 0, 1.0);
@@ -367,6 +402,7 @@ int main() {
     test_sideslip();
     test_dynamic_stall();
     test_propeller_in_slanted_flow();
+    test_slipstream_path();
     test_ground();
     test_hand_throw();
     test_shared_air();

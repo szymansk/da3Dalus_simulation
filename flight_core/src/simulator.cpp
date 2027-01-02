@@ -197,9 +197,12 @@ Loads Simulator::strip_loads(const Vec3 &air_velocity, const Vec3 &angular_veloc
         if (slipstream.radius > 0) {
             const Vec3 offset = s.quarter_chord - aircraft_.propulsion.position;
             const Vec3 axis = aircraft_.propulsion.thrust_dir;
-            const double behind = -dot(offset, axis);
-            if (behind > 0) {
-                const Vec3 radial = offset + axis * behind;
+            // The slipstream drifts with its own speed plus the air flow, not straight along a tilted shaft.
+            const Vec3 drift = -air_velocity - axis * slipstream.axial;
+            const double drift_speed = length(drift);
+            const Vec3 centre_line = drift_speed > 0.1 ? drift * (1 / drift_speed) : -axis;
+            if (dot(offset, axis) < 0) {
+                const Vec3 radial = offset - centre_line * dot(offset, centre_line);
                 const double radius = length(radial);
                 const double inside = clamp((slipstream.radius + 0.5 * s.width - radius) / s.width, 0, 1);
                 flow += axis * (-slipstream.axial * inside);
